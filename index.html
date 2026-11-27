@@ -1,0 +1,1568 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<title>Дәуір</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one pinned stage; scroll is time. Canvas sky and landscape behind, era text on the left,
+   a line-drawn monument on the right, the timeline rail with seals along the bottom. Single dark world by choice. */
+:root{
+  --night:#060914; --ink:#F6F1E4; --dim:#D3D8E5; --acc:#F0C25A; --fact:#8EE8DF; --recon:#F5C55E;
+  --card:rgba(6,9,20,.66); --line:rgba(246,241,228,.26);
+  --display:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+  --body:'Onest',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+body{background:var(--night);color:var(--ink);font:400 16px/1.5 var(--body)}
+button{font:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--fact);outline-offset:3px}
+#track{position:relative;height:880vh}
+#stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--night)}
+#sky{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scrim{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(4,6,14,.72),rgba(4,6,14,.3) 48%,rgba(4,6,14,0) 72%),linear-gradient(0deg,rgba(4,6,14,.7),rgba(4,6,14,0) 24%)}
+.wrap{position:absolute;inset:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.inner{position:relative;height:100%;margin-inline:clamp(0px,3vw,48px)}
+
+.bar{position:absolute;left:0;right:0;top:0;height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.logo{font:600 28px/1 var(--display);letter-spacing:.01em}
+.seals{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding:8px 14px;border:1px solid var(--line);border-radius:99px;background:var(--card)}
+.seals b{color:var(--acc);font-weight:500}
+#year{position:absolute;right:0;top:76px;text-align:right;font:500 clamp(22px,4.2vw,58px)/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+#year span{display:block;margin-top:8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+
+.panel{position:absolute;left:0;top:0;width:min(100%,640px);padding-top:clamp(96px,14vh,140px);display:flex;flex-direction:column;gap:16px;opacity:0;visibility:hidden;will-change:transform,opacity}
+.panel:first-of-type{opacity:1;visibility:visible}
+.eyebrow{margin:0;font:500 12px/1.5 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+.title{margin:0;font:500 clamp(44px,min(8.5vw,15vh),132px)/.92 var(--display);letter-spacing:-.015em;text-wrap:balance}
+.title .w{display:inline-block;white-space:nowrap}
+.title .c{display:inline-block;will-change:transform,opacity}
+.wordmark{font-size:clamp(88px,min(24vw,36vh),320px);font-style:italic}
+.lede{margin:0;max-width:54ch;font-size:clamp(15px,1.25vw,18px);color:var(--dim)}
+.cue{margin:8px 0 0;display:flex;align-items:center;gap:12px;font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink)}
+.cue i{width:1px;height:44px;background:linear-gradient(var(--acc),transparent);animation:drop 1.8s ease-in-out infinite}
+@keyframes drop{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+.tag{display:inline-flex;align-items:center;gap:7px;padding:2px 10px;border:1px solid currentColor;border-radius:99px;font:600 12px/1.6 var(--body);vertical-align:middle;white-space:nowrap}
+.tag::before{content:"";width:8px;height:8px;box-sizing:border-box}
+.tag.f{color:var(--fact)}.tag.f::before{border-radius:50%;background:currentColor}
+.tag.v{color:var(--ink)}.tag.v::before{border:1.5px solid currentColor;transform:rotate(45deg)}
+.tag.r{color:var(--recon)}.tag.r::before{border:1.5px dashed currentColor;border-radius:50%}
+
+.quiz{max-width:520px;padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--card);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:12px}
+.qh{margin:0;font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+.qs{margin:0;font:500 clamp(19px,1.9vw,26px)/1.2 var(--display)}
+.qb{display:flex;flex-wrap:wrap;gap:10px}
+.qb button{min-height:44px;padding:0 24px;border:1px solid var(--line);border-radius:99px;background:rgba(246,241,228,.07);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer;transition:transform .25s cubic-bezier(.2,.9,.3,1.4),background .25s,color .25s}
+.qb button:hover:enabled{background:var(--acc);border-color:var(--acc);color:#0A0F22;transform:translateY(-2px)}
+.qb button:disabled{cursor:default}
+.qb button[data-r="ok"]{background:var(--acc);border-color:var(--acc);color:#0A0F22;transform:scale(1.06)}
+.qb button[data-r="no"]{opacity:.5;text-decoration:line-through}
+.res{margin:0;font-size:15px;color:var(--dim)}
+.res b{color:var(--ink);font-weight:600}
+
+.legend{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:15px;color:var(--dim)}
+.score{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--card);max-width:520px}
+.score p{margin:0}
+.score .n{font:500 44px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--acc)}
+.score .rk{font:500 26px/1.1 var(--display)}
+.score button{min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--ink);font-weight:600;cursor:pointer}
+.src{margin:0;font-size:12px;color:var(--dim);max-width:60ch}
+
+#rail{position:absolute;left:28px;right:28px;bottom:0;height:76px}
+#rail .ln{position:absolute;left:-28px;right:-28px;top:22px;height:1px;background:var(--line)}
+#head{position:absolute;top:15px;left:0;width:15px;height:15px;margin-left:-7.5px;border-radius:50%;background:var(--acc);box-shadow:0 0 22px 4px var(--acc)}
+#rail button{position:absolute;top:0;width:44px;height:44px;margin-left:-22px;padding:0;border:0;background:none;color:var(--dim);font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+#rail button::before{content:"";position:absolute;left:50%;top:17px;width:10px;height:10px;margin-left:-5px;box-sizing:border-box;border:1px solid var(--dim);background:var(--night);transform:rotate(45deg);transition:transform .4s cubic-bezier(.2,.9,.3,1.6),background .3s}
+#rail button[data-s="ok"]::before{background:var(--acc);border-color:var(--acc);transform:rotate(45deg) scale(1.5)}
+#rail button[data-s="no"]::before{border-style:dashed}
+#rail button span{position:absolute;left:50%;top:42px;transform:translateX(-50%);white-space:nowrap}
+#rail button.on{color:var(--ink)}
+
+.enter{align-self:flex-start;min-height:48px;padding:0 26px;border:0;border-radius:99px;background:var(--acc);color:#0A0F22;font-weight:600;font-size:15px;cursor:pointer;transition:transform .25s cubic-bezier(.2,.9,.3,1.4)}
+.enter:hover{transform:translateY(-2px) scale(1.04)}
+#rail,#year{transition:opacity .5s}
+#stage.in #rail,#stage.in #year{opacity:0;pointer-events:none}
+#inside{position:absolute;inset:0;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .4s,visibility 0s .4s}
+#stage.in #inside{opacity:1;visibility:visible;transition:opacity .7s .45s}
+#stage.in #inside .hs,#stage.in #inside .icard{pointer-events:auto}
+.hs{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.hs::before{content:attr(data-n);position:absolute;inset:7px;box-sizing:border-box;border-radius:50%;border:2px solid var(--acc);background:var(--night);color:var(--ink);font:500 13px/26px var(--mono);text-align:center}
+.hs::after{content:"";position:absolute;inset:7px;border-radius:50%;border:1px solid var(--acc);animation:ping 2.2s ease-out infinite}
+.hs[aria-pressed="true"]::before{background:var(--acc);color:#0A0F22}
+@keyframes ping{from{transform:scale(1);opacity:.9}to{transform:scale(2.4);opacity:0}}
+.icard{position:absolute;right:0;top:50%;transform:translateY(-50%);width:min(100%,400px);box-sizing:border-box;padding:22px;border:1px solid var(--line);border-radius:20px;background:var(--card);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:12px}
+.icard h3{margin:0;font:500 34px/1 var(--display)}
+.icard p{margin:0;font-size:15px;color:var(--dim)}
+.inav{display:flex;flex-wrap:wrap;gap:8px}
+.inav button{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--ink);font-weight:600;cursor:pointer}
+.inav button:first-child{background:var(--acc);border-color:var(--acc);color:#0A0F22}
+
+#rail .fl{position:absolute;left:-28px;top:21px;width:0;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,var(--acc));box-shadow:0 0 14px var(--acc)}
+#rail button span{transition:color .3s,font-size .3s}
+#rail button.on::before{transform:rotate(45deg) scale(1.9);border-color:var(--acc);box-shadow:0 0 18px 2px var(--acc)}
+#rail button.on::after{content:"";position:absolute;left:50%;top:22px;width:12px;height:12px;margin:-6px 0 0 -6px;border:1px solid var(--acc);border-radius:50%;animation:ping 2s ease-out infinite}
+#rail button.on span{color:var(--ink);font:500 italic 19px/1 var(--display);letter-spacing:0;text-transform:none}
+@media (prefers-reduced-motion:reduce){#rail button.on::after,.hs::after{animation:none}}
+#stage.room #inside{display:none}
+#room{position:absolute;inset:0;z-index:5;background:#05060c;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s}
+#stage.room #room{opacity:1;visibility:visible;transition:opacity .8s .35s}
+#rcv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.rhud{position:absolute;left:0;right:0;top:0;padding-top:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:none}
+.rhud>*{pointer-events:auto}
+.rttl{margin:4px 0 0;font:500 clamp(24px,2.8vw,38px)/1.05 var(--display)}
+.rsub{margin:6px 0 0;max-width:52ch;font-size:14px;color:var(--dim)}
+.rbtn{min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font-weight:600;cursor:pointer}
+.rbtn.gold{background:var(--acc);border-color:var(--acc);color:#0A0F22}
+.find{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;opacity:0}
+.find::before{content:"";position:absolute;inset:9px;border-radius:50%;border:1.5px solid #F5C55E;box-shadow:0 0 16px #F5C55E,inset 0 0 10px rgba(245,197,94,.5);transition:inset .3s,background .3s}
+.find:focus-visible{opacity:1!important}
+.find[data-f="1"]{opacity:1!important}
+.find[data-f="1"]::before{inset:18px;background:#F5C55E}
+.rfoot{position:absolute;left:0;right:0;bottom:0;padding-bottom:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;pointer-events:none}
+.rfoot>*{pointer-events:auto}
+.dots{margin:0;display:flex;align-items:center;gap:9px;font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.dots i{width:10px;height:10px;box-sizing:border-box;border:1px solid var(--dim);transform:rotate(45deg);transition:background .3s,transform .4s cubic-bezier(.2,.9,.3,1.6)}
+.dots i.on{background:#F5C55E;border-color:#F5C55E;transform:rotate(45deg) scale(1.3)}
+.rcard{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);width:min(calc(100% - 32px),390px);box-sizing:border-box;padding:22px;border:1px solid var(--line);border-radius:20px;background:rgba(6,9,20,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);display:flex;flex-direction:column;gap:12px}
+.rcard h3{margin:0;font:500 34px/1 var(--display)}
+.rcard p{margin:0 0 10px;font-size:15px;color:var(--dim)}
+.tools{display:flex;gap:8px;margin-left:auto}
+.chip{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#0A0F22}
+#heroes figure{position:absolute;top:0;right:0;bottom:0;width:66%;margin:0;overflow:hidden;opacity:0;pointer-events:none;transform-origin:right center;will-change:transform,opacity;-webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.5) 22%,#000 46%);mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.5) 22%,#000 46%)}
+#heroes img{width:100%;height:100%;object-fit:cover;display:block;animation:drift 20s ease-in-out infinite alternate;-webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.6) 0,#000 16%,#000 60%,transparent 90%);mask-image:linear-gradient(180deg,rgba(0,0,0,.6) 0,#000 16%,#000 60%,transparent 90%)}
+@keyframes drift{from{transform:scale(1)}to{transform:scale(1.07)}}
+#heroes figure.tall{display:flex;justify-content:center;align-items:flex-end;-webkit-mask-image:none;mask-image:none}
+#heroes figure.tall img{width:auto;height:93%;max-width:100%;object-fit:contain;transform-origin:center bottom;-webkit-mask-image:linear-gradient(90deg,transparent 2%,#000 30%,#000 70%,transparent 98%),linear-gradient(180deg,transparent 0,#000 10%,#000 72%,transparent 97%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 2%,#000 30%,#000 70%,transparent 98%),linear-gradient(180deg,transparent 0,#000 10%,#000 72%,transparent 97%);mask-composite:intersect}
+#heroes figure.cut{display:flex;justify-content:center;align-items:flex-end;-webkit-mask-image:none;mask-image:none}
+#heroes figure.cut canvas{display:block;width:auto;height:90%;max-width:100%;object-fit:contain;transform-origin:center bottom;animation:drift 20s ease-in-out infinite alternate;filter:drop-shadow(0 0 42px rgba(245,197,94,.32));-webkit-mask-image:linear-gradient(180deg,#000 0,#000 80%,transparent 99%);mask-image:linear-gradient(180deg,#000 0,#000 80%,transparent 99%)}
+#heroes figure.cut img.back{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:drift 26s ease-in-out infinite alternate;filter:brightness(.62) saturate(.9);-webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.5) 24%,#000 50%),linear-gradient(180deg,rgba(0,0,0,.5) 0,#000 18%,#000 58%,transparent 90%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.5) 24%,#000 50%),linear-gradient(180deg,rgba(0,0,0,.5) 0,#000 18%,#000 58%,transparent 90%);mask-composite:intersect}
+#heroes figure.cut canvas{position:relative}
+.ap.cut canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 22px rgba(245,197,94,.3))}
+@media (max-width:860px){#heroes figure.cut canvas{height:100%}}
+@media (prefers-reduced-motion:reduce){#heroes figure.cut canvas{animation:none}}
+#rmore p{margin:0 0 8px;font-size:15px;color:var(--ink)}
+#rmore .mn{font-size:12px;color:var(--dim)}
+.tag.n{color:#C9B6FF}.tag.n::before{border:1.5px dotted currentColor;border-radius:2px}
+#heroes figcaption{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:84px;max-width:60%;font-size:11px;text-align:right;color:var(--ink);text-shadow:0 1px 8px #04060e,0 0 2px #04060e}
+#year{text-shadow:0 2px 16px rgba(4,6,14,.85)}
+.ap img{width:100%;height:100%;object-fit:cover;display:block;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 50%,transparent 100%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 50%,transparent 100%)}
+@media (prefers-reduced-motion:reduce){#heroes img{animation:none}}
+#atlas{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;background:#04060e}
+.ahead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-top:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ascroll{flex:1;min-height:0;overflow-x:auto;overflow-y:hidden;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.atrack{box-sizing:border-box;height:100%;min-width:1180px;padding-block:8px 20px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:minmax(0,1fr) 40px minmax(0,1fr);column-gap:10px}
+.aitem{min-height:0;padding:0;border:0;background:none;color:var(--ink);cursor:pointer;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.aitem.low{justify-content:flex-start}
+.ap{flex:1 1 0;min-height:0;width:100%;max-width:250px;position:relative;display:block;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.aitem:hover .ap{transform:scale(1.06)}
+.ap img{position:absolute;inset:0}
+.apn{position:absolute;inset:12%;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:50%;font:500 11px var(--mono);color:var(--dim)}
+.al{display:flex;flex-direction:column;gap:4px}
+.al b{font:500 clamp(18px,1.7vw,25px)/1.05 var(--display)}
+.al i{font:500 12px var(--mono);font-style:normal}
+.aline{position:relative;align-self:center;height:6px;border-radius:3px}
+.aev{position:absolute;bottom:-3px;transform:translateX(-50%);min-height:44px;padding:0 4px;border:0;background:none;color:var(--ink);font:500 11px var(--mono);letter-spacing:.04em;white-space:nowrap;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px}
+.aev.hi{gap:30px}
+.aev::after{content:"";width:12px;height:12px;background:#F6F1E4;transform:rotate(45deg);box-shadow:0 0 12px #F6F1E4}
+@media (max-width:860px){
+  #heroes figure{top:auto;left:0;width:100%;height:50%;bottom:48px;filter:brightness(.6);-webkit-mask-image:none;mask-image:none}
+  #heroes img{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 30%,#000 70%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 30%,#000 70%,transparent 100%)}
+  #heroes figure.tall img{height:100%}
+  #heroes figcaption{display:none}
+  .chip{padding:0 10px;font-size:11px}
+  .seals{padding:8px 10px}
+  .logo{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){.aitem{animation:none}.ap{transition:none}}
+.rcard{max-height:calc(100% - 190px);overflow:auto}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.evb{min-height:48px;padding:0 20px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;transition:transform .25s cubic-bezier(.2,.9,.3,1.4)}
+.evb:hover{transform:translateY(-2px)}
+.srcs{font-size:13px;color:var(--dim)}
+.srcs summary{cursor:pointer;padding:6px 0;font-weight:600;color:var(--ink)}
+.rcard .srcs p,#eb .srcs p{margin:6px 0 0;font-size:13px}
+#gq{display:flex;flex-wrap:wrap;gap:8px}
+#gq button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:rgba(246,241,228,.06);color:var(--ink);font-size:14px;cursor:pointer}
+#gf{display:flex;flex-wrap:wrap;gap:8px}
+#gf label{flex:1 1 100%;font-size:13px;color:var(--dim)}
+#gi{flex:1 1 150px;min-width:0;min-height:44px;box-sizing:border-box;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:rgba(246,241,228,.06);color:var(--ink);font:inherit}
+#ga p{margin:0 0 8px;color:var(--ink)}
+.rcard #gn{margin:0;font-size:12px}
+#event{position:absolute;inset:0;z-index:6;overflow:auto;background:rgba(4,6,14,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.esheet{box-sizing:border-box;max-width:780px;margin:0 auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:22px}
+.ehead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.etitle{margin:6px 0 0;font:500 clamp(34px,5vw,64px)/1 var(--display);text-wrap:balance}
+#eb{display:flex;flex-direction:column;gap:20px}
+#eb>*{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+#eb h4{margin:0 0 6px;font:500 12px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#F5C55E}
+#eb p{margin:0;font-size:16px;color:var(--dim)}
+#eb .lead{font:500 clamp(20px,2.2vw,26px)/1.25 var(--display);color:var(--ink)}
+#eb ol{margin:0;padding:0 0 0 20px;list-style:none;border-left:1px solid #F5C55E;display:flex;flex-direction:column;gap:14px}
+#eb li{position:relative;font-size:16px;color:var(--dim)}
+#eb li::before{content:"";position:absolute;left:-25.5px;top:6px;width:10px;height:10px;background:#F5C55E;transform:rotate(45deg)}
+#eb li b{display:block;font:500 13px var(--mono);color:var(--ink)}
+#eb .ph{aspect-ratio:16/7;margin:0}
+@media (prefers-reduced-motion:reduce){#eb>*{animation:none}.evb{transition:none}}
+.ph{margin:0 0 14px;aspect-ratio:16/10;box-sizing:border-box;border:1px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;text-align:center;font-size:13px;color:var(--dim);background:repeating-linear-gradient(135deg,rgba(246,241,228,.05) 0 10px,rgba(246,241,228,0) 10px 20px);position:relative;overflow:hidden}
+.ph b{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#F5C55E}
+.ph.has{padding:0;border-style:solid}
+.zb{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:zoom-in}
+#zoom{position:absolute;inset:0;z-index:8;box-sizing:border-box;padding-block:64px 20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(2,3,8,.95);cursor:zoom-out}
+#zi{min-height:0;max-width:100%;max-height:100%;flex:0 1 auto;object-fit:contain;border-radius:8px;cursor:default}
+#zc{margin:0;max-width:80ch;font-size:13px;text-align:center;color:var(--dim);cursor:default}
+#zc a{color:#F5C55E;white-space:nowrap}
+.ph figcaption a{white-space:nowrap}
+#zx{position:absolute;top:12px;right:max(16px,env(safe-area-inset-right,0px))}
+.pk{pointer-events:none;position:absolute;left:8px;top:8px;padding:2px 8px;border-radius:99px;background:rgba(4,6,14,.78);font:500 10px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.ph figcaption a,#eb a{color:#F5C55E}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph figcaption{position:absolute;left:0;right:0;bottom:0;padding:4px 8px;font-size:11px;text-align:left;color:var(--ink);background:rgba(4,6,14,.7)}
+@media (max-width:860px){.ph{aspect-ratio:3/1;margin-bottom:10px}}
+@media (max-width:860px){
+  .rcard{left:16px;right:16px;top:auto;bottom:72px;transform:none;width:auto;padding:16px}
+  .rcard h3{font-size:26px}
+}
+
+@media (max-width:860px){
+  .icard{top:auto;bottom:16px;transform:none;width:100%;padding:16px;gap:8px}
+  .icard h3{font-size:26px}
+  #rail button span{display:none}
+  #rail{height:56px}
+  #year{top:62px;font-size:20px}#year span{display:inline;margin-left:6px;font-size:10px}
+  .panel{padding-top:104px;gap:12px}
+  .scrim{background:linear-gradient(180deg,rgba(4,6,14,.74),rgba(4,6,14,.5) 55%,rgba(4,6,14,.2) 78%,rgba(4,6,14,.75))}
+}
+@media (prefers-reduced-motion:reduce){.cue i{animation:none}.qb button,#rail button::before{transition:none}}
+</style>
+
+<div id="track">
+<div id="stage">
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="heroes" aria-hidden="true"></div>
+<div class="scrim"></div>
+<div class="wrap"><div class="inner">
+
+<div class="bar">
+  <span class="logo">Дәуір</span>
+  <div class="tools">
+    <button type="button" class="chip" id="atlasBtn">Вся шкала</button>
+    <button type="button" class="chip" id="modeBtn" aria-pressed="true">Фото</button>
+  </div>
+  <span class="seals" aria-live="polite">Печати <b id="cnt">0</b> / 6</span>
+</div>
+<p id="year" aria-hidden="true"><b>2000</b><span>до н. э.</span></p>
+
+<section class="panel">
+  <p class="eyebrow">Интерактивная платформа · история Казахстана</p>
+  <h1 class="title wordmark">Дәуір</h1>
+  <p class="lede">«Дәуір» по-казахски — эпоха. Листайте вниз: время пойдёт вперёд, от наскальных рисунков бронзового века до Казахского ханства. В каждой эпохе вас ждёт вопрос и печать за верный ответ.</p>
+  <p class="cue"><i></i>Листайте, чтобы начать путь</p>
+</section>
+
+<section class="panel">
+  <p class="eyebrow">Эпоха 01 · II тыс. до н. э. · Ущелье Тамгалы</p>
+  <h2 class="title">Эпоха бронзы</h2>
+  <p class="lede"><span class="tag f">Факт</span> В ущелье Тамгалы сохранились тысячи наскальных рисунков; древнейшие относятся к эпохе бронзы. С 2004 года это объект Всемирного наследия ЮНЕСКО.</p>
+  <div class="quiz" data-ans="v">
+    <p class="qh">Факт или версия?</p>
+    <p class="qs">«Солнцеголовые фигуры Тамгалы изображают божеств»</p>
+    <div class="qb"><button type="button" data-a="f">Факт</button><button type="button" data-a="v">Версия</button></div>
+    <p class="res" hidden><b></b> <span class="tag v">Версия</span> <span class="type">Так рисунки толкуют исследователи. Что они значили для своих создателей, мы не знаем.</span></p>
+  </div>
+</section>
+
+<section class="panel">
+  <p class="eyebrow">Эпоха 02 · VIII–III вв. до н. э. · Курган Иссык, Жетысу</p>
+  <h2 class="title">Саки</h2>
+  <p class="lede"><span class="tag f">Факт</span> В 1969–1970 годах экспедиция Кемаля Акишева раскопала курган Иссык и нашла нетронутое погребение — «Золотого человека».</p>
+  <div class="quiz" data-ans="f">
+    <p class="qh">Факт или версия?</p>
+    <p class="qs">«В кургане Иссык найдено более четырёх тысяч золотых изделий»</p>
+    <div class="qb"><button type="button" data-a="f">Факт</button><button type="button" data-a="v">Версия</button></div>
+    <p class="res" hidden><b></b> <span class="tag f">Факт</span> <span class="type">Это данные раскопок. А вот надпись из 26 знаков на серебряной чаше до сих пор не имеет общепринятой расшифровки.</span></p>
+  </div>
+</section>
+
+<section class="panel">
+  <p class="eyebrow">Эпоха 03 · VI–VIII вв. · Великая степь</p>
+  <h2 class="title">Тюркские каганаты</h2>
+  <p class="lede"><span class="tag f">Факт</span> В 552 году в степи возник Тюркский каганат. Тюрки оставили руническое письмо и каменные изваяния.</p>
+  <div class="quiz" data-ans="v">
+    <p class="qh">Факт или версия?</p>
+    <p class="qs">«Каменные изваяния тюрков изображают убитых врагов»</p>
+    <div class="qb"><button type="button" data-a="f">Факт</button><button type="button" data-a="v">Версия</button></div>
+    <p class="res" hidden><b></b> <span class="tag v">Версия</span> <span class="type">Одни исследователи видят в них врагов, другие — самих умерших воинов. Спор не закрыт.</span></p>
+  </div>
+</section>
+
+<section class="panel">
+  <p class="eyebrow">Эпоха 04 · IX–XII вв. · Отрар, Тараз, Сауран</p>
+  <h2 class="title">Города Шёлкового пути</h2>
+  <p class="lede"><span class="tag f">Факт</span> Отрар, Тараз и Сауран выросли на караванных путях между Китаем и Средиземноморьем.</p>
+  <div class="quiz" data-ans="f">
+    <p class="qh">Факт или версия?</p>
+    <p class="qs">«В 1219 году Отрар осадило войско Чингисхана»</p>
+    <div class="qb"><button type="button" data-a="f">Факт</button><button type="button" data-a="v">Версия</button></div>
+    <p class="res" hidden><b></b> <span class="tag f">Факт</span> <span class="type">Осада описана в средневековых письменных источниках. А родиной аль-Фараби округу Отрара называет традиция — это уже версия.</span></p>
+  </div>
+</section>
+
+<section class="panel">
+  <p class="eyebrow">Эпоха 05 · XIII–XV вв. · Улытау</p>
+  <h2 class="title">Улус Джучи</h2>
+  <p class="lede"><span class="tag f">Факт</span> Степь вошла в улус Джучи, старшего сына Чингисхана. Мавзолей, носящий его имя, стоит в Улытау.</p>
+  <div class="quiz" data-ans="v">
+    <p class="qh">Факт или версия?</p>
+    <p class="qs">«Джучи погиб на охоте от удара кулана»</p>
+    <div class="qb"><button type="button" data-a="f">Факт</button><button type="button" data-a="v">Версия</button></div>
+    <p class="res" hidden><b></b> <span class="tag v">Версия</span> <span class="type">Так рассказывает легенда. Обстоятельства смерти Джучи остаются предметом спора историков.</span></p>
+  </div>
+</section>
+
+<section class="panel">
+  <p class="eyebrow">Эпоха 06 · XV–XIX вв. · Туркестан</p>
+  <h2 class="title">Казахское ханство</h2>
+  <p class="lede"><span class="tag f">Факт</span> Около 1465 года султаны Керей и Жанибек основали Казахское ханство. Позже его столицей стал Туркестан.</p>
+  <div class="quiz" data-ans="f">
+    <p class="qh">Факт или версия?</p>
+    <p class="qs">«Мавзолей Ходжи Ахмеда Ясави входит в Список всемирного наследия ЮНЕСКО»</p>
+    <div class="qb"><button type="button" data-a="f">Факт</button><button type="button" data-a="v">Версия</button></div>
+    <p class="res" hidden><b></b> <span class="tag f">Факт</span> <span class="type">Мавзолей в Туркестане внесён в список в 2003 году.</span></p>
+  </div>
+</section>
+
+<section class="panel">
+  <p class="eyebrow">Итог пути · сегодня</p>
+  <h2 class="title">ИИ здесь — проводник</h2>
+  <div class="score">
+    <p class="n"><span id="sc">0</span>/6</p>
+    <p class="rk" id="rk">Путник</p>
+    <button type="button" id="again">Пройти заново</button>
+  </div>
+  <ul class="legend">
+    <li><span class="tag f">Факт</span> подтверждён отчётом раскопок, документом или музейным описанием.</li>
+    <li><span class="tag r">Реконструкция</span> воссоздана по данным раскопок; видно, где кончаются данные.</li>
+    <li><span class="tag v">Версия</span> гипотеза исследователя или легенда. ИИ-проводник отвечает только по источникам и говорит «не знаю», когда наука не знает.</li>
+  </ul>
+  <div class="acts"><button type="button" class="evb" id="credBtn">Источники, авторы фото и ИИ-инструменты</button></div>
+  <p class="src">[НАЗВАНИЕ КОМАНДЫ] · ITFest 2026</p>
+</section>
+
+<div id="inside" role="dialog" aria-label="Внутри эпохи">
+  <button type="button" class="hs" data-n="1"></button>
+  <button type="button" class="hs" data-n="2"></button>
+  <button type="button" class="hs" data-n="3"></button>
+  <div class="icard">
+    <p class="eyebrow" id="iey"></p>
+    <h3 id="ih"></h3>
+    <p><span class="tag" id="itag"></span></p>
+    <p id="itx" aria-live="polite"></p>
+    <div class="inav"><button type="button" id="inext">Дальше</button><button type="button" id="iout">Выйти из эпохи</button></div>
+  </div>
+</div>
+
+<nav id="rail" aria-label="Шкала времени">
+  <div class="ln"></div><div class="fl" id="fill"></div><div id="head"></div>
+  <button type="button" aria-label="Начало"><span>Начало</span></button>
+  <button type="button" aria-label="Эпоха бронзы"><span>Бронза</span></button>
+  <button type="button" aria-label="Саки"><span>Саки</span></button>
+  <button type="button" aria-label="Тюркские каганаты"><span>Тюрки</span></button>
+  <button type="button" aria-label="Города Шёлкового пути"><span>Шёлковый путь</span></button>
+  <button type="button" aria-label="Улус Джучи"><span>Улус Джучи</span></button>
+  <button type="button" aria-label="Казахское ханство"><span>Ханство</span></button>
+  <button type="button" aria-label="Итог"><span>Итог</span></button>
+</nav>
+
+</div></div>
+
+<div id="room" role="dialog" aria-label="Погребальная камера кургана Иссык">
+  <canvas id="rcv" aria-hidden="true"></canvas>
+  <div id="finds"></div>
+  <div class="rhud">
+    <div>
+      <p class="eyebrow" id="rey"></p>
+      <h3 class="rttl" id="rttl">Погребальная камера</h3>
+      <p class="rsub" id="rsub"></p>
+    </div>
+    <button type="button" class="rbtn" id="rout">Выйти из эпохи</button>
+  </div>
+  <div class="rcard" id="rcard" hidden>
+    <p class="eyebrow" id="rce"></p>
+    <h3 id="rch"></h3>
+    <div id="rcb"></div>
+    <div id="rmore" aria-live="polite"></div>
+    <div class="inav"><button type="button" id="rcx">Искать дальше</button><button type="button" id="rmoreBtn" hidden>Подробнее</button></div>
+  </div>
+  <div class="rcard" id="guide" hidden>
+    <p class="eyebrow">ИИ-проводник</p>
+    <h3>Спросите о сцене</h3>
+    <div id="gq"></div>
+    <form id="gf" hidden>
+      <label for="gi">Свой вопрос — на казахском, русском или английском</label>
+      <input id="gi" type="text" maxlength="300" autocomplete="off">
+      <button type="submit" class="rbtn gold">Спросить</button>
+    </form>
+    <div id="ga" aria-live="polite"></div>
+    <p id="gn"></p>
+    <div class="inav"><button type="button" id="gs" hidden>Стоп</button><button type="button" id="gx">Закрыть</button></div>
+  </div>
+  <div class="rfoot">
+    <p class="dots" id="dots" aria-live="polite"><span>Находки <b id="dn">0 / 8</b></span></p>
+    <button type="button" class="rbtn" id="rask">Спросить проводника</button>
+    <button type="button" class="rbtn gold" id="rfin" hidden>Собрать «Золотого человека»</button>
+  </div>
+</div>
+
+<div id="zoom" role="dialog" aria-label="Фотография целиком" hidden>
+  <button type="button" class="rbtn" id="zx">Закрыть</button>
+  <img id="zi" alt="">
+  <p id="zc"></p>
+</div>
+
+<div id="atlas" role="dialog" aria-label="Вся шкала времени" hidden>
+  <div class="ahead">
+    <div><p class="eyebrow">От эпохи бронзы до Казахского ханства</p><h3 class="etitle">Вся шкала</h3></div>
+    <button type="button" class="rbtn" id="ax">Закрыть</button>
+  </div>
+  <div class="ascroll"><div class="atrack" id="atrack"></div></div>
+</div>
+
+<div id="event" role="dialog" aria-label="Событие эпохи" hidden>
+  <div class="esheet">
+    <div class="ehead">
+      <div><p class="eyebrow" id="ey"></p><h3 class="etitle" id="et"></h3></div>
+      <button type="button" class="rbtn" id="ex">Закрыть</button>
+    </div>
+    <div id="eb"></div>
+  </div>
+</div>
+
+</div>
+</div>
+
+<script>
+(() => {
+const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const track = q('#track'), stage = q('#stage'), cv = q('#sky'), ctx = cv.getContext('2d');
+const panels = qa('.panel'), N = panels.length, ticks = qa('#rail button'), head = q('#head');
+const yb = q('#year b'), ys = q('#year span'), fillEl = q('#fill');
+const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ez = t => t * t * (3 - 2 * t), fr = v => v - Math.floor(v);
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+// per stop: sky top, sky horizon, far ridge, mid ridge, ground, accent
+const PAL = [
+  ['#060914', '#131C40', '#1B2752', '#121A3A', '#0A0F22', '#F0C25A'],
+  ['#0A0812', '#3B1C22', '#2A1620', '#1C0F18', '#10080E', '#E8935A'],
+  ['#121634', '#8A5A34', '#3A2F4F', '#241F3D', '#12102A', '#F5C55E'],
+  ['#0C2136', '#4C7A99', '#2B5570', '#1B3C52', '#0E2231', '#BFE3F7'],
+  ['#2A1710', '#B5733A', '#7A4A2A', '#54311D', '#2E1A10', '#5FD8CB'],
+  ['#150C22', '#7B2F45', '#44203F', '#2C1530', '#170B1C', '#F4A85E'],
+  ['#06171F', '#1E5B63', '#174650', '#0F323B', '#081E25', '#86E6DC'],
+  ['#060914', '#131C40', '#1B2752', '#121A3A', '#0A0F22', '#F0C25A']
+].map(r => r.map(hex));
+// per stop: mountain height, ridge sharpness, star visibility
+const PAR = [[.5, .6, 1], [.55, .8, .9], [.9, 1, .35], [.25, .1, .2], [.3, 0, .05], [.4, .3, .5], [.35, .2, .7], [.5, .6, 1]];
+const YEARS = [-2000, -1500, -500, 650, 1050, 1300, 1600, 2026];
+const mixc = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const css = (c, al = 1) => `rgba(${c[0]},${c[1]},${c[2]},${al})`;
+
+// line-drawn monuments in a 400x300 box, ground at y=300
+let rays = '';
+for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283, c = Math.cos(a), s = Math.sin(a); rays += `M${200 + 46 * c} ${90 + 46 * s}L${200 + 68 * c} ${90 + 68 * s}`; }
+const EMB = [null,
+  ['M0 300H400', 'M166 90a34 34 0 1 0 68 0a34 34 0 1 0-68 0', 'M190 90a10 10 0 1 0 20 0a10 10 0 1 0-20 0', rays, 'M200 124V232M200 152L156 196M200 152L244 196M200 232L168 300M200 232L232 300'],
+  ['M0 300H400', 'M20 300Q200 96 380 300', 'M74 300Q200 160 326 300', 'M128 300Q200 222 272 300', 'M186 300V272H214V300', 'M252 300V280H282V300'],
+  ['M0 300H400', 'M150 300V150a30 30 0 0 1 60 0V300', 'M166 158H194M180 158V184M162 232Q180 248 198 232', 'M66 300V214a18 18 0 0 1 36 0V300', 'M276 300V228a15 15 0 0 1 30 0V300', 'M330 300V252a10 10 0 0 1 20 0V300'],
+  ['M0 300H400', 'M20 300V204H40V188H60V204H80V188H100V204H136V124H150V106H170V124H190V106H210V124H230V106H250V124H264V204H300V188H320V204H340V188H360V204H380V300', 'M168 300V224a32 32 0 0 1 64 0V300'],
+  ['M0 300H400', 'M108 300V150H292V300', 'M158 300V214a42 42 0 0 1 84 0V300', 'M150 150V124H250V150', 'M156 124Q200 36 244 124', 'M200 80V52', 'M124 300V170M276 300V170'],
+  ['M0 300H400', 'M36 300V242Q108 150 180 242V300', 'M36 242H180', 'M96 300V262H120V300', 'M204 300V228Q292 112 380 228V300', 'M204 228H380', 'M280 300V254H304V300', 'M292 170V146M284 150H300'],
+  null
+].map(e => e && e.map(d => new Path2D(d)));
+
+// tileable ridge noise
+const mk = seed => { let s = seed; const r = () => (s = s * 16807 % 2147483647) / 2147483647; return Array.from({ length: 7 }, (_, k) => ({ k: k + 1, ph: r() * 6.283, a: (.5 + r() * .5) / (k + 1) })); };
+const LAY = [mk(11), mk(47), mk(93)];
+const hgt = (lay, x, rg) => { let a = 0, b = 0; for (const o of lay) { const v = Math.sin(6.283 * o.k * x + o.ph); a += o.a * v; b += o.a * (1 - 2 * Math.abs(v)); } return cl(.5 + .32 * (a * (1 - rg) + b * rg)); };
+
+const stars = Array.from({ length: 240 }, () => ({ x: Math.random(), y: Math.random() * .62, r: .6 + Math.random() * 1.5, ph: Math.random() * 6.283, sp: .5 + Math.random() }));
+const motes = Array.from({ length: reduce ? 0 : 70 }, () => ({ x: Math.random(), y: .42 + Math.random() * .46, s: .4 + Math.random() * 1.6, ph: Math.random() * 6.283 }));
+const bursts = [];
+
+let W = 0, H = 0, D = 1;
+const size = () => { D = Math.min(2, devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * D; cv.height = H * D; };
+addEventListener('resize', size); size();
+
+const maxScroll = () => track.offsetHeight - innerHeight;
+const raw = () => cl(-track.getBoundingClientRect().top / Math.max(1, maxScroll())) * (N - 1);
+// eras hold on to you: time moves slowly near a stop and fast between two stops
+const hold = f => f < .5 ? 4 * f * f * f : 1 - (-2 * f + 2) ** 3 / 2;
+const target = () => { const r = raw(), i = Math.min(N - 2, Math.floor(r)); return i + hold(r - i); };
+const jump = k => { scrollTo({ top: track.offsetTop + k / (N - 1) * maxScroll(), behavior: reduce ? 'auto' : 'smooth' }); try { history.replaceState(null, '', '#e' + k); } catch (e) {} };
+ticks.forEach((b, k) => { b.style.left = k / (N - 1) * 100 + '%'; b.addEventListener('click', () => jump(k)); });
+// when scrolling stops, the page settles on the nearest era
+let snapT = 0, touching = false;
+const snap = () => { if (zt || touching || reduce) return; const r = raw(), k = Math.round(r); if (Math.abs(r - k) > .004) scrollTo({ top: track.offsetTop + k / (N - 1) * maxScroll(), behavior: 'smooth' }); };
+addEventListener('scroll', () => { clearTimeout(snapT); snapT = setTimeout(snap, 240); }, { passive: true });
+addEventListener('touchstart', () => { touching = true; }, { passive: true });
+addEventListener('touchend', () => { touching = false; clearTimeout(snapT); snapT = setTimeout(snap, 260); }, { passive: true });
+
+// titles split into letters for the stagger
+panels.forEach(p => {
+  const t = p.querySelector('.title'), words = t.textContent.split(' '); t.setAttribute('aria-label', t.textContent); t.textContent = '';
+  words.forEach((w, i) => { const ws = document.createElement('span'); ws.className = 'w'; ws.setAttribute('aria-hidden', 'true'); [...w].forEach(ch => { const c = document.createElement('span'); c.className = 'c'; c.textContent = ch; ws.appendChild(c); }); t.appendChild(ws); if (i < words.length - 1) t.appendChild(document.createTextNode(' ')); });
+  p._chars = qa.call(null, '.c').filter(c => p.contains(c));
+});
+
+// game: fact or version, one seal per era
+let S = [0, 0, 0, 0, 0, 0, 0, 0];
+try { const v = JSON.parse(localStorage.getItem('daur-seals')); if (Array.isArray(v) && v.length === N) S = v; } catch (e) {}
+const save = () => { try { localStorage.setItem('daur-seals', JSON.stringify(S)); } catch (e) {} };
+const RANK = ['Путник', 'Путник', 'Путник', 'Следопыт', 'Следопыт', 'Хранитель эпох', 'Хранитель эпох'];
+let typing = null;
+const paint = () => {
+  const n = S.filter(v => v > 0).length;
+  q('#cnt').textContent = n; q('#sc').textContent = n; q('#rk').textContent = RANK[n];
+  ticks.forEach((b, k) => { b.dataset.s = S[k] > 0 ? 'ok' : S[k] < 0 ? 'no' : ''; });
+  panels.forEach((p, k) => {
+    const z = p.querySelector('.quiz'); if (!z) return;
+    const res = z.querySelector('.res'), done = S[k] !== 0;
+    z.querySelectorAll('button').forEach(b => { b.disabled = done; b.dataset.r = done ? (b.dataset.a === z.dataset.ans ? 'ok' : 'no') : ''; });
+    res.hidden = !done;
+    if (done) res.querySelector('b').textContent = S[k] > 0 ? 'Верно, печать ваша.' : 'Не угадали.';
+  });
+};
+panels.forEach((p, k) => {
+  const z = p.querySelector('.quiz'); if (!z) return;
+  const ty = z.querySelector('.type'); ty._full = ty.textContent;
+  z.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    if (S[k]) return;
+    S[k] = b.dataset.a === z.dataset.ans ? 1 : -1; save(); paint();
+    if (!reduce) { ty.textContent = ''; typing = { el: ty, t0: performance.now() }; }
+    if (S[k] > 0) bursts.push({ t0: performance.now() });
+  }));
+});
+q('#again').addEventListener('click', () => { S = S.map(() => 0); save(); paint(); jump(0); });
+paint();
+
+let p = -1, ps = -1, cur = -1, mx = 0, tx = 0, lastYear = '';
+
+// inside an era: the camera moves in on the monument, three points to walk through
+const IN = [null,
+  [{ x: 200, y: 90, t: 'Солнцеголовый', k: 'v', d: 'Фигуры с лучистой головой — самые известные образы Тамгалы. Их считают божествами, но это толкование исследователей.' },
+   { x: 200, y: 180, t: 'Как рисовали', k: 'f', d: 'Рисунки выбиты на тёмной поверхности скал: мастер ударами снимал верхний слой камня.' },
+   { x: 200, y: 296, t: 'Ущелье', k: 'f', d: 'Тамгалы находится примерно в 170 км к северо-западу от Алматы. В Списке всемирного наследия ЮНЕСКО — с 2004 года.' }],
+  [{ x: 200, y: 172, t: 'Насыпь', k: 'f', d: 'Диаметр насыпи кургана Иссык — около 60 м, высота — около 6 м.' },
+   { x: 267, y: 290, t: 'Боковая камера', k: 'f', d: 'Сруб из еловых брёвен остался нетронутым: в нём нашли «Золотого человека» и более 4 тысяч золотых изделий.' },
+   { x: 200, y: 286, t: 'Кто погребён?', k: 'v', d: 'Его называют сакским царевичем или вождём. Это вывод из богатства могилы: имени источники не сохранили.' }],
+  [{ x: 180, y: 170, t: 'Лицо', k: 'r', d: 'Брови, нос и усы на изваяниях переданы условно. На схеме они упрощены ещё сильнее.' },
+   { x: 180, y: 238, t: 'Сосуд в руке', k: 'f', d: 'Многие изваяния держат в правой руке сосуд — это устойчивая черта тюркской скульптуры.' },
+   { x: 84, y: 250, t: 'Камни рядом', k: 'v', d: 'Камни возле изваяний называют балбалами и связывают с поверженными врагами. Толкование остаётся спорным.' }],
+  [{ x: 200, y: 262, t: 'Ворота', k: 'r', d: 'Облик ворот и стен — реконструкция: до нас дошли оплывшие валы городища.' },
+   { x: 200, y: 115, t: 'Отрар', k: 'f', d: 'Отрар стоял близ впадения Арыси в Сырдарью. В 1219 году город осадило войско Чингисхана.' },
+   { x: 60, y: 196, t: 'Аль-Фараби', k: 'v', d: 'Родиной философа аль-Фараби традиция называет округу Отрара — Фараб.' }],
+  [{ x: 200, y: 80, t: 'Купол', k: 'f', d: 'Мавзолей сложен из жжёного кирпича: портал и купол над квадратным залом.' },
+   { x: 200, y: 256, t: 'Портал', k: 'f', d: 'Мавзолей стоит в Улытау, у реки Кенгир.' },
+   { x: 124, y: 230, t: 'Чья могила?', k: 'v', d: 'Предание связывает мавзолей с Джучи. Легенда о его гибели на охоте — тоже версия, а не установленный факт.' }],
+  [{ x: 292, y: 160, t: 'Шанырак', k: 'f', d: 'Шанырак — круглое навершие купола юрты. Сегодня он изображён на гербе Казахстана.' },
+   { x: 292, y: 276, t: 'Ставка', k: 'r', d: 'Юрты на схеме условны: облик ханской ставки воссоздают по описаниям и этнографии.' },
+   { x: 108, y: 240, t: 'Туркестан', k: 'f', d: 'Столицей ханства стал Туркестан. Мавзолей Ходжи Ахмеда Ясави в нём — объект ЮНЕСКО с 2003 года.' }]
+];
+const TAGN = { f: 'Факт', r: 'Реконструкция', v: 'Версия' };
+const hs = qa('.hs'), innerEl = q('.inner');
+let zt = 0, zs = 0, ik = 1, ip = 0, back = null;
+const show = n => {
+  ip = n; const pt = IN[ik][n];
+  q('#iey').textContent = ticks[ik].getAttribute('aria-label') + ' · точка ' + (n + 1) + ' из 3';
+  q('#ih').textContent = pt.t; q('#itx').textContent = pt.d;
+  const tg = q('#itag'); tg.className = 'tag ' + pt.k; tg.textContent = TAGN[pt.k];
+  hs.forEach((b, j) => { b.setAttribute('aria-pressed', j === n); b.setAttribute('aria-label', IN[ik][j].t); });
+};
+const enter = (k, btn) => {
+  if (ROOMS[k]) return openRoom(k, btn);
+  ik = k; back = btn; scrollTo(0, track.offsetTop + k / (N - 1) * maxScroll());
+  document.documentElement.style.overflow = 'hidden';
+  zt = 1; stage.classList.add('in'); show(0); bursts.push({ t0: performance.now() }); q('#inext').focus({ preventScroll: true });
+};
+const leave = () => { if (!zt) return; zt = 0; roomOpen = false; if (gctl) gctl.abort(); stage.classList.remove('in', 'room'); document.documentElement.style.overflow = ''; if (back) back.focus({ preventScroll: true }); };
+hs.forEach((b, j) => b.addEventListener('click', () => show(j)));
+q('#inext').addEventListener('click', () => show((ip + 1) % 3));
+q('#iout').addEventListener('click', leave);
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!q('#zoom').hidden) closeZoom(); else if (!q('#event').hidden) closeEvent(); else if (!q('#atlas').hidden) closeAtlas(); else leave(); });
+// event pages: context, cause, course, consequences, what stays a version, sources
+const EVENTS = [
+  { id: 'otrar', era: 4, t: 'Отрарская катастрофа', d: '1218–1220',
+    lead: 'Гибель одного каравана стала поводом к войне, которая изменила всю Среднюю Азию.',
+    ctx: 'К началу XIII века Отрар — пограничный город державы хорезмшаха Мухаммеда на караванном пути.',
+    cause: 'В 1218 году наместник Отрара Иналчик, известный как Кайыр-хан, приказал перебить торговый караван, посланный Чингисханом. Летописцы называют около 450 купцов.',
+    steps: [['1219, осень', 'Войско Чингисхана подходит к Отрару. Осаду ведут его сыновья Чагатай и Угэдэй.'], ['Около пяти месяцев', 'Город держится; после падения стен цитадель сопротивляется ещё около месяца.'], ['1220', 'Отрар взят, Кайыр-хан казнён.']],
+    after: 'За Отраром пали города Мавераннахра. Сам Отрар позже отстроился и жил до XVIII века.',
+    ver: 'Рассказ о том, что Кайыр-хану залили горло расплавленным серебром, передают летописцы. Проверить его нельзя.',
+    src: ['Джувейни. История завоевателя мира.', 'Рашид ад-Дин. Сборник летописей. Т. 1, кн. 2. — М.; Л.: Изд-во АН СССР, 1952.', 'Акишев К. А., Байпаков К. М., Ерзакович Л. Б. Древний Отрар. — Алма-Ата: Наука, 1972.'] },
+  { id: 'khanate', era: 6, t: 'Основание Казахского ханства', d: 'около 1465',
+    lead: 'Два султана ушли от хана вместе со своими людьми — и из этой откочёвки выросло государство.',
+    ctx: 'В середине XV века степь входит в государство хана Абулхаира.',
+    cause: 'Султаны Керей и Жанибек, потомки Урус-хана, не подчинились Абулхаиру и увели подвластные им роды.',
+    steps: [['Около 1459–1460', 'Откочёвка в Могулистан: Керей и Жанибек получают земли в долине Чу и урочище Козыбасы.'], ['Около 1465–1466', 'Складывается ханство. Первым ханом становится Керей.'], ['После 1468', 'Со смертью Абулхаира к ним переходят новые роды.']],
+    after: 'К началу XVI века, при Касым-хане, ханство становится одной из крупных держав региона.',
+    ver: 'Точная дата основания остаётся предметом спора: чаще всего называют 1465–1466 годы, реже — 1470-й.',
+    src: ['Мухаммад Хайдар Дулати. Тарих-и Рашиди.', 'Материалы по истории казахских ханств XV–XVIII веков. — Алма-Ата: Наука, 1969.', 'История Казахстана с древнейших времён до наших дней: в 5 т. Т. 2. — Алматы: Атамұра, 1997.'] },
+  { id: 'orbulak', era: 6, t: 'Орбулакская битва', d: '1643',
+    lead: 'Небольшой отряд в горном ущелье задержал большое войско до подхода помощи.',
+    ctx: 'В XVII веке Казахское ханство ведёт затяжные войны с Джунгарским ханством.',
+    cause: 'В 1643 году джунгарский хунтайджи Эрдэни-Батур ведёт войско в Жетысу.',
+    steps: [['Ущелье', 'Султан Жангир занимает узкое ущелье у реки Орбулак в Джунгарском Алатау. Воины роют окопы и встречают противника огнём из ружей.'], ['Подкрепление', 'На помощь приходит самаркандский эмир Жалантос-бахадур со своим войском.'], ['Исход', 'Эрдэни-Батур отступает.']],
+    after: 'Наступление на Жетысу было остановлено. Войны с джунгарами продолжались ещё около века.',
+    ver: 'Цифры — около 600 воинов Жангира против 50 тысяч и 20 тысяч подкрепления — известны из донесений русских послов. Историки считают их приблизительными.',
+    src: ['Материалы по истории русско-монгольских отношений. 1636–1654. — М.: Наука, 1974.', 'Златкин И. Я. История Джунгарского ханства. — М.: Наука, 1964.', 'История Казахстана с древнейших времён до наших дней: в 5 т. Т. 2. — Алматы: Атамұра, 1997.'] }
+];
+panels.forEach((pn, k) => {
+  const z = pn.querySelector('.quiz'); if (!z) return;
+  const row = document.createElement('div'), b = document.createElement('button'); row.className = 'acts'; b.type = 'button'; b.className = 'enter'; b.textContent = 'Войти в эпоху';
+  b.addEventListener('click', () => enter(k, b)); row.appendChild(b);
+  EVENTS.filter(ev => ev.era === k).forEach(ev => { const eb = document.createElement('button'); eb.type = 'button'; eb.className = 'evb'; eb.textContent = 'Событие: ' + ev.t; eb.addEventListener('click', () => openEvent(ev, eb)); row.appendChild(eb); });
+  pn.insertBefore(row, z);
+});
+addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; });
+
+function ridge(lay, base, amp, rg, off, period, color) {
+  ctx.beginPath(); ctx.moveTo(0, H);
+  for (let x = 0; x <= W + 6; x += 6) ctx.lineTo(x, base - amp * hgt(lay, (x + off) / period, rg));
+  ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+}
+
+function frame(t) {
+  const tg = target();
+  const rw = raw();
+  if (p < 0) { p = tg; ps = rw; }
+  p += (tg - p) * (reduce ? 1 : .085);
+  ps += (rw - ps) * (reduce ? 1 : .085);
+  const vel = tg - p;
+  mx += (tx - mx) * .06;
+  const i = Math.min(N - 2, Math.floor(p)), lf = p - i, f = ez(lf);
+  const c = k => mixc(PAL[i][k], PAL[i + 1][k], f);
+  const par = k => PAR[i][k] + (PAR[i + 1][k] - PAR[i][k]) * f;
+  const acc = c(5), amp = par(0), rg = par(1), night = par(2);
+  const small = W < 760;
+
+  ctx.setTransform(D, 0, 0, D, 0, 0);
+  const g = ctx.createLinearGradient(0, 0, 0, H * .76);
+  g.addColorStop(0, css(c(0))); g.addColorStop(1, css(c(1)));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  // stars stretch into streaks while time is moving
+  ctx.fillStyle = '#F6F1E4';
+  const streak = Math.min(90, Math.abs(vel) * 260);
+  for (const s of stars) {
+    const tw = reduce ? .8 : .55 + .45 * Math.sin(t * .0012 * s.sp + s.ph);
+    ctx.globalAlpha = night * tw;
+    ctx.fillRect(fr(s.x - p * .03 * s.sp) * W, s.y * H, s.r + streak * s.sp, s.r);
+  }
+  ctx.globalAlpha = 1;
+
+  // sun or moon: rises as an era opens, sets as it closes
+  const u = fr(p + .5), sx = W * (.38 + .54 * u), sy = H * (.82 - .52 * Math.sin(Math.PI * u)), sr = Math.min(W, H) * .062;
+  const halo = ctx.createRadialGradient(sx, sy, sr * .6, sx, sy, sr * 5);
+  halo.addColorStop(0, css(acc, .5)); halo.addColorStop(1, css(acc, 0));
+  ctx.fillStyle = halo; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = css(acc); ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 6.283); ctx.fill();
+
+  // landscape travels sideways with time; three depths
+  const px = mx * 30;
+  ridge(LAY[0], H * .76, H * (.08 + .3 * amp), rg, ps * 260 + px * .4, 1500, css(c(2)));
+  ridge(LAY[1], H * .82, H * (.05 + .16 * amp), rg * .7, ps * 620 + px * .8, 1100, css(c(3)));
+  ridge(LAY[2], H * .9, H * .06, 0, ps * 1100 + px * 1.4, 900, css(c(4)));
+
+  // monuments draw themselves in gold line as their era arrives
+  zs += (zt - zs) * (reduce ? 1 : .07);
+  const zf = ez(cl(zs));
+  const sc = (small ? Math.min(W * .78, H * .26) : Math.min(W * .4, H * .5)) / 400 * (1 + (small ? .4 : .7) * zf);
+  const cx = small ? W * .5 : W * (.73 - .39 * zf), by = H * (small ? .9 - .38 * zf : .87 - .03 * zf);
+  if (zf > .01) { ctx.fillStyle = css(c(0), .6 * zf); ctx.fillRect(0, 0, W, H); }
+  for (let k = 1; k < N - 1; k++) {
+    const d = p - k, a = cl(1 - Math.abs(d) * 1.7); if (a <= 0) continue;
+    if (photoMode && heroEls[k]) continue;
+    const e = Math.max(ez(a), k === ik ? zf : 0);
+    // the era you have arrived at lights up
+    const foc = cl(1 - Math.abs(d) * 5) * (.8 + .2 * Math.sin(t * .003));
+    if (foc > 0) { const hx = cx - d * W * .7 - px * 1.2, hy = by - 150 * sc, hr = 340 * sc, hg = ctx.createRadialGradient(hx, hy, 0, hx, hy, hr); hg.addColorStop(0, css(acc, .3 * foc)); hg.addColorStop(1, css(acc, 0)); ctx.fillStyle = hg; ctx.fillRect(hx - hr, hy - hr, 2 * hr, 2 * hr); }
+    ctx.save();
+    ctx.translate(cx - 200 * sc - d * W * .7 - px * 1.2, by - 300 * sc); ctx.scale(sc, sc);
+    ctx.lineWidth = (2.2 + 1.3 * foc) / sc; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.strokeStyle = css(acc, .3 + .7 * e); ctx.shadowColor = css(acc, .9); ctx.shadowBlur = 22 * e + 30 * foc;
+    ctx.setLineDash([1700 * e, 4000]);
+    for (const path of EMB[k]) ctx.stroke(path);
+    ctx.restore();
+  }
+
+  // photo mode: the era's real photograph takes the monument's place
+  for (let k = 1; k < N - 1; k++) { const h = heroEls[k]; if (!h) continue; const d = p - k, a = photoMode ? cl(1 - Math.abs(d) * 1.9) * (1 - zf) : 0; h.style.opacity = a; if (a > 0) h.style.transform = `translate3d(${-d * 40}px,0,0) scale(${1.1 - .1 * a})`; }
+
+  // points to walk through sit on the monument while inside an era
+  if (zs > .01) {
+    const ex = cx - 200 * sc - (p - ik) * W * .7 - px * 1.2 - innerEl.offsetLeft, ey = by - 300 * sc;
+    hs.forEach((b, j) => { const pt = IN[ik][j]; b.style.left = ex + pt.x * sc + 'px'; b.style.top = ey + pt.y * sc + 'px'; });
+  }
+
+  // a seal won: ring and sparks at the monument
+  for (let b = bursts.length - 1; b >= 0; b--) {
+    const r = (t - bursts[b].t0) / 1100; if (r > 1) { bursts.splice(b, 1); continue; }
+    const ox = cx, oy = by - 150 * sc, R = ez(r) * Math.min(W, H) * .32;
+    ctx.strokeStyle = css(acc, 1 - r); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ox, oy, R, 0, 6.283); ctx.stroke();
+    ctx.fillStyle = css(acc, 1 - r);
+    for (let n = 0; n < 32; n++) { const an = n / 32 * 6.283 + n, rr = R * (.5 + .7 * fr(n * .618)); ctx.beginPath(); ctx.arc(ox + Math.cos(an) * rr, oy + Math.sin(an) * rr - r * 30, 2.4 * (1 - r), 0, 6.283); ctx.fill(); }
+  }
+
+  // drifting dust
+  ctx.fillStyle = css(acc, .55);
+  for (const m of motes) { ctx.globalAlpha = .25 + .35 * Math.sin(t * .001 + m.ph) ** 2; ctx.beginPath(); ctx.arc(fr(m.x + t * .000012 * m.s - p * .22 * m.s) * W, (m.y + .015 * Math.sin(t * .0006 + m.ph)) * H, m.s, 0, 6.283); ctx.fill(); }
+  ctx.globalAlpha = 1;
+
+  // text panels: slide, fade, letters fall into place
+  panels.forEach((el, k) => {
+    const d = p - k, a = cl(1 - Math.abs(d) * 2.3);
+    const av = a * (1 - zf);
+    el.style.opacity = av; el.style.visibility = av > .01 ? 'visible' : 'hidden';
+    el.style.pointerEvents = av > .6 ? 'auto' : 'none';
+    el.style.transform = `translate3d(0,${-d * 90}px,0)`;
+    if (a > 0 && !reduce) el._chars.forEach((ch, j) => { const cf = ez(cl(a * 1.9 - j * .03)); ch.style.opacity = cf; ch.style.transform = `translateY(${(1 - cf) * (d < 0 ? .7 : -.7)}em) rotate(${(1 - cf) * (d < 0 ? 10 : -10)}deg)`; });
+  });
+
+  // rail, year, accent
+  head.style.left = p / (N - 1) * 100 + '%';
+  fillEl.style.width = 'calc(' + p / (N - 1) * 100 + '% + 28px)';
+  stage.style.setProperty('--acc', css(acc));
+  const act = Math.round(p);
+  if (act !== cur) { cur = act; ticks.forEach((b, k) => b.classList.toggle('on', k === act)); }
+  const y = Math.round(YEARS[i] + (YEARS[i + 1] - YEARS[i]) * lf), ytxt = Math.abs(y) + (y < 0 ? 'b' : 'a');
+  if (ytxt !== lastYear) { lastYear = ytxt; yb.textContent = Math.abs(y); ys.textContent = y < 0 ? 'до н. э.' : 'н. э.'; }
+
+  if (typing) { const n = Math.floor((t - typing.t0) * .055), full = typing.el._full; typing.el.textContent = full.slice(0, n); if (n >= full.length) typing = null; }
+  requestAnimationFrame(frame);
+}
+
+// ---- inside the Saka era: the Issyk burial chamber seen from above, explored by lamplight
+const rc = q('#rcv'), rx = rc.getContext('2d'), findsEl = q('#finds');
+const dk = document.createElement('canvas'), dkx = dk.getContext('2d');
+const sceneCv = document.createElement('canvas'), figCv = document.createElement('canvas');
+// Photos live in photos.json next to the page: "<slot>": { src, note, by }. The slot key is shown in every empty slot:
+// "<эпоха>-<находка>", "<эпоха>-era" for the opening card, "ev-<событие>" for an event page.
+let PHOTOS = {};
+const SAKA = [
+  { x: 178, y: 215, t: 'Головной убор', s: [['f', 'Высокий остроконечный убор украшали золотые бляшки и пластины: снежные барсы, горные козлы, крылатые кони, птицы, стрелы.'], ['r', 'Сам убор не сохранился целиком: его форму восстановили по расположению украшений.']] },
+  { x: 318, y: 215, t: 'Гривна', s: [['f', 'На шее погребённого лежала золотая гривна — шейный обруч в несколько витков.']] },
+  { x: 428, y: 215, t: 'Одежда в золоте', s: [['f', 'Одежду сплошь покрывали золотые бляшки — всего в камере нашли более четырёх тысяч золотых изделий.'], ['r', 'Ткань и кожа истлели. Красный цвет костюма на схеме — реконструкция.']] },
+  { x: 527, y: 215, t: 'Пояс', s: [['f', 'Пояс украшали крупные литые бляхи в зверином стиле.']] },
+  { x: 628, y: 290, t: 'Меч и кинжал', s: [['f', 'Рядом лежали железный меч и кинжал. Ножны кинжала украшены золотыми пластинами с фигурами зверей.']] },
+  { x: 240, y: 470, t: 'Чаша с надписью', s: [['f', 'На серебряной чаше процарапана надпись — 26 знаков в две строки.'], ['v', 'Предложены тюркское и восточноиранское чтения. Общепринятой расшифровки нет.']] },
+  { x: 560, y: 452, t: 'Посуда', s: [['f', 'Вдоль стен стояла посуда: деревянные блюда и ковши, глиняные кувшины и чаши, металлические сосуды.']] },
+  { x: 906, y: 330, t: 'Сруб', s: [['f', 'Камера сложена из еловых брёвен. Центральную могилу кургана ограбили ещё в древности, а эта, боковая, осталась нетронутой.']] }
+];
+const TAM = [
+  { x: 300, y: 170, t: 'Солнцеголовый', s: [['f', 'Фигуры с головой-диском в лучах и точках — самый известный образ Тамгалы.'], ['v', 'Их считают божествами. Что они значили для своих создателей, мы не знаем.']] },
+  { x: 470, y: 476, t: 'Хоровод', s: [['f', 'Под большими фигурами выбит ряд маленьких человечков с поднятыми руками.'], ['v', 'Обычно их описывают как танцующих участников обряда.']] },
+  { x: 300, y: 348, t: 'Бык', s: [['f', 'Быки с большими рогами — частый образ эпохи бронзы. Одно из божеств стоит прямо на быке.']] },
+  { x: 776, y: 240, t: 'Охотник', s: [['f', 'Среди рисунков есть сцены охоты: человек с луком и зверь перед ним.']] },
+  { x: 862, y: 420, t: 'Горные козлы', s: [['f', 'Горных козлов выбивали на скалах Тамгалы во все эпохи.']] },
+  { x: 140, y: 432, t: 'Всадник', s: [['f', 'Рисунки добавляли и позже: всадники относятся уже к железному веку и средневековью.']] },
+  { x: 626, y: 330, t: 'Скала', s: [['f', 'Рисунок выбит ударами по тёмной корке скалы: светлый камень под ней и есть линия.']] },
+  { x: 900, y: 84, t: 'Открытие', s: [['f', 'Памятник нашла в 1957 году экспедиция археолога Анны Максимовой. В ущелье около пяти тысяч рисунков; в списке ЮНЕСКО оно с 2004 года.'], ['r', 'Панель на экране собирательная: типичные образы Тамгалы сведены на одну скалу.']] }
+];
+const TURK = [
+  { x: 300, y: 298, t: 'Лицо', s: [['f', 'У многих изваяний показаны брови, сросшиеся с носом, усы, иногда серьги.'], ['r', 'Лицо на схеме обобщённое: это не портрет конкретного изваяния.']] },
+  { x: 300, y: 372, t: 'Сосуд', s: [['f', 'Многие изваяния держат в правой руке сосуд — это устойчивая черта тюркской скульптуры.']] },
+  { x: 278, y: 440, t: 'Пояс и оружие', s: [['f', 'На поясе показывают оружие и подвесные сумочки. По изваяниям изучают снаряжение воина.']] },
+  { x: 532, y: 446, t: 'Оградка', s: [['f', 'Изваяния ставили у каменных оградок — небольших поминальных сооружений из плит, — лицом на восток.'], ['r', 'Комплекс на экране собирательный: так устроены многие оградки степи.']] },
+  { x: 850, y: 452, t: 'Балбалы', s: [['f', 'От оградки на восток часто тянется цепочка простых камней — балбалов.'], ['v', 'Их связывают с числом убитых врагов; есть и другие толкования.']] },
+  { x: 340, y: 492, t: 'Кто изображён?', s: [['v', 'Одни исследователи видят в изваянии умершего воина, другие — его главного врага. Спор не закрыт.']] },
+  { x: 111, y: 440, t: 'Руническое письмо', s: [['f', 'Тюрки пользовались руническим письмом. Его дешифровал датский лингвист Вильгельм Томсен в 1893 году.'], ['r', 'Стела на схеме условная: самые известные надписи стоят на Орхоне, в Монголии.']] },
+  { x: 700, y: 306, t: 'Каганат', s: [['f', 'Тюркский каганат возник в 552 году. За несколько десятилетий его владения протянулись через всю степь — от Монголии до Причерноморья.']] }
+];
+const OTRAR = [
+  { x: 716, y: 204, t: 'Цитадель', s: [['f', 'Городище Отрар-тобе — холм высотой около 18 метров: остатки цитадели и шахристана.']] },
+  { x: 770, y: 360, t: 'Стены и ворота', s: [['r', 'Облик стен и ворот воссоздан: до нас дошли оплывшие валы. План на экране условный, кварталы показаны схематично.']] },
+  { x: 852, y: 426, t: 'Баня', s: [['f', 'За стенами раскопаны бани XI–XII веков с подогревом полов.']] },
+  { x: 236, y: 536, t: 'Гончары', s: [['f', 'В Отраре работали гончары: найдены мастерские и печи для обжига.']] },
+  { x: 150, y: 310, t: 'Каналы', s: [['f', 'Отрарский оазис жил поливным земледелием: воду на поля вели каналами от реки Арысь.']] },
+  { x: 936, y: 322, t: 'Караван', s: [['f', 'В 1218 году в Отраре был уничтожен торговый караван, посланный Чингисханом. В 1219-м его войско осадило город.']] },
+  { x: 432, y: 216, t: 'Библиотека', s: [['v', 'Легенда рассказывает о богатейшей отрарской библиотеке. Её следов археологи не нашли.'], ['v', 'Родиной философа аль-Фараби традиция называет округу Отрара — Фараб.']] },
+  { x: 642, y: 244, t: 'Тимур', s: [['f', 'В феврале 1405 года в Отраре умер Тимур — в самом начале похода на Китай.']] }
+];
+const JOCHI = [
+  { x: 520, y: 120, t: 'Купол', s: [['f', 'Мавзолей перекрыт куполом в бирюзовых глазурованных плитках. Нынешняя облицовка — результат реставрации.']] },
+  { x: 598, y: 244, t: 'Портал', s: [['f', 'Вход оформлен порталом со стрельчатой аркой — так строили мавзолеи по всей Средней Азии.']] },
+  { x: 412, y: 416, t: 'Кладка', s: [['f', 'Стены сложены из жжёного кирпича.']] },
+  { x: 900, y: 486, t: 'Река', s: [['f', 'Мавзолей стоит в Улытау, у реки Кара-Кенгир, примерно в 50 км от Жезказгана.']] },
+  { x: 704, y: 420, t: 'Джучи', s: [['f', 'Джучи — старший сын Чингисхана. Он умер в 1227 году, на несколько месяцев раньше отца.'], ['r', 'Бунчук у входа условный: так на схеме обозначена ханская власть.']] },
+  { x: 150, y: 392, t: 'Легенда о кулане', s: [['v', 'По преданию, Джучи погиб на охоте на куланов, а весть об этом отцу передали мелодией домбры — кюем «Аксак кулан».']] },
+  { x: 520, y: 486, t: 'Чья могила?', s: [['v', 'Что здесь похоронен именно Джучи, говорит предание. Учёные спорят и о том, когда построен мавзолей.']] },
+  { x: 866, y: 372, t: 'Улус', s: [['f', 'Улус Джучи — Золотая Орда — при его сыне Бату вырос в державу от Иртыша до Дуная.']] }
+];
+const YURT = [
+  { x: 500, y: 256, t: 'Шанырак', s: [['f', 'Шанырак — круглое навершие купола: через него выходит дым и падает свет. Сегодня он изображён на гербе Казахстана.']] },
+  { x: 734, y: 452, t: 'Кереге и уык', s: [['f', 'Стены юрты — раздвижные решётки кереге, купол держат жерди уык. Умение делать юрты внесено в список нематериального наследия ЮНЕСКО.'], ['r', 'Юрта на схеме собирательная: такой её описывают этнографы XIX века.']] },
+  { x: 500, y: 330, t: 'Очаг', s: [['f', 'В центре, прямо под шаныраком, — очаг с казаном.']] },
+  { x: 500, y: 112, t: 'Төр', s: [['f', 'Место напротив входа — төр — самое почётное: туда сажают старших и гостей. За ним стоят сундуки и сложенные одеяла.']] },
+  { x: 330, y: 440, t: 'Сырмак', s: [['f', 'Войлочные ковры — сырмаки — украшают узором «қошқар мүйіз», бараний рог.']] },
+  { x: 290, y: 302, t: 'Домбра', s: [['f', 'Домбра — двухструнный инструмент. Искусство домбрового кюя внесено в список нематериального наследия ЮНЕСКО.']] },
+  { x: 500, y: 196, t: 'Белая кошма', s: [['f', 'Нового хана поднимали на белой кошме — так его провозглашала знать.'], ['f', 'При хане Тауке, на рубеже XVII–XVIII веков, был составлен свод обычного права «Жеті жарғы».']] },
+  { x: 716, y: 290, t: 'Саба', s: [['f', 'В большом кожаном сосуде — сабе — взбивают кумыс из кобыльего молока.']] }
+];
+const ROOMS = {
+  1: { finds: TAM, draw: drawRock, ey: 'Эпоха бронзы · ущелье Тамгалы · скала с рисунками', name: 'Скала с петроглифами', aria: 'Скала с петроглифами в ущелье Тамгалы',
+    about: 'Ущелье Тамгалы — примерно в 170 км к северо-западу от Алматы. На его тёмных скалах тысячи лет выбивали рисунки.',
+    hint: 'Ночь в ущелье. Ведите лампой по скале: в косом свете проступают рисунки. Находок восемь.', done: 'Все восемь находок отмечены. Теперь можно снять прорисовку панели.',
+    fin: { btn: 'Снять прорисовку', title: 'Прорисовка панели', text: 'Так археологи переносят рисунки на бумагу. Эта прорисовка упрощена и собрана из типичных образов Тамгалы — это схема, а не копия конкретной плоскости.', w: 900, h: 576, draw: drawTracing } },
+  2: { finds: SAKA, draw: drawChamber, ey: 'Саки · курган Иссык · вид сверху', name: 'Погребальная камера', aria: 'Погребальная камера кургана Иссык',
+    about: 'Курган Иссык стоял у города Есик, примерно в 50 км к востоку от Алматы. В 1969–1970 годах его раскопала экспедиция Кемаля Акишева.',
+    hint: 'Здесь темно. Ведите лампой по камере и отмечайте находки — их восемь.', done: 'Все восемь находок отмечены, камера освещена. Теперь из них можно собрать костюм.',
+    fin: { btn: 'Собрать «Золотого человека»', title: '«Золотой человек»', text: 'Так костюм восстановил Кемаль Акишев по расположению украшений в камере. Ткань и кожа не сохранились, лицо неизвестно.', w: 400, h: 900, draw: drawFigure } },
+  3: { finds: TURK, draw: drawSteppe, ey: 'Тюркские каганаты · поминальный комплекс в степи', name: 'Каменное изваяние', aria: 'Тюркский поминальный комплекс',
+    about: 'В VI–VIII веках степь от Алтая до Сырдарьи входила в тюркские каганаты. От них остались каменные изваяния у поминальных оградок.',
+    hint: 'Предрассветная степь. Осветите изваяние, оградку и ряд камней — находок восемь.', done: 'Все восемь находок отмечены. Теперь можно увидеть воина, каким его показывает камень.',
+    fin: { btn: 'Оживить воина', title: 'Тюркский воин', text: 'Костюм собран по изваяниям и настенным росписям: кафтан с отворотами, наборный пояс, косы. Цвета ткани — допущение.', w: 400, h: 900, draw: drawWarrior } },
+  4: { finds: OTRAR, draw: drawCity, ey: 'Города Шёлкового пути · Отрар · вид сверху', name: 'Город Отрар', aria: 'План города Отрар',
+    about: 'Отрар стоял близ впадения Арыси в Сырдарью, на караванном пути. Сегодня это городище на юге Казахстана.',
+    hint: 'Ночной город с высоты. Ведите лампой по кварталам — находок восемь.', done: 'Все восемь находок отмечены. Теперь можно увидеть город с земли.',
+    fin: { btn: 'Поднять город', title: 'Отрар, каким он мог быть', text: 'Облик стен и построек воссоздан по раскопкам и аналогиям. Как именно выглядел Отрар, мы знаем лишь приблизительно.', w: 900, h: 520, draw: drawCityView } },
+  5: { finds: JOCHI, draw: drawTomb, ey: 'Улус Джучи · Улытау · мавзолей', name: 'Мавзолей Джучи-хана', aria: 'Мавзолей Джучи-хана в Улытау',
+    about: 'Улытау — горы в центре Казахстана. Здесь, у реки Кара-Кенгир, стоит мавзолей, который предание связывает со старшим сыном Чингисхана.',
+    hint: 'Сумерки в Улытау. Осветите мавзолей и степь вокруг — находок восемь.', done: 'Все восемь находок отмечены. Теперь можно вернуть мавзолею облицовку.',
+    fin: { btn: 'Вернуть облицовку', title: 'Мавзолей в бирюзе', text: 'Купол в бирюзе: так мавзолей выглядит после реставрации. Узор и цвет портала на схеме — допущение.', w: 600, h: 720, draw: drawTombNew } },
+  6: { finds: YURT, draw: drawYurt, ey: 'Казахское ханство · юрта · вид сверху', name: 'Внутри юрты', aria: 'Юрта, вид сверху',
+    about: 'Около 1465 года султаны Керей и Жанибек основали Казахское ханство. Домом кочевника была юрта — её собирают и разбирают за считаные часы.',
+    hint: 'В юрте горит только очаг. Ведите лампой по кругу — находок восемь.', done: 'Все восемь находок отмечены. Теперь можно выйти и посмотреть на юрту снаружи.',
+    fin: { btn: 'Поставить юрту', title: 'Юрта снаружи', text: 'Юрта собирательная: такой её описывают этнографы XIX века. Убранство ханской ставки могло быть богаче.', w: 800, h: 600, draw: drawYurtView } }
+};
+let FINDS = SAKA, RM = ROOMS[2], got = FINDS.map(() => false);
+const loadGot = k => { got = FINDS.map(() => false); try { const v = JSON.parse(localStorage.getItem('daur-room-' + k)); if (Array.isArray(v) && v.length === FINDS.length) got = v.map(Boolean); } catch (e) {} };
+const srcLink = ph => { const a = document.createElement('a'); a.href = 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(String(ph.file).replace(/ /g, '_')); a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'источник ↗'; return a; };
+// full-screen viewer: the whole picture, uncropped, with its caption
+let zoomBack = null;
+function openZoom(ph, what, from) {
+  zoomBack = from; const im = q('#zi'), c = q('#zc'); im.src = ph.src; im.alt = ph.note || what;
+  c.textContent = [ph.kind, ph.note, ph.by].filter(Boolean).join(' · ') + ' '; if (ph.file) c.appendChild(srcLink(ph));
+  q('#zoom').hidden = false; q('#zx').focus({ preventScroll: true });
+}
+function closeZoom() { q('#zoom').hidden = true; if (zoomBack) zoomBack.focus({ preventScroll: true }); }
+q('#zx').addEventListener('click', closeZoom);
+q('#zoom').addEventListener('click', e => { if (e.target === q('#zoom')) closeZoom(); });
+const photo = (key, what) => {
+  const ph = PHOTOS[key], fig = document.createElement('figure'); fig.className = 'ph' + (ph ? ' has' : '');
+  if (ph) { const im = document.createElement('img'); im.src = ph.src; im.alt = ph.note || what; const zb = document.createElement('button'); zb.type = 'button'; zb.className = 'zb'; zb.setAttribute('aria-label', 'Открыть фото целиком: ' + (ph.note || what)); zb.appendChild(im); zb.addEventListener('click', () => openZoom(ph, what, zb)); fig.appendChild(zb); if (ph.kind) { const kd = document.createElement('span'); kd.className = 'pk'; kd.textContent = ph.kind; fig.appendChild(kd); } const c = document.createElement('figcaption'); c.textContent = [ph.note, ph.by].filter(Boolean).join(' · ') + ' '; if (ph.file) c.appendChild(srcLink(ph)); fig.appendChild(c); }
+  else { const b = document.createElement('b'), sp = document.createElement('span'); b.textContent = 'Место для фото · ' + key; sp.textContent = what; fig.append(b, sp); }
+  return fig;
+};
+let roomOpen = false, RW = 0, RH = 0, rs = 1, rox = 0, roy = 0, port = false, lx = 0, ly = 0, tl = null, lastMove = -1e9, fin = null, sd = 7;
+const rings = [];
+const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+const S2 = (x, y) => port ? [rox + (640 - y) * rs, roy + x * rs] : [rox + x * rs, roy + y * rs];
+const dotEls = FINDS.map(() => { const d = document.createElement('i'); q('#dots').appendChild(d); return d; });
+const fbtn = FINDS.map((f, i) => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'find'; b.setAttribute('aria-label', f.t);
+  b.addEventListener('click', () => take(i));
+  b.addEventListener('focus', () => { tl = S2(FINDS[i].x, FINDS[i].y); lastMove = performance.now(); });
+  findsEl.appendChild(b); return b;
+});
+function hud() {
+  const n = got.filter(Boolean).length, all = n === FINDS.length;
+  dotEls.forEach((d, i) => d.classList.toggle('on', got[i]));
+  fbtn.forEach((b, i) => { b.dataset.f = got[i] ? '1' : ''; });
+  q('#dn').textContent = n + ' / ' + FINDS.length;
+  q('#rfin').hidden = !all;
+  const sub = q('#rsub'); sub.textContent = '';
+  q('#rey').textContent = RM.ey;
+  if (fin) { q('#rttl').textContent = RM.fin.title; const tg = document.createElement('span'); tg.className = 'tag r'; tg.textContent = 'Реконструкция'; sub.append(tg, ' ' + RM.fin.text); }
+  else { q('#rttl').textContent = RM.name; sub.textContent = all ? RM.done : RM.hint; }
+}
+function take(i) {
+  if (fin) return;
+  if (!got[i]) { got[i] = true; try { localStorage.setItem('daur-room-' + ik, JSON.stringify(got)); } catch (e) {} const [x, y] = S2(FINDS[i].x, FINDS[i].y); rings.push({ x, y, t0: performance.now() }); }
+  const f = FINDS[i];
+  q('#rce').textContent = 'Находка ' + (i + 1) + ' из ' + FINDS.length; q('#rch').textContent = f.t; q('#rcx').textContent = 'Искать дальше'; if (gctl) gctl.abort(); curFind = i; q('#rmore').textContent = ''; q('#rmoreBtn').hidden = false;
+  const body = q('#rcb'); body.textContent = ''; body.appendChild(photo(ik + '-' + i, f.t));
+  f.s.forEach(([k, txt]) => { const pp = document.createElement('p'), tg = document.createElement('span'); tg.className = 'tag ' + k; tg.textContent = TAGN[k]; pp.append(tg, ' ' + txt); body.appendChild(pp); });
+  body.appendChild(srcBox(SRC[ik])); q('#guide').hidden = true; q('#rcard').hidden = false; hud();
+}
+q('#rcx').addEventListener('click', () => { q('#rcard').hidden = true; });
+q('#rout').addEventListener('click', leave);
+q('#rfin').addEventListener('click', () => {
+  if (fin) { fin = null; findsEl.hidden = false; q('#rfin').textContent = RM.fin.btn; }
+  else { fin = { t0: performance.now() }; q('#rcard').hidden = true; q('#guide').hidden = true; findsEl.hidden = true; q('#rfin').textContent = 'Вернуться назад'; }
+  hud();
+});
+const lamp = e => { const r = stage.getBoundingClientRect(); tl = [e.clientX - r.left, e.clientY - r.top]; lastMove = performance.now(); };
+q('#room').addEventListener('pointermove', lamp); q('#room').addEventListener('pointerdown', lamp);
+
+function drawChamber(g) {
+  sd = 7;
+  const gold = () => `hsl(${40 + rnd() * 10},${72 + rnd() * 20}%,${48 + rnd() * 24}%)`;
+  const tri = (x, y, s) => { g.fillStyle = gold(); g.beginPath(); g.moveTo(x - s, y); g.lineTo(x + s * .7, y - s); g.lineTo(x + s * .7, y + s); g.closePath(); g.fill(); };
+  const rr = (x, y, w, h, r, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+  g.fillStyle = '#0d0907'; g.fillRect(-40, -40, 1080, 720);
+  for (let i = 0; i < 600; i++) { g.fillStyle = `rgba(${90 + rnd() * 50 | 0},${70 + rnd() * 30 | 0},${50 + rnd() * 20 | 0},${.1 + rnd() * .2})`; g.fillRect(rnd() * 1000, rnd() * 640, 1 + rnd() * 3, 1 + rnd() * 2); }
+  // plank floor
+  for (let i = 0; i < 10; i++) {
+    const y = 64 + i * 51.2; g.fillStyle = i % 2 ? '#3b2717' : '#46311d'; g.fillRect(64, y, 872, 51.2);
+    g.strokeStyle = 'rgba(12,6,3,.6)'; g.lineWidth = 2; g.beginPath(); g.moveTo(64, y); g.lineTo(936, y); g.stroke();
+    g.strokeStyle = 'rgba(140,98,56,.2)'; g.lineWidth = 1;
+    for (let k = 0; k < 6; k++) { const yy = y + 6 + rnd() * 40; g.beginPath(); g.moveTo(64 + rnd() * 220, yy); g.bezierCurveTo(320, yy + rnd() * 8 - 4, 620, yy + rnd() * 8 - 4, 936 - rnd() * 220, yy); g.stroke(); }
+  }
+  // log walls of the chamber
+  const log = (x, y, w, h) => {
+    const hz = w > h, gr = hz ? g.createLinearGradient(0, y, 0, y + h) : g.createLinearGradient(x, 0, x + w, 0);
+    gr.addColorStop(0, '#24160b'); gr.addColorStop(.42, '#80582f'); gr.addColorStop(.6, '#6b4728'); gr.addColorStop(1, '#1e1209');
+    rr(x, y, w, h, Math.min(w, h) / 2, gr);
+    g.strokeStyle = 'rgba(18,9,3,.5)'; g.lineWidth = 1;
+    for (let k = 0; k < 4; k++) { g.beginPath(); if (hz) { const yy = y + h * (.22 + .19 * k); g.moveTo(x + 22, yy); g.lineTo(x + w - 22, yy + rnd() * 4 - 2); } else { const xx = x + w * (.22 + .19 * k); g.moveTo(xx, y + 22); g.lineTo(xx + rnd() * 4 - 2, y + h - 22); } g.stroke(); }
+  };
+  log(24, 18, 44, 604); log(932, 18, 44, 604); log(16, 24, 968, 44); log(16, 572, 968, 44);
+  [[64, 68, 0, 1], [64, 572, 0, -1], [68, 64, 1, 0], [932, 64, -1, 0]].forEach(([x, y, dx, dy]) => {
+    const sh = dx ? g.createLinearGradient(x, 0, x + dx * 60, 0) : g.createLinearGradient(0, y, 0, y + dy * 60);
+    sh.addColorStop(0, 'rgba(0,0,0,.6)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = sh;
+    if (dx) g.fillRect(dx > 0 ? x : x - 60, 64, 60, 512); else g.fillRect(64, dy > 0 ? y : y - 60, 872, 60);
+  });
+  // vessels along the walls
+  const tray = (x, y, w, h) => { rr(x + 4, y + 5, w, h, 14, 'rgba(0,0,0,.4)'); rr(x, y, w, h, 14, '#7a5530'); rr(x + 8, y + 8, w - 16, h - 16, 9, '#5d3f22'); g.strokeStyle = 'rgba(160,116,66,.35)'; g.lineWidth = 1; for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(x + 14, y + h * k / 4); g.lineTo(x + w - 14, y + h * k / 4 + rnd() * 4 - 2); g.stroke(); } };
+  const jug = (x, y, r, c1, c2) => { g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.arc(x + 4, y + 5, r, 0, 6.283); g.fill(); const gr = g.createRadialGradient(x - r * .3, y - r * .3, r * .1, x, y, r); gr.addColorStop(0, c1); gr.addColorStop(1, c2); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); g.fillStyle = '#150b06'; g.beginPath(); g.arc(x, y, r * .46, 0, 6.283); g.fill(); g.strokeStyle = 'rgba(255,220,170,.25)'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r * .5, 0, 6.283); g.stroke(); };
+  tray(300, 405, 130, 74); tray(470, 420, 118, 64); tray(640, 400, 140, 80);
+  rr(444, 372, 54, 9, 4, '#6b4a2a'); jug(440, 377, 15, '#9a6e3e', '#4f3319');
+  rr(604, 500, 60, 9, 4, '#6b4a2a'); jug(600, 505, 16, '#9a6e3e', '#4f3319');
+  jug(822, 432, 34, '#b46c3e', '#55290f'); jug(872, 508, 28, '#a9643a', '#4d240d'); jug(772, 518, 24, '#b9774a', '#5a2d12');
+  jug(128, 336, 30, '#b46c3e', '#55290f'); jug(138, 424, 26, '#a05d34', '#4a220c'); jug(120, 522, 22, '#b9774a', '#5a2d12');
+  jug(702, 522, 17, '#b0894a', '#5a4320'); jug(352, 522, 16, '#b0894a', '#5a4320'); jug(424, 532, 14, '#a8824a', '#4f3a1c');
+  // silver bowl with the scratched inscription
+  g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.arc(244, 475, 26, 0, 6.283); g.fill();
+  const sg = g.createRadialGradient(232, 460, 3, 240, 470, 26); sg.addColorStop(0, '#fbfcfe'); sg.addColorStop(.6, '#aab3c0'); sg.addColorStop(1, '#646d7a');
+  g.fillStyle = sg; g.beginPath(); g.arc(240, 470, 26, 0, 6.283); g.fill();
+  g.strokeStyle = '#4b535f'; g.lineWidth = 1.2; g.beginPath(); g.arc(240, 470, 19, 0, 6.283); g.stroke();
+  for (let k = 0; k < 26; k++) { const row = k < 13 ? 0 : 1, a = -2.5 + (k % 13) * .2, r0 = 8 + row * 6; g.beginPath(); g.moveTo(240 + Math.cos(a) * r0, 470 + Math.sin(a) * r0); g.lineTo(240 + Math.cos(a + .08) * (r0 + 3.5), 470 + Math.sin(a + .08) * (r0 + 3.5)); g.stroke(); }
+  rr(286, 496, 34, 5, 2, '#9aa3b0'); g.fillStyle = '#c5ccd6'; g.beginPath(); g.ellipse(326, 498, 9, 6, 0, 0, 6.283); g.fill();
+  // the buried man: head to the west, covered with gold
+  const cy = 215, red = '#70241f', red2 = '#591f1b';
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(450, cy + 10, 368, 66, 0, 0, 6.283); g.fill();
+  rr(530, cy - 40, 200, 34, 10, red2); rr(530, cy + 6, 200, 34, 10, red2);
+  rr(722, cy - 44, 74, 40, 12, '#461815'); rr(722, cy + 4, 74, 40, 12, '#461815');
+  rr(346, cy - 64, 170, 21, 10, red2); rr(346, cy + 43, 170, 21, 10, red2);
+  rr(330, cy - 46, 205, 92, 18, red);
+  g.fillStyle = '#77261f'; g.beginPath(); g.moveTo(270, cy - 31); g.lineTo(270, cy + 31); g.lineTo(88, cy); g.closePath(); g.fill();
+  g.fillStyle = '#cdbd9c'; g.beginPath(); g.ellipse(292, cy, 25, 21, 0, 0, 6.283); g.fill();
+  g.fillStyle = 'rgba(60,40,25,.35)'; g.beginPath(); g.ellipse(298, cy, 15, 13, 0, 0, 6.283); g.fill();
+  for (let x = 338; x < 530; x += 9) for (let y = cy - 40; y <= cy + 40; y += 9) tri(x + rnd() * 2, y + rnd() * 2, 3.6);
+  for (let x = 352; x < 512; x += 10) { tri(x, cy - 58, 3.2); tri(x + 5, cy - 50, 3.2); tri(x, cy + 50, 3.2); tri(x + 5, cy + 58, 3.2); }
+  for (let x = 538; x < 726; x += 9) { tri(x, cy - 36, 3); tri(x, cy - 11, 3); tri(x, cy + 11, 3); tri(x, cy + 36, 3); }
+  for (let x = 728; x < 792; x += 8) for (let y = -38; y <= -10; y += 9) { tri(x, cy + y, 3); tri(x, cy + y + 48, 3); }
+  g.strokeStyle = '#f0c65a'; g.lineWidth = 2;
+  for (let j = 0; j < 4; j++) { const y0 = cy - 20 + j * 13.3, y1 = cy - 8 + j * 5.4; g.beginPath(); g.moveTo(264, y0); g.lineTo(150, y1); g.stroke(); g.fillStyle = '#ffe08a'; g.beginPath(); g.moveTo(138, y1); g.lineTo(152, y1 - 4); g.lineTo(152, y1 + 4); g.closePath(); g.fill(); }
+  for (let k = 0; k < 12; k++) { const x = 258 - k * 13, hw = 29 * (x - 88) / 182; tri(x, cy - hw + 3, 3.4); tri(x, cy + hw - 3, 3.4); }
+  [[236, cy - 10], [208, cy + 8], [182, cy - 4]].forEach(([x, y]) => { g.fillStyle = gold(); g.beginPath(); g.ellipse(x, y, 9, 4.5, 0, 0, 6.283); g.fill(); g.beginPath(); g.arc(x - 9, y - 2, 3.4, 0, 6.283); g.fill(); });
+  g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(98, cy, 4.5, 0, 6.283); g.fill(); g.strokeStyle = '#ffe08a'; g.lineWidth = 1.6; g.beginPath(); g.arc(102, cy - 6, 5, 2.2, 4.6); g.stroke(); g.beginPath(); g.arc(102, cy + 6, 5, 1.7, 4.1); g.stroke();
+  g.strokeStyle = '#f5c95e'; g.lineWidth = 2.6; [15, 19, 23].forEach(r => { g.beginPath(); g.arc(322, cy, r, 1.9, 4.4); g.stroke(); });
+  rr(520, cy - 47, 14, 94, 3, '#231210'); for (let j = 0; j < 5; j++) rr(517, cy - 43 + j * 18, 20, 13, 3, gold());
+  rr(505, cy + 68, 238, 13, 6, '#5c1613'); rr(503, cy + 66, 18, 17, 3, '#f0c65a'); rr(726, cy + 66, 18, 17, 6, '#f0c65a'); rr(462, cy + 70, 44, 9, 3, '#8b8f96'); rr(452, cy + 66, 12, 17, 4, '#f0c65a');
+  rr(505, cy - 86, 88, 14, 6, '#33241d'); for (let j = 0; j < 3; j++) rr(512 + j * 27, cy - 85, 21, 12, 3, gold()); rr(474, cy - 83, 32, 8, 3, '#8b8f96'); rr(466, cy - 86, 10, 14, 4, '#f0c65a');
+  g.fillStyle = '#f5c95e'; g.beginPath(); g.arc(303, cy + 25, 4, 0, 6.283); g.fill(); g.fillStyle = '#3fc7c0'; g.beginPath(); g.arc(303, cy + 31, 2.4, 0, 6.283); g.fill();
+  g.strokeStyle = '#f5c95e'; g.lineWidth = 2; g.beginPath(); g.arc(514, cy + 56, 4, 0, 6.283); g.stroke();
+  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(225,200,160,${.04 + rnd() * .09})`; g.fillRect(70 + rnd() * 860, 70 + rnd() * 500, 1 + rnd() * 2, 1 + rnd() * 2); }
+}
+
+function drawFigure(g) {
+  sd = 3;
+  const gold = () => `hsl(${40 + rnd() * 10},${72 + rnd() * 20}%,${50 + rnd() * 24}%)`;
+  const pl = (x, y, s) => { g.fillStyle = gold(); g.beginPath(); g.moveTo(x, y - s); g.lineTo(x + s, y + s); g.lineTo(x - s, y + s); g.closePath(); g.fill(); };
+  const rr = (x, y, w, h, r, fill) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+  rr(150, 556, 45, 216, 10, '#571d19'); rr(205, 556, 45, 216, 10, '#571d19');
+  rr(142, 758, 56, 104, [10, 10, 14, 24], '#431613'); rr(202, 758, 56, 104, [10, 10, 24, 14], '#431613');
+  for (let y = 768; y < 852; y += 10) for (let x = 150; x < 196; x += 9) { pl(x, y, 3.2); pl(x + 60, y, 3.2); }
+  for (let y = 568; y < 756; y += 11) { pl(155, y, 3.3); pl(190, y, 3.3); pl(210, y, 3.3); pl(245, y, 3.3); }
+  rr(102, 338, 38, 224, 15, '#611f1b'); rr(260, 338, 38, 224, 15, '#611f1b');
+  for (let y = 350; y < 552; y += 11) { pl(112, y, 3.2); pl(130, y + 5, 3.2); pl(270, y + 5, 3.2); pl(288, y, 3.2); }
+  g.fillStyle = '#2b1c16'; g.beginPath(); g.arc(121, 568, 13, 0, 6.283); g.arc(279, 568, 13, 0, 6.283); g.fill();
+  // sword on the right hip, dagger on the left
+  g.save(); g.translate(136, 474); g.rotate(.1); rr(-8, 0, 16, 252, 7, '#5c1613'); rr(-9, 0, 18, 14, 3, '#f0c65a'); rr(-8, 238, 16, 14, 6, '#f0c65a'); rr(-5, -54, 10, 54, 3, '#f0c65a'); rr(-15, -7, 30, 8, 3, '#ffe08a'); g.restore();
+  g.save(); g.translate(266, 478); g.rotate(-.14); rr(-7, 0, 14, 86, 6, '#33241d'); for (let j = 0; j < 3; j++) rr(-6, 6 + j * 26, 12, 20, 3, gold()); rr(-4, -30, 8, 30, 3, '#f0c65a'); g.restore();
+  // jacket covered with plaques
+  g.fillStyle = '#7c2722'; g.beginPath(); g.moveTo(130, 332); g.lineTo(270, 332); g.lineTo(278, 570); g.lineTo(122, 570); g.closePath(); g.fill();
+  for (let y = 344; y < 562; y += 10) { const inset = 132 - (y - 332) * .034; for (let x = inset + 4; x < 400 - inset - 2; x += 10) pl(x + (y / 10 % 2) * 5, y, 3.5); }
+  g.fillStyle = '#ffe08a'; for (let y = 338; y < 566; y += 13) { g.beginPath(); g.arc(200, y, 3.6, 0, 6.283); g.fill(); }
+  rr(122, 462, 156, 19, 3, '#231210'); for (let j = 0; j < 7; j++) rr(127 + j * 21.6, 464, 17, 15, 3, gold());
+  // neck, head left as a shadow: the face is unknown
+  rr(187, 300, 26, 40, 6, '#2b1c16'); g.fillStyle = '#2b1c16'; g.beginPath(); g.ellipse(200, 282, 27, 33, 0, 0, 6.283); g.fill();
+  g.strokeStyle = '#f5c95e'; g.lineWidth = 3; [20, 25, 30].forEach(r => { g.beginPath(); g.arc(200, 318, r, .5, 2.64); g.stroke(); });
+  // tall pointed headdress
+  g.fillStyle = '#6a211d'; g.beginPath(); g.moveTo(166, 258); g.lineTo(158, 334); g.lineTo(180, 318); g.lineTo(178, 262); g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(234, 258); g.lineTo(242, 334); g.lineTo(220, 318); g.lineTo(222, 262); g.closePath(); g.fill();
+  g.fillStyle = '#822923'; g.beginPath(); g.moveTo(164, 262); g.quadraticCurveTo(190, 150, 204, 34); g.quadraticCurveTo(216, 150, 238, 262); g.closePath(); g.fill();
+  g.strokeStyle = '#f0c65a'; g.lineWidth = 2.6;
+  for (let j = 0; j < 4; j++) { const x0 = 180 + j * 14, x1 = 186 + j * 10, y1 = 96 + Math.abs(j - 1.5) * 16; g.beginPath(); g.moveTo(x0, 250); g.lineTo(x1, y1); g.stroke(); g.fillStyle = '#ffe08a'; g.beginPath(); g.moveTo(x1, y1 - 16); g.lineTo(x1 - 5, y1); g.lineTo(x1 + 5, y1); g.closePath(); g.fill(); }
+  g.fillStyle = '#f5c95e'; [[-1, 172], [1, 172], [-1, 204], [1, 204]].forEach(([sgn, y]) => { g.beginPath(); g.moveTo(200 + sgn * 6, y); g.quadraticCurveTo(200 + sgn * 34, y - 22, 200 + sgn * 46, y + 6); g.quadraticCurveTo(200 + sgn * 26, y, 200 + sgn * 6, y + 12); g.closePath(); g.fill(); });
+  [[188, 228], [212, 236], [196, 142], [206, 118]].forEach(([x, y]) => { g.fillStyle = gold(); g.beginPath(); g.ellipse(x, y, 8, 4, 0, 0, 6.283); g.fill(); g.beginPath(); g.arc(x - 8, y - 2, 3, 0, 6.283); g.fill(); });
+  rr(162, 250, 78, 13, 3, '#231210'); for (let j = 0; j < 7; j++) pl(170 + j * 10.4, 257, 4);
+  g.fillStyle = '#ffe08a'; g.beginPath(); g.arc(204, 30, 5.5, 0, 6.283); g.fill(); g.strokeStyle = '#ffe08a'; g.lineWidth = 2; g.beginPath(); g.arc(197, 26, 6, 3.4, 5.9); g.stroke(); g.beginPath(); g.arc(211, 26, 6, 3.5, 6); g.stroke();
+}
+
+function rsize() {
+  RW = stage.clientWidth; RH = stage.clientHeight; rc.width = RW * D; rc.height = RH * D; dk.width = Math.ceil(RW / 2); dk.height = Math.ceil(RH / 2);
+  port = RW < RH * .85;
+  const top = port ? 176 : 138, bot = 78, left = 20, right = RW > 1100 ? 430 : 20, aw = RW - left - right, ah = RH - top - bot, w0 = port ? 640 : 1000, h0 = port ? 1000 : 640;
+  rs = Math.min(aw / w0, ah / h0); rox = left + (aw - w0 * rs) / 2; roy = top + (ah - h0 * rs) / 2;
+  sceneCv.width = Math.ceil(w0 * rs * D); sceneCv.height = Math.ceil(h0 * rs * D);
+  const g = sceneCv.getContext('2d'), k = rs * D;
+  if (port) g.setTransform(0, k, -k, 0, 640 * k, 0); else g.setTransform(k, 0, 0, k, 0, 0);
+  RM.draw(g);
+  figCv.width = RM.fin.w * 2; figCv.height = RM.fin.h * 2; const fg = figCv.getContext('2d'); fg.setTransform(2, 0, 0, 2, 0, 0); RM.fin.draw(fg);
+  fbtn.forEach((b, i) => { const [x, y] = S2(FINDS[i].x, FINDS[i].y); b.style.left = x + 'px'; b.style.top = y + 'px'; });
+  if (!lx) { lx = RW / 2; ly = RH / 2; }
+}
+addEventListener('resize', () => { if (roomOpen) rsize(); });
+
+function rframe(t) {
+  if (!roomOpen) return;
+  const amb = got.filter(Boolean).length / FINDS.length;
+  const pool = FINDS.map((f, i) => i).filter(i => !got[i]), pick = FINDS[(pool.length ? pool : FINDS.map((f, i) => i))[Math.floor(t / 2800) % (pool.length || FINDS.length)]];
+  const w = S2(pick.x, pick.y), tgt = (!tl || t - lastMove > 3500) ? [w[0] + Math.cos(t * .0012) * 34, w[1] + Math.sin(t * .0017) * 26] : tl;
+  lx += (tgt[0] - lx) * (reduce ? 1 : .09); ly += (tgt[1] - ly) * (reduce ? 1 : .09);
+  const R = reduce ? Math.max(RW, RH) * 2 : Math.max(190, Math.min(RW, RH) * .32) * (1 + .03 * Math.sin(t * .005) + .015 * Math.sin(t * .013));
+  const sw = (port ? 640 : 1000) * rs, sh = (port ? 1000 : 640) * rs;
+  rx.setTransform(D, 0, 0, D, 0, 0); rx.globalCompositeOperation = 'source-over';
+  rx.fillStyle = '#05060c'; rx.fillRect(0, 0, RW, RH);
+  rx.drawImage(sceneCv, rox, roy, sw, sh);
+  if (RM.anim && !reduce) { rx.save(); rx.beginPath(); rx.rect(rox, roy, sw, sh); rx.clip(); if (port) rx.transform(0, rs, -rs, 0, rox + 640 * rs, roy); else rx.transform(rs, 0, 0, rs, rox, roy); RM.anim(rx, t); rx.restore(); }
+  // darkness, with the lamp and every catalogued find cut out of it
+  dkx.setTransform(.5, 0, 0, .5, 0, 0); dkx.globalCompositeOperation = 'source-over'; dkx.clearRect(0, 0, RW, RH);
+  dkx.fillStyle = `rgba(4,5,10,${fin ? .9 : .97 - amb * .42})`; dkx.fillRect(0, 0, RW, RH);
+  dkx.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, r, a) => { const gr = dkx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(.45, `rgba(0,0,0,${a * .8})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); dkx.fillStyle = gr; dkx.fillRect(x - r, y - r, 2 * r, 2 * r); };
+  if (!fin) { hole(lx, ly, R, 1); FINDS.forEach((f, i) => { if (got[i]) { const [x, y] = S2(f.x, f.y); hole(x, y, 120 * rs + 30, .7); } }); }
+  rx.drawImage(dk, 0, 0, RW, RH);
+  rx.globalCompositeOperation = 'lighter';
+  if (!fin) { const wg = rx.createRadialGradient(lx, ly, 0, lx, ly, R * .8); wg.addColorStop(0, 'rgba(255,176,90,.16)'); wg.addColorStop(1, 'rgba(255,176,90,0)'); rx.fillStyle = wg; rx.fillRect(lx - R, ly - R, 2 * R, 2 * R); }
+  const star = (x, y, s, a) => { rx.strokeStyle = `rgba(255,236,170,${a})`; rx.lineWidth = 1.3; rx.beginPath(); rx.moveTo(x - s, y); rx.lineTo(x + s, y); rx.moveTo(x, y - s); rx.lineTo(x, y + s); rx.stroke(); };
+  if (!fin) FINDS.forEach((f, i) => {
+    const [x, y] = S2(f.x, f.y), d = Math.hypot(x - lx, y - ly), near = cl(1.2 - d / (R * .6));
+    fbtn[i].style.opacity = near; fbtn[i].style.pointerEvents = near > .2 || got[i] ? 'auto' : 'none';
+    const vis = got[i] ? .8 : near; if (vis <= 0 || reduce) return;
+    for (let j = 0; j < 4; j++) star(x + Math.cos(i * 2.4 + j * 1.9) * (16 + j * 9) * rs * 1.4, y + Math.sin(i * 1.7 + j * 2.3) * (12 + j * 7) * rs * 1.4, (3 + j) * (.6 + .4 * Math.sin(t * .004 + j)), vis * (.5 + .5 * Math.sin(t * .006 + i + j * 2)));
+  });
+  for (let b = rings.length - 1; b >= 0; b--) { const r = (t - rings[b].t0) / 900; if (r > 1) { rings.splice(b, 1); continue; } rx.strokeStyle = `rgba(245,197,94,${1 - r})`; rx.lineWidth = 2; rx.beginPath(); rx.arc(rings[b].x, rings[b].y, 20 + ez(r) * 120, 0, 6.283); rx.stroke(); }
+  rx.globalCompositeOperation = 'source-over';
+  // the costume rises out of the dark, hem first
+  if (fin) {
+    const fe = reduce ? 1 : cl((t - fin.t0) / 2800), e = ez(fe), fa = RM.fin.w / RM.fin.h, fh = Math.min(RH - 250, 760, (RW - (RW > 1100 ? 480 : 48)) / fa), fw = fh * fa, fx = rox + sw / 2 - fw / 2, fy = Math.max(port ? 190 : 150, roy + sh / 2 - fh / 2);
+    rx.save(); rx.beginPath(); rx.rect(fx - 80, fy + fh * (1 - e), fw + 160, fh * e + 80); rx.clip();
+    rx.shadowColor = 'rgba(245,197,94,.55)'; rx.shadowBlur = 30 + 14 * Math.sin(t * .003);
+    rx.drawImage(figCv, fx, fy, fw, fh); rx.restore();
+    rx.globalCompositeOperation = 'lighter';
+    if (fe < 1) { const yy = fy + fh * (1 - e), lg = rx.createLinearGradient(fx - 90, 0, fx + fw + 90, 0); lg.addColorStop(0, 'rgba(245,197,94,0)'); lg.addColorStop(.5, 'rgba(255,236,170,.95)'); lg.addColorStop(1, 'rgba(245,197,94,0)'); rx.fillStyle = lg; rx.fillRect(fx - 90, yy - 1.5, fw + 180, 3); for (let k = 0; k < 14; k++) star(fx - 30 + (fw + 60) * fr(k * .618 + t * .0007), yy + (fr(k * .37 + t * .001) - .5) * 34, 4, .85); }
+    else if (!reduce) for (let k = 0; k < 16; k++) { const u = fr(k * .618 + t * .00008 * (1 + k % 3)); star(fx - 40 + (fw + 80) * fr(k * .381), fy + fh * (1 - u), 2.5 + k % 3, .7 * Math.sin(u * Math.PI)); }
+    rx.globalCompositeOperation = 'source-over';
+  }
+  requestAnimationFrame(rframe);
+}
+
+function openRoom(k, btn) {
+  ik = k; back = btn; RM = ROOMS[k]; FINDS = RM.finds; loadGot(k); scrollTo(0, track.offsetTop + k / (N - 1) * maxScroll());
+  document.documentElement.style.overflow = 'hidden';
+  zt = 1; stage.classList.add('in', 'room'); roomOpen = true; fin = null; findsEl.hidden = false; lx = 0; tl = null; rings.length = 0;
+  q('#room').setAttribute('aria-label', RM.aria); q('#rfin').textContent = RM.fin.btn;
+  fbtn.forEach((b, i) => b.setAttribute('aria-label', FINDS[i].t));
+  rsize(); hud();
+  // opening card: where we are, with a slot for the main picture of the place
+  q('#rce').textContent = 'О месте'; q('#rch').textContent = RM.name; q('#rcx').textContent = 'Начать поиск'; q('#rmoreBtn').hidden = true; q('#rmore').textContent = '';
+  const body = q('#rcb'), pp = document.createElement('p'); body.textContent = ''; pp.textContent = RM.about; body.append(photo(k + '-era', RM.aria), pp, srcBox(SRC[k])); q('#guide').hidden = true; q('#rcard').hidden = false;
+  requestAnimationFrame(rframe); q('#rcx').focus({ preventScroll: true });
+}
+
+// ---- photo mode and the overview of the whole timeline
+const HERO_BACK = { 2: '2-era' };   // a real place behind a cut-out object
+const HERO = { 1: '1-4', 2: '2-2', 3: '3-era', 4: '4-era', 5: '5-era', 6: '6-era' };
+const ERAS = [null, ['Эпоха бронзы', 'II тыс. до н. э.'], ['Саки', 'VIII–III вв. до н. э.'], ['Тюркские каганаты', 'VI–VIII вв.'], ['Города Шёлкового пути', 'IX–XII вв.'], ['Улус Джучи', 'XIII–XV вв.'], ['Казахское ханство', 'XV–XIX вв.']];
+const EVS = { otrar: '1218 · Отрар', khanate: '1465 · Ханство', orbulak: '1643 · Орбулак' };
+const heroEls = [];
+let photoMode = true;
+try { photoMode = localStorage.getItem('daur-mode') !== 'draw'; } catch (e) {}
+const setMode = on => { photoMode = on; q('#modeBtn').setAttribute('aria-pressed', on); try { localStorage.setItem('daur-mode', on ? 'photo' : 'draw'); } catch (e) {} };
+q('#modeBtn').addEventListener('click', () => setMode(!photoMode)); setMode(photoMode);
+function closeAtlas() { q('#atlas').hidden = true; if (!zt) document.documentElement.style.overflow = ''; q('#atlasBtn').focus({ preventScroll: true }); }
+q('#atlasBtn').addEventListener('click', () => { buildAtlas(); q('#atlas').hidden = false; document.documentElement.style.overflow = 'hidden'; q('#ax').focus({ preventScroll: true }); });
+q('#ax').addEventListener('click', closeAtlas);
+function buildAtlas() {
+  const tr = q('#atrack'); tr.textContent = '';
+  for (let k = 1; k <= 6; k++) {
+    const low = k % 2 === 0, b = document.createElement('button'), ap = document.createElement('span'), lab = document.createElement('span'), nm = document.createElement('b'), dt = document.createElement('i'), ph = PHOTOS[HERO[k]];
+    b.type = 'button'; b.className = 'aitem' + (low ? ' low' : ''); b.style.gridColumn = k; b.style.gridRow = low ? 3 : 1; b.style.animationDelay = k * 80 + 'ms';
+    ap.className = 'ap';
+    if (CUT[HERO[k]]) { ap.classList.add('cut'); ap.appendChild(copyCv(CUT[HERO[k]])); }
+    else if (ph) { const im = document.createElement('img'); im.src = ph.src; im.alt = ''; ap.appendChild(im); } else { const s = document.createElement('span'); s.className = 'apn'; s.textContent = 'фото · ' + HERO[k]; ap.appendChild(s); }
+    nm.textContent = ERAS[k][0]; dt.textContent = ERAS[k][1]; dt.style.color = css(PAL[k][5]); lab.className = 'al'; lab.append(nm, dt);
+    if (low) b.append(lab, ap); else b.append(ap, lab);
+    b.addEventListener('click', () => { closeAtlas(); jump(k); });
+    const ln = document.createElement('div'); ln.className = 'aline'; ln.style.gridColumn = k; ln.style.gridRow = 2; ln.style.background = css(PAL[k][5]);
+    EVENTS.filter(ev => ev.era === k).forEach((ev, i, arr) => { const eb = document.createElement('button'); eb.type = 'button'; eb.className = 'aev' + (i % 2 ? ' hi' : ''); eb.style.left = (i + 1) / (arr.length + 1) * 100 + '%'; eb.textContent = EVS[ev.id]; eb.setAttribute('aria-label', 'Событие: ' + ev.t); eb.addEventListener('click', () => { closeAtlas(); openEvent(ev, q('#atlasBtn')); }); ln.appendChild(eb); });
+    tr.append(b, ln);
+  }
+}
+function buildHeroes() {
+  const box = q('#heroes'); box.textContent = '';
+  for (let k = 1; k <= 6; k++) {
+    const ph = PHOTOS[HERO[k]]; heroEls[k] = null; if (!ph) continue;
+    const f = document.createElement('figure'), im = document.createElement('img'), c = document.createElement('figcaption');
+    im.addEventListener('load', () => { f.classList.toggle('tall', im.naturalHeight > im.naturalWidth * 1.5); }); if (k === 3) im.style.objectPosition = 'center 30%'; im.src = ph.src; im.alt = ''; c.textContent = [ph.note, ph.by].filter(Boolean).join(' · '); f.append(im, c); box.appendChild(f); heroEls[k] = f;
+    if (ph.cut) cutOut(ph.src, ph.cut).then(cv => {
+      if (!cv) return; CUT[HERO[k]] = cv; f.classList.add('cut'); f.replaceChild(copyCv(cv), im);
+      const bk = PHOTOS[HERO_BACK[k]]; if (!bk) return;
+      const bi = document.createElement('img'); bi.className = 'back'; bi.src = bk.src; bi.alt = ''; f.insertBefore(bi, f.firstChild);
+      c.textContent = [ph.note, ph.by].filter(Boolean).join(' · ') + ' / фон: ' + [bk.note, bk.by].filter(Boolean).join(' · ');
+    });
+  }
+}
+// cut-outs: a museum photo with a plain backdrop loses the backdrop, so the object stands in the scene itself.
+// The backdrop is found by flooding in from the picture's edges, so dark or green parts inside the object stay.
+const CUT = {};
+const copyCv = src => { const c = document.createElement('canvas'); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); return c; };
+function cutOut(url, mode) {
+  return new Promise(res => {
+    const im = new Image();
+    im.onerror = () => res(null);
+    im.onload = () => {
+      try {
+        const w = im.naturalWidth, h = im.naturalHeight, n = w * h, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+        const id = g.getImageData(0, 0, w, h), d = id.data, bg = new Uint8Array(n), st = new Int32Array(n); let sp = 0;
+        const lum = i => d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
+        const isBg = mode === 'dark' ? i => lum(i) < 58 : i => d[i + 1] > d[i] * .93 && d[i + 1] > d[i + 2] * 1.25;
+        const push = q0 => { if (!bg[q0] && isBg(q0 * 4)) { bg[q0] = 1; st[sp++] = q0; } };
+        for (let x = 0; x < w; x++) { push(x); push(n - w + x); }
+        for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+        while (sp) { const q0 = st[--sp], x = q0 % w; if (x > 0) push(q0 - 1); if (x < w - 1) push(q0 + 1); if (q0 >= w) push(q0 - w); if (q0 < n - w) push(q0 + w); }
+        for (let q0 = 0; q0 < n; q0++) {
+          const i = q0 * 4, x = q0 % w;
+          if (bg[q0]) d[i + 3] = mode === 'dark' ? cl((lum(i) - 26) / 32) * 255 : 0;
+          else if ((x > 0 && bg[q0 - 1]) || (x < w - 1 && bg[q0 + 1]) || (q0 >= w && bg[q0 - w]) || (q0 < n - w && bg[q0 + w])) d[i + 3] = 150;
+        }
+        g.putImageData(id, 0, 0); res(cv);
+      } catch (e) { res(null); }
+    };
+    im.src = url;
+  });
+}
+fetch('photos.json').then(r => r.ok ? r.json() : {}).then(d => { PHOTOS = d || {}; buildHeroes(); }).catch(() => {});
+
+// ---- sources of each scene, shown in every card and given to the guide
+const SRC = {
+  1: ['Максимова А. Г., Ермолаева А. С., Марьяшев А. Н. Наскальные изображения урочища Тамгалы. — Алма-Ата: Өнер, 1985.', 'Рогожинский А. Е. Петроглифы археологического ландшафта Тамгалы. — Алматы, 2011.', 'Список всемирного наследия ЮНЕСКО, № 1145.'],
+  2: ['Акишев К. А. Курган Иссык. Искусство саков Казахстана. — М.: Искусство, 1978.', 'Акишев А. К. Искусство и мифология саков. — Алма-Ата: Наука, 1984.'],
+  3: ['Шер Я. А. Каменные изваяния Семиречья. — М.; Л.: Наука, 1966.', 'Кляшторный С. Г. Древнетюркские рунические памятники как источник по истории Средней Азии. — М.: Наука, 1964.', 'Ермоленко Л. Н. Средневековые каменные изваяния казахстанских степей. — Новосибирск, 2004.'],
+  4: ['Акишев К. А., Байпаков К. М., Ерзакович Л. Б. Древний Отрар. — Алма-Ата: Наука, 1972.', 'Байпаков К. М. Средневековая городская культура Южного Казахстана и Семиречья. — Алма-Ата: Наука, 1986.'],
+  5: ['Маргулан А. Х., Акишев К. А., Кадырбаев М. К., Оразбаев А. М. Древняя культура Центрального Казахстана. — Алма-Ата: Наука, 1966.', 'Рашид ад-Дин. Сборник летописей. Т. 2. — М.; Л.: Изд-во АН СССР, 1960.'],
+  6: ['Маргулан А. Х. Казахская юрта и её убранство. — М.: Наука, 1964.', 'Муканов М. С. Казахская юрта. — Алма-Ата: Кайнар, 1981.', 'История Казахстана с древнейших времён до наших дней: в 5 т. Т. 2. — Алматы: Атамұра, 1997.']
+};
+const srcBox = list => { const d = document.createElement('details'), sm = document.createElement('summary'); d.className = 'srcs'; sm.textContent = 'Источники'; d.appendChild(sm); list.forEach(s => { const pp = document.createElement('p'); pp.textContent = s; d.appendChild(pp); }); return d; };
+
+// ---- the guide: answers only from the scene's own material; live through Claude where the viewer has it
+const QS = {
+  1: [[0, 'Кто такие солнцеголовые?'], [6, 'Как сделаны рисунки?'], [7, 'Когда нашли Тамгалы?']],
+  2: [[5, 'Что написано на чаше?'], [0, 'Что известно о головном уборе?'], [2, 'Почему «Золотой человек»?']],
+  3: [[5, 'Кого изображает изваяние?'], [4, 'Что такое балбалы?'], [6, 'Кто прочёл руны?']],
+  4: [[5, 'Что случилось с караваном?'], [6, 'Была ли в Отраре библиотека?'], [7, 'Как с Отраром связан Тимур?']],
+  5: [[5, 'Как погиб Джучи?'], [6, 'Точно ли это его могила?'], [0, 'Каким был купол?']],
+  6: [[0, 'Что такое шанырак?'], [6, 'Как провозглашали хана?'], [5, 'Что известно о домбре?']]
+};
+const TAGK = { 'Факт': 'f', 'Реконструкция': 'r', 'Версия': 'v', 'Без источника': 'n' };
+let sampleFn = null, guideOff = false, gctl = null, evBack = null, curFind = -1;
+const say = (text, out = q('#ga')) => {
+  out.textContent = '';
+  String(text).split('\n').map(s => s.trim()).filter(Boolean).forEach(line => {
+    const mm = /^\[(Факт|Реконструкция|Версия|Без источника)\]\s*/.exec(line), pp = document.createElement('p');
+    if (mm) { const tg = document.createElement('span'); tg.className = 'tag ' + TAGK[mm[1]]; tg.textContent = mm[1]; pp.append(tg, ' ' + line.slice(mm[0].length)); } else pp.textContent = line;
+    out.appendChild(pp);
+  });
+};
+const gmode = () => {
+  const live = !!sampleFn && !guideOff;
+  q('#gf').hidden = !live;
+  q('#gn').textContent = live ? 'Ответ составляет Claude только по материалам этой сцены. Сверяйте его с источниками.' : 'Сейчас показаны заготовленные ответы по материалам сцены. Свои вопросы можно задавать, когда страница открыта в Claude.';
+};
+if (window.claude && window.claude.use) window.claude.use('sample').then(f => { sampleFn = f; gmode(); }, () => {});
+const canned = idx => say(FINDS[idx].s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join('\n'));
+async function ask(text, idx) {
+  if (gctl) gctl.abort();
+  if (!sampleFn || guideOff) { if (idx != null) canned(idx); return; }
+  const ctl = gctl = new AbortController(); say('Проводник думает…'); q('#gs').hidden = false;
+  const mat = FINDS.map(f => '— ' + f.t + ': ' + f.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join(' ')).join('\n');
+  const prompt = 'Ты — проводник по исторической сцене «' + RM.aria + '» на образовательном сайте об истории Казахстана.\n'
+    + 'Правила:\n1. Отвечай только по материалам сцены ниже. Не добавляй дат, имён и цифр, которых в них нет.\n'
+    + '2. Если ответа в материалах нет, так и скажи: «В материалах сцены этого нет» — и подскажи, о чём здесь можно спросить.\n'
+    + '3. Не больше пяти коротких предложений, каждое с новой строки.\n'
+    + '4. Каждую строку начинай с метки [Факт], [Реконструкция] или [Версия] — такой же, как у использованного материала. Метки всегда пиши по-русски.\n'
+    + '5. Отвечай на языке вопроса: казахском, русском или английском. Без Markdown.\n\n'
+    + 'Материалы сцены:\n' + RM.about + '\n' + mat + '\n\nИсточники сцены:\n' + SRC[ik].join('\n') + '\n\nВопрос посетителя: ' + text;
+  try {
+    const r = await sampleFn(prompt, { signal: ctl.signal, modelTier: 'quick', onText: u => { if (ctl === gctl) say(u.text); } });
+    if (ctl === gctl) say(r.text + (r.truncated ? '\nОтвет оборван. Спросите короче.' : ''));
+  } catch (e) {
+    if (ctl !== gctl) return;
+    const code = e && e.code;
+    if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(code)) { guideOff = true; gmode(); if (idx != null) canned(idx); else say('Живой проводник здесь недоступен. Выберите один из готовых вопросов.'); }
+    else if (code === 'cancelled') say((e.text ? e.text + '\n' : '') + 'Остановлено.');
+    else if (code === 'rate_limited') say('Слишком много вопросов подряд. Попробуйте чуть позже.');
+    else if (code === 'refused') say('На этот вопрос проводник не отвечает. Спросите о сцене иначе.');
+    else say((e && e.text ? e.text + '\n' : '') + 'Связь с проводником прервалась. Попробуйте ещё раз.');
+  } finally { if (ctl === gctl) q('#gs').hidden = true; }
+}
+// "Подробнее" in a find card: the guide retells the find at length; anything beyond the scene's material is labelled
+async function detail() {
+  const out = q('#rmore'), f = FINDS[curFind]; if (!f) return;
+  if (gctl) gctl.abort();
+  if (!sampleFn || guideOff) { say('Подробный рассказ составляет ИИ-проводник. Он доступен, когда страница открыта в Claude; пока загляните в источники ниже.', out); return; }
+  const ctl = gctl = new AbortController(), line = x => '— ' + x.t + ': ' + x.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join(' ');
+  say('Проводник собирает рассказ…', out); q('#rmoreBtn').disabled = true;
+  const prompt = 'Ты — проводник по исторической сцене «' + RM.aria + '» на образовательном сайте об истории Казахстана. Расскажи подробнее о находке «' + f.t + '» для школьника 16 лет.\n'
+    + 'Правила:\n1. От пяти до семи коротких предложений, каждое с новой строки. Без Markdown, по-русски.\n'
+    + '2. Сначала перескажи своими словами то, что сказано о находке в материалах. Каждую такую строку начинай с метки из материалов: [Факт], [Реконструкция] или [Версия].\n'
+    + '3. Затем можно добавить общеизвестный контекст, которого в материалах нет. Каждую такую строку начинай с метки [Без источника]. В этих строках не приводи точных дат, цифр и имён, если не уверен в них полностью.\n'
+    + '4. Ничего не выдумывай. Если добавить нечего, остановись на материалах.\n\n'
+    + 'Материалы о находке:\n' + line(f) + '\n\nОстальные материалы сцены:\n' + RM.about + '\n' + FINDS.filter(x => x !== f).map(line).join('\n') + '\n\nИсточники сцены:\n' + SRC[ik].join('\n');
+  try {
+    const r = await sampleFn(prompt, { signal: ctl.signal, modelTier: 'quick', onText: u => { if (ctl === gctl) say(u.text, out); } });
+    if (ctl !== gctl) return;
+    say(r.text, out); const nt = document.createElement('p'); nt.className = 'mn'; nt.textContent = 'Строки с меткой «Без источника» добавил ИИ. Их нужно проверить по литературе.'; out.appendChild(nt);
+  } catch (e) {
+    if (ctl !== gctl) return;
+    const code = e && e.code;
+    if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(code)) { guideOff = true; say('Живой проводник здесь недоступен. Загляните в источники ниже.', out); }
+    else if (code === 'cancelled') out.textContent = '';
+    else if (code === 'rate_limited') say('Слишком много запросов подряд. Попробуйте чуть позже.', out);
+    else say('Связь с проводником прервалась. Попробуйте ещё раз.', out);
+  } finally { q('#rmoreBtn').disabled = false; }
+}
+q('#rmoreBtn').addEventListener('click', detail);
+q('#rask').addEventListener('click', () => {
+  const box = q('#gq'); box.textContent = ''; q('#ga').textContent = ''; q('#gi').value = '';
+  QS[ik].forEach(([idx, text]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.addEventListener('click', () => ask(text, idx)); box.appendChild(b); });
+  gmode(); q('#rcard').hidden = true; q('#guide').hidden = false; q('#gx').focus({ preventScroll: true });
+});
+q('#gf').addEventListener('submit', e => { e.preventDefault(); const v = q('#gi').value.trim().slice(0, 300); if (v) ask(v, null); });
+q('#gs').addEventListener('click', () => { if (gctl) gctl.abort(); });
+q('#gx').addEventListener('click', () => { if (gctl) gctl.abort(); q('#guide').hidden = true; });
+
+// ---- event pages
+function openEvent(ev, btn) {
+  evBack = btn; const b = q('#eb'); b.textContent = ''; q('#ey').textContent = ev.d + ' · событие эпохи'; q('#et').textContent = ev.t;
+  const sec = (title, kind, text) => { const s = document.createElement('section'), h = document.createElement('h4'), pp = document.createElement('p'), tg = document.createElement('span'); h.textContent = title; tg.className = 'tag ' + kind; tg.textContent = TAGN[kind]; pp.append(tg, ' ' + text); s.append(h, pp); b.appendChild(s); };
+  const lead = document.createElement('p'); lead.className = 'lead'; lead.textContent = ev.lead; b.append(lead, photo('ev-' + ev.id, ev.t));
+  sec('Контекст', 'f', ev.ctx); sec('Причина', 'f', ev.cause);
+  const cs = document.createElement('section'), ch = document.createElement('h4'), ol = document.createElement('ol'); ch.textContent = 'Ход событий';
+  ev.steps.forEach(([d, t]) => { const li = document.createElement('li'), bb = document.createElement('b'); bb.textContent = d; li.append(bb, t); ol.appendChild(li); }); cs.append(ch, ol); b.appendChild(cs);
+  sec('Последствия', 'f', ev.after); sec('Что остаётся версией', 'v', ev.ver);
+  const sb = srcBox(ev.src); sb.open = true; b.appendChild(sb);
+  [...b.children].forEach((c, i) => { c.style.animationDelay = i * 70 + 'ms'; });
+  q('#event').hidden = false; q('#event').scrollTop = 0; document.documentElement.style.overflow = 'hidden'; q('#ex').focus({ preventScroll: true });
+}
+function closeEvent() { q('#event').hidden = true; if (!zt) document.documentElement.style.overflow = ''; if (evBack) evBack.focus({ preventScroll: true }); }
+q('#ex').addEventListener('click', closeEvent);
+
+// ---- sources and credits: literature, image attribution, AI tools
+q('#credBtn').addEventListener('click', () => {
+  evBack = q('#credBtn'); const b = q('#eb'); b.textContent = ''; q('#ey').textContent = 'Что и откуда'; q('#et').textContent = 'Источники и авторы';
+  const sec = (title, lines) => { const s = document.createElement('section'), h = document.createElement('h4'); h.textContent = title; s.appendChild(h); lines.forEach(l => { const pp = document.createElement('p'); pp.style.marginBottom = '6px'; if (typeof l === 'string') pp.textContent = l; else pp.append(...l); s.appendChild(pp); }); b.appendChild(s); };
+  sec('Статус текстов', ['Тексты на сайте — черновик. Он написан с помощью ИИ и ещё не сверен командой с источниками, перечисленными ниже.']);
+  for (let k = 1; k <= 6; k++) sec('Литература · ' + ERAS[k][0], SRC[k]);
+  EVENTS.forEach(ev => sec('Событие · ' + ev.t, ev.src));
+  sec('Изображения', Object.keys(PHOTOS).sort().map(key => { const ph = PHOTOS[key], out = [(ph.kind ? ph.kind + '. ' : '') + (ph.note || key) + ' — ' + ph.by + '. ']; if (ph.file) out.push(srcLink(ph)); return out; }));
+  sec('ИИ-инструменты', ['Claude (Anthropic): код сайта, отрисовка сцен эпох, черновики текстов и ответы проводника по материалам сцены.', 'Фотографии сняты людьми и взяты с Wikimedia Commons. Сгенерированных ИИ фотографий на сайте нет.']);
+  [...b.children].forEach((c, i) => { c.style.animationDelay = Math.min(i, 8) * 60 + 'ms'; });
+  q('#event').hidden = false; q('#event').scrollTop = 0; document.documentElement.style.overflow = 'hidden'; q('#ex').focus({ preventScroll: true });
+});
+
+const kit = g => ({
+  rr: (x, y, w, h, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); },
+  dot: (x, y, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); },
+  poly: (pts, f, s, lw) => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); if (f) { g.closePath(); g.fillStyle = f; g.fill(); } if (s) { g.strokeStyle = s; g.lineWidth = lw || 2; g.stroke(); } },
+  line: (pts, s, lw) => { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.strokeStyle = s; g.lineWidth = lw || 2; g.stroke(); },
+  noise: (n, x, y, w, h, col) => { for (let i = 0; i < n; i++) { g.fillStyle = col(); g.fillRect(x + rnd() * w, y + rnd() * h, 1 + rnd() * 3, 1 + rnd() * 2); } }
+});
+const inP = (x, y, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+const horn = (g, x, y, s, c) => { g.strokeStyle = c; g.lineWidth = 3 * s; g.lineCap = 'round'; [-1, 1].forEach(m => { g.beginPath(); g.moveTo(x, y + 14 * s); g.bezierCurveTo(x + m * 4 * s, y - 10 * s, x + m * 26 * s, y - 16 * s, x + m * 26 * s, y); g.bezierCurveTo(x + m * 26 * s, y + 12 * s, x + m * 10 * s, y + 10 * s, x + m * 12 * s, y - 2 * s); g.stroke(); }); };
+
+// ---- bronze age: a rock panel in the Tamgaly gorge
+function glyphs(g, col, lw, late) {
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  const L = (...p) => { g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); };
+  const st = (fn, c) => { g.strokeStyle = c || col; g.lineWidth = lw; g.beginPath(); fn(); g.stroke(); };
+  const ring = (x, y, r) => { g.moveTo(x + r, y); g.arc(x, y, r, 0, 6.283); };
+  const goat = (x, y, s) => { L(x - 22 * s, y, x + 22 * s, y); L(x - 18 * s, y, x - 20 * s, y + 20 * s); L(x - 8 * s, y, x - 8 * s, y + 20 * s); L(x + 10 * s, y, x + 10 * s, y + 20 * s); L(x + 20 * s, y, x + 22 * s, y + 20 * s); L(x + 22 * s, y, x + 32 * s, y - 10 * s); g.moveTo(x + 30 * s, y - 10 * s); g.quadraticCurveTo(x + 14 * s, y - 42 * s, x - 6 * s, y - 20 * s); L(x - 22 * s, y, x - 28 * s, y - 6 * s); };
+  st(() => { ring(300, 170, 34); ring(300, 170, 21); for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283; L(300 + 40 * Math.cos(a), 170 + 40 * Math.sin(a), 300 + 57 * Math.cos(a), 170 + 57 * Math.sin(a)); } for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283; ring(300 + 27.5 * Math.cos(a), 170 + 27.5 * Math.sin(a), 1.2); } L(300, 204, 300, 290); L(266, 238, 300, 222, 334, 238); L(280, 320, 300, 290, 320, 320); });
+  st(() => { L(232, 330, 366, 330); L(236, 330, 228, 374); L(262, 330, 258, 376); L(338, 330, 342, 376); L(364, 330, 372, 374); L(366, 330, 394, 316); g.moveTo(394, 316); g.quadraticCurveTo(424, 296, 402, 266); g.moveTo(394, 316); g.quadraticCurveTo(436, 318, 432, 284); L(232, 330, 214, 352); });
+  st(() => { ring(520, 150, 30); ring(520, 150, 18); ring(520, 150, 6); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; ring(520 + 42 * Math.cos(a), 150 + 42 * Math.sin(a), 1.6); } L(520, 180, 520, 262); L(490, 216, 520, 200, 550, 216); L(502, 292, 520, 262, 538, 292); });
+  st(() => { for (let i = 0; i < 12; i++) { const x = 250 + i * 40; ring(x, 452, 6); L(x, 458, x, 484); L(x - 20, 460, x, 468, x + 20, 460); L(x - 8, 502, x, 484, x + 8, 502); } });
+  st(() => { ring(760, 214, 6); L(760, 220, 760, 256); L(750, 282, 760, 256, 770, 282); L(760, 232, 792, 236); g.moveTo(796, 204); g.quadraticCurveTo(818, 236, 796, 268); L(784, 236, 842, 236); L(834, 230, 842, 236, 834, 242); });
+  st(() => { goat(892, 250, .9); goat(850, 400, 1.1); goat(916, 450, .9); goat(798, 460, .8); });
+  st(() => { L(98, 440, 182, 440); L(104, 440, 100, 472); L(120, 440, 122, 472); L(160, 440, 158, 472); L(176, 440, 180, 472); L(182, 440, 202, 418, 208, 428); L(98, 440, 86, 458); L(140, 440, 140, 408); ring(140, 400, 6); L(140, 420, 170, 424); }, late);
+}
+function drawRock(g) {
+  sd = 21; const K = kit(g);
+  g.fillStyle = '#14100d'; g.fillRect(-40, -40, 1080, 720);
+  const slabs = [[[0, 0], [380, 0], [430, 250], [360, 400], [0, 360]], [[380, 0], [720, 0], [690, 300], [430, 250]], [[720, 0], [1000, 0], [1000, 330], [760, 360], [690, 300]], [[0, 360], [360, 400], [330, 640], [0, 640]], [[360, 400], [430, 250], [690, 300], [760, 360], [720, 640], [330, 640]], [[760, 360], [1000, 330], [1000, 640], [720, 640]]];
+  const tones = ['#2c2019', '#251b15', '#30241b', '#221810', '#2a1e17', '#201710'];
+  slabs.forEach((s, i) => K.poly(s, tones[i]));
+  K.noise(3000, 0, 0, 1000, 640, () => `rgba(${120 + rnd() * 70 | 0},${90 + rnd() * 50 | 0},${60 + rnd() * 40 | 0},${.05 + rnd() * .12})`);
+  for (let i = 0; i < 16; i++) { const cx = rnd() * 1000, cy = rnd() * 640, c = rnd() > .5 ? '184,134,46' : '125,138,106'; for (let j = 0; j < 40; j++) K.dot(cx + (rnd() - .5) * 70, cy + (rnd() - .5) * 46, 1 + rnd() * 3.5, `rgba(${c},${.1 + rnd() * .22})`); }
+  slabs.forEach(s => { K.poly(s, 'rgba(0,0,0,0)', '#090605', 6); g.save(); g.translate(2, 2.5); K.poly(s, 'rgba(0,0,0,0)', 'rgba(255,220,180,.07)', 1.2); g.restore(); });
+  for (let i = 0; i < 26; i++) { const x = rnd() * 1000, y = rnd() * 640; K.line([x, y, x + (rnd() - .5) * 90, y + (rnd() - .5) * 60, x + (rnd() - .5) * 150, y + (rnd() - .5) * 110], 'rgba(8,5,4,.55)', 1 + rnd() * 1.5); }
+  K.poly([[592, 312], [640, 300], [668, 328], [652, 362], [602, 356]], '#6d513b', '#120b08', 2); K.poly([[600, 318], [636, 310], [656, 330], [644, 352], [608, 348]], '#7d5f46');
+  glyphs(g, 'rgba(206,172,130,.42)', 6.5, 'rgba(226,200,164,.5)'); g.setLineDash([.1, 4.6]); glyphs(g, 'rgba(238,212,176,.95)', 4, 'rgba(250,234,206,1)'); g.setLineDash([]);
+  for (let i = 0; i < 5; i++) K.rr(860 + i * 18, 80, 18, 9, 0, i % 2 ? '#f1ead8' : '#17110d'); g.strokeStyle = '#f1ead8'; g.lineWidth = 1; g.strokeRect(860, 80, 90, 9);
+}
+function drawTracing(g) {
+  g.save(); g.translate(-50, -32); glyphs(g, '#f6ecd2', 5, '#f5c55e'); g.restore();
+  g.strokeStyle = 'rgba(246,236,210,.5)'; g.lineWidth = 1.5; g.setLineDash([8, 8]); g.strokeRect(8, 8, 884, 560); g.setLineDash([]);
+}
+
+// ---- Turkic khaganates: a memorial enclosure with a stone statue
+function drawSteppe(g) {
+  sd = 33; const K = kit(g), grey = () => `hsl(${90 + rnd() * 30},${4 + rnd() * 6}%,${32 + rnd() * 18}%)`;
+  const sky = g.createLinearGradient(0, 0, 0, 340); sky.addColorStop(0, '#0a1626'); sky.addColorStop(1, '#3d6a84'); g.fillStyle = sky; g.fillRect(-40, -40, 1080, 380);
+  for (let i = 0; i < 130; i++) K.dot(rnd() * 1000, rnd() * 250, .6 + rnd() * 1.2, `rgba(240,240,255,${.3 + rnd() * .6})`);
+  K.dot(820, 108, 26, '#f1ead2'); K.dot(833, 100, 24, '#152c42');
+  K.poly([[-40, 334], [120, 300], [260, 322], [420, 288], [560, 318], [720, 296], [860, 320], [1040, 298], [1040, 352], [-40, 352]], '#1d3a4c');
+  const gr = g.createLinearGradient(0, 330, 0, 640); gr.addColorStop(0, '#30443a'); gr.addColorStop(1, '#101a15'); g.fillStyle = gr; g.fillRect(-40, 332, 1080, 350);
+  for (let i = 0; i < 1100; i++) { const x = rnd() * 1000, y = 340 + rnd() * 300, h = 5 + rnd() * 12 * (y / 640); K.line([x, y, x + (rnd() - .5) * 6, y - h], `rgba(${150 + rnd() * 50 | 0},${170 + rnd() * 40 | 0},110,${.08 + rnd() * .2})`, 1); }
+  for (let i = 0; i < 6; i++) { const x = 650 + i * 20; K.rr(x, 322, 13, 5, 2, '#0c1a24'); K.rr(x + 4, 314, 3.5, 9, 1, '#0c1a24'); K.rr(x + 11, 319, 5, 3, 1, '#0c1a24'); }
+  K.line([700, 296, 700, 324], '#0c1a24', 1.6); K.poly([[700, 296], [718, 300], [700, 305]], '#b8452f');
+  // enclosure of slabs
+  K.poly([[400, 412], [660, 412], [712, 482], [352, 482]], '#3c443a');
+  for (let i = 0; i < 160; i++) K.dot(380 + rnd() * 300, 418 + rnd() * 58, 1.5 + rnd() * 3.5, grey());
+  for (let i = 0; i < 7; i++) K.rr(400 + i * 37, 394, 33, 22, 3, grey());
+  for (let i = 0; i < 4; i++) { K.rr(382 - i * 13, 398 + i * 17, 22, 27 + i * 3, 3, grey()); K.rr(656 + i * 13, 398 + i * 17, 22, 27 + i * 3, 3, grey()); }
+  for (let i = 0; i < 8; i++) { const x = 352 + i * 45, h = 30 + rnd() * 10; K.rr(x, 496 - h, 41, h, 4, grey()); K.rr(x + 3, 496 - h + 2, 35, 3, 2, 'rgba(255,255,255,.12)'); }
+  // balbals running east
+  for (let i = 0; i < 7; i++) { const s = 1 - i * .1, x = 760 + i * 36, y = 506 - i * 23; g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(x + 8 * s, y, 16 * s, 4 * s, 0, 0, 6.283); g.fill(); K.rr(x - 9 * s, y - 46 * s, 18 * s, 46 * s, [9 * s, 9 * s, 2, 2], grey()); }
+  // stele with runes
+  const sg2 = g.createLinearGradient(88, 0, 134, 0); sg2.addColorStop(0, '#6d716c'); sg2.addColorStop(.5, '#a3a79f'); sg2.addColorStop(1, '#565a56');
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(120, 514, 40, 7, 0, 0, 6.283); g.fill(); K.rr(88, 370, 46, 144, [12, 12, 3, 3], sg2);
+  const runes = [[0, 0, 0, 12, 0, 0, 6, 5], [0, 0, 6, 6, 0, 12], [3, 0, 3, 12, 0, 4, 6, 4], [0, 12, 3, 0, 6, 12], [0, 0, 6, 12, 6, 0, 0, 12], [0, 6, 6, 0, 6, 12]];
+  for (let r = 0; r < 7; r++) for (let c = 0; c < 2; c++) { const p = runes[(r * 2 + c * 3 + r) % 6], ox = 99 + c * 18, oy = 386 + r * 17; K.line(p.map((v, i) => v + (i % 2 ? oy : ox)), '#24272a', 1.8); }
+  // the statue
+  const sg = g.createLinearGradient(246, 0, 354, 0); sg.addColorStop(0, '#6f736d'); sg.addColorStop(.45, '#b0b4ab'); sg.addColorStop(1, '#5b5f5a');
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(316, 514, 78, 10, 0, 0, 6.283); g.fill();
+  K.rr(244, 322, 112, 192, [30, 30, 6, 6], sg); K.rr(258, 248, 84, 110, [42, 42, 16, 16], sg);
+  const dk2 = '#2b2e2c'; g.lineCap = 'round'; g.lineJoin = 'round';
+  K.line([274, 290, 300, 283, 326, 290], dk2, 3.2); K.line([300, 283, 300, 312], dk2, 3.2);
+  g.strokeStyle = dk2; g.lineWidth = 2.4; g.beginPath(); g.ellipse(284, 298, 7, 3.4, 0, 0, 6.283); g.stroke(); g.beginPath(); g.ellipse(316, 298, 7, 3.4, 0, 0, 6.283); g.stroke();
+  g.lineWidth = 3; g.beginPath(); g.moveTo(300, 320); g.quadraticCurveTo(286, 322, 276, 332); g.moveTo(300, 320); g.quadraticCurveTo(314, 322, 324, 332); g.stroke();
+  K.line([293, 336, 307, 336], dk2, 2.4); g.lineWidth = 2; g.beginPath(); g.arc(256, 304, 4.5, 0, 6.283); g.stroke(); g.beginPath(); g.arc(344, 304, 4.5, 0, 6.283); g.stroke();
+  K.line([262, 348, 258, 398, 290, 380], dk2, 3); K.line([338, 348, 342, 414, 322, 424], dk2, 3);
+  g.lineWidth = 2.6; g.beginPath(); g.moveTo(288, 362); g.quadraticCurveTo(300, 386, 312, 362); g.closePath(); g.stroke(); K.line([300, 376, 300, 388, 292, 390, 308, 390], dk2, 2.6);
+  K.line([246, 424, 354, 424], dk2, 5); for (let i = 0; i < 7; i++) K.rr(254 + i * 14, 419, 8, 10, 1, '#8b8f88');
+  K.rr(322, 430, 17, 22, 6, dk2); K.line([270, 430, 250, 484], dk2, 6); K.line([262, 438, 280, 444], dk2, 3);
+  for (let i = 0; i < 70; i++) K.dot(246 + rnd() * 108, 250 + rnd() * 260, 1 + rnd() * 3, `rgba(196,130,48,${.12 + rnd() * .25})`);
+}
+function drawWarrior(g) {
+  sd = 5; const K = kit(g), gold = () => `hsl(${40 + rnd() * 8},${70 + rnd() * 20}%,${52 + rnd() * 20}%)`;
+  K.rr(148, 560, 48, 214, 10, '#3b4758'); K.rr(204, 560, 48, 214, 10, '#3b4758');
+  K.rr(140, 760, 58, 102, [10, 10, 14, 26], '#2a1a12'); K.rr(202, 760, 58, 102, [10, 10, 26, 14], '#2a1a12'); K.rr(140, 760, 58, 8, 3, '#c9a24a'); K.rr(202, 760, 58, 8, 3, '#c9a24a');
+  [[-1, 300], [1, 300]].forEach(([m]) => { for (let j = 0; j < 3; j++) K.line([200 + m * (30 + j * 7), 268, 200 + m * (44 + j * 9), 380, 200 + m * (40 + j * 10), 480], '#17100c', 5); });
+  K.rr(262, 338, 38, 214, 15, '#285672'); K.poly([[126, 332], [274, 332], [294, 644], [106, 644]], '#2f6485');
+  K.poly([[106, 644], [294, 644], [292, 622], [108, 622]], '#c9a24a'); K.poly([[236, 332], [250, 332], [186, 644], [170, 644]], '#c9a24a');
+  for (let y = 350; y < 610; y += 26) for (let x = 130; x < 280; x += 26) { if (Math.abs(x - (243 - (y - 332) * .21)) < 16) continue; g.strokeStyle = 'rgba(201,162,74,.5)'; g.lineWidth = 1.4; g.beginPath(); g.arc(x + (y / 26 % 2) * 13, y, 6, 0, 6.283); g.stroke(); }
+  K.poly([[200, 332], [152, 332], [176, 412]], '#b8452f', '#c9a24a', 2); K.poly([[200, 332], [248, 332], [224, 412]], '#b8452f', '#c9a24a', 2);
+  K.rr(100, 338, 38, 150, 15, '#285672'); K.poly([[104, 470], [136, 486], [196, 446], [186, 418]], '#285672'); K.rr(178, 414, 22, 10, 4, '#c9a24a');
+  K.dot(200, 426, 13, '#b98a62');
+  g.fillStyle = '#d7dbe0'; g.beginPath(); g.moveTo(186, 392); g.quadraticCurveTo(200, 424, 214, 392); g.closePath(); g.fill(); K.rr(197, 406, 6, 12, 2, '#aab0b8'); K.rr(190, 416, 20, 5, 2, '#aab0b8');
+  K.rr(114, 474, 172, 17, 3, '#1c1410'); for (let j = 0; j < 9; j++) K.rr(120 + j * 18.4, 476, 12, 13, 2, gold());
+  for (let j = 0; j < 4; j++) { K.rr(150 + j * 26, 491, 6, 44 + (j % 2) * 12, 2, '#1c1410'); K.rr(149 + j * 26, 531 + (j % 2) * 12, 8, 8, 2, gold()); }
+  K.rr(244, 494, 26, 34, 10, '#5a3a22'); K.rr(244, 494, 26, 8, 3, '#c9a24a');
+  g.save(); g.translate(134, 488); g.rotate(.2); K.rr(-8, 0, 16, 246, 6, '#3a2418'); K.rr(-9, 0, 18, 14, 3, '#c9a24a'); K.rr(-8, 232, 16, 14, 6, '#c9a24a'); K.rr(-4, -50, 8, 50, 3, '#8b8f96'); K.rr(-14, -6, 28, 7, 3, '#c9a24a'); g.restore();
+  K.rr(188, 300, 24, 38, 6, '#a97c56'); g.fillStyle = '#b98a62'; g.beginPath(); g.ellipse(200, 280, 28, 34, 0, 0, 6.283); g.fill();
+  g.fillStyle = '#17100c'; g.beginPath(); g.ellipse(200, 256, 29, 14, 0, 3.14, 6.283); g.fill();
+  g.lineCap = 'round'; K.line([182, 272, 194, 270], '#17100c', 2.6); K.line([206, 270, 218, 272], '#17100c', 2.6); K.dot(188, 279, 2.4, '#17100c'); K.dot(212, 279, 2.4, '#17100c');
+  g.strokeStyle = '#17100c'; g.lineWidth = 3; g.beginPath(); g.moveTo(200, 296); g.quadraticCurveTo(188, 297, 180, 306); g.moveTo(200, 296); g.quadraticCurveTo(212, 297, 220, 306); g.stroke();
+  g.strokeStyle = '#f0c65a'; g.lineWidth = 2; g.beginPath(); g.arc(171, 288, 5, 0, 6.283); g.stroke(); g.beginPath(); g.arc(229, 288, 5, 0, 6.283); g.stroke();
+}
+
+// ---- Silk Road cities: Otrar from above
+function drawCity(g) {
+  sd = 44; const K = kit(g), adobe = () => `hsl(${28 + rnd() * 10},${30 + rnd() * 16}%,${30 + rnd() * 16}%)`;
+  g.fillStyle = '#241809'; g.fillRect(-40, -40, 1080, 720);
+  K.noise(2200, 0, 0, 1000, 640, () => `rgba(${150 + rnd() * 60 | 0},${110 + rnd() * 40 | 0},${60 + rnd() * 30 | 0},${.05 + rnd() * .1})`);
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 10; j++) { const x = 84 + i * 42, y = 30 + j * 60 + (i % 2) * 16; if (x > 250 && y > 470) continue; K.rr(x, y, 37, 52, 3, `hsl(${70 + rnd() * 40},${30 + rnd() * 16}%,${15 + rnd() * 9}%)`); for (let k = 1; k < 5; k++) K.line([x + 3, y + k * 10, x + 34, y + k * 10], 'rgba(0,0,0,.22)', 1); }
+  g.lineCap = 'round'; g.strokeStyle = '#255f76'; g.lineWidth = 20; g.beginPath(); g.moveTo(10, -20); g.bezierCurveTo(70, 150, 0, 300, 50, 430); g.bezierCurveTo(80, 520, 20, 600, 50, 690); g.stroke();
+  g.strokeStyle = '#5fb2c6'; g.lineWidth = 4; g.beginPath(); g.moveTo(10, -20); g.bezierCurveTo(70, 150, 0, 300, 50, 430); g.bezierCurveTo(80, 520, 20, 600, 50, 690); g.stroke();
+  [[40, 140, 300, 160], [28, 300, 286, 318], [52, 440, 262, 452], [170, 150, 170, 300], [212, 318, 212, 452]].forEach(c => K.line(c, '#3d8aa0', 3.4));
+  for (let i = 0; i < 46; i++) K.dot(60 + rnd() * 230, [150, 309, 446][i % 3] + (rnd() - .5) * 14, 3 + rnd() * 2.5, `hsl(${100 + rnd() * 30},${34 + rnd() * 14}%,${16 + rnd() * 9}%)`);
+  [[770, 360, 1040, 296], [475, 130, 456, -30], [350, 415, 250, 540, 150, 680]].forEach(r => K.line(r, '#4d3920', 11));
+  const W0 = [[330, 150], [620, 110], [800, 250], [740, 470], [400, 500], [300, 330]], C0 = [[596, 168], [724, 196], [704, 302], [588, 282]];
+  K.poly(W0, '#38260f', '#140d05', 36);
+  const streets = [[475, 130, 520, 300], [520, 300, 770, 360], [520, 300, 350, 415], [520, 300, 560, 484]];
+  const segD = (x, y, [x1, y1, x2, y2]) => { const dx = x2 - x1, dy = y2 - y1, u = cl(((x - x1) * dx + (y - y1) * dy) / (dx * dx + dy * dy)); return Math.hypot(x - x1 - u * dx, y - y1 - u * dy); };
+  streets.forEach(s => K.line(s, '#5c4326', 9));
+  for (let x = 304; x < 800; x += 21) for (let y = 112; y < 500; y += 19) {
+    const cx = x + 9, cy = y + 8; if (!inP(cx - 16, cy - 14, W0) || !inP(cx + 16, cy + 14, W0) || !inP(cx - 16, cy + 14, W0) || !inP(cx + 16, cy - 14, W0)) continue;
+    if (inP(cx, cy, C0) || streets.some(s => segD(cx, cy, s) < 15) || (cx > 396 && cx < 510 && cy > 186 && cy < 344) || Math.hypot(cx - 655, cy - 235) < 86) continue;
+    const w = 14 + rnd() * 5, h = 12 + rnd() * 5; K.rr(x + rnd() * 3, y + rnd() * 3, w, h, 2, adobe()); if (rnd() > .45) K.rr(x + 4, y + 4, w - 8, h - 7, 1, '#1d1208');
+  }
+  K.poly(C0, '#4d351a', '#c9a066', 8); C0.forEach(p => { K.dot(p[0], p[1], 9, '#c9a066'); K.dot(p[0], p[1], 4, '#6b4f2c'); });
+  K.rr(612, 218, 64, 50, 3, '#8f6f44'); K.rr(626, 232, 36, 22, 2, '#241708'); K.dot(644, 222, 8, '#49cfc6'); K.dot(644, 222, 3, '#d9fbf6');
+  K.rr(408, 258, 92, 76, 3, '#7f6039'); K.rr(424, 274, 60, 44, 2, '#291b0d'); for (let i = 0; i < 6; i++) K.dot(416 + i * 15, 265, 4.5, '#3fb8b0'); K.dot(488, 268, 13, '#49cfc6'); K.dot(484, 264, 4, '#d9fbf6'); K.dot(404, 254, 7.5, '#d0aa72'); K.dot(404, 254, 3, '#5a4124');
+  K.rr(404, 194, 58, 44, 3, '#89693f'); K.rr(416, 206, 34, 20, 2, '#291b0d'); for (let i = 0; i < 4; i++) K.dot(412 + i * 14, 199, 3.4, '#3fb8b0');
+  for (let i = 0; i < 16; i++) { const u = .12 + i * .052, x = 520 + 250 * u, y = 300 + 60 * u, m = i % 2 ? 1 : -1; K.rr(x - 5 - m * 3, y + m * 11 - 4, 11, 9, 1.5, ['#b8452f', '#2f6f8a', '#c9a24a', '#7a3a6a'][i % 4]); }
+  K.poly(W0, 'rgba(0,0,0,0)', '#b58d59', 13); K.poly(W0, 'rgba(0,0,0,0)', '#d8b47c', 3);
+  W0.forEach((p, i) => { const n = W0[(i + 1) % 6]; [[p[0], p[1]], [(p[0] + n[0]) / 2, (p[1] + n[1]) / 2]].forEach(([x, y]) => { K.dot(x, y, 12, '#c9a066'); K.dot(x, y, 6, '#6b4f2c'); }); });
+  [[475, 130], [770, 360], [350, 415]].forEach(([x, y]) => { K.rr(x - 14, y - 11, 28, 22, 4, '#140d05'); K.dot(x - 15, y, 8, '#d8b47c'); K.dot(x + 15, y, 8, '#d8b47c'); });
+  K.rr(812, 400, 80, 54, 4, '#7f6039'); for (let i = 0; i < 6; i++) { const x = 826 + (i % 3) * 26, y = 414 + (i / 3 | 0) * 26; K.dot(x, y, 10, '#ab8d5e'); K.dot(x, y, 3, '#1d1208'); } for (let i = 0; i < 9; i++) K.dot(820 + rnd() * 70, 380 + rnd() * 30, 8 + rnd() * 9, 'rgba(235,235,235,.07)');
+  for (let i = 0; i < 4; i++) { const x = 206 + (i % 2) * 44, y = 520 + (i / 2 | 0) * 40; K.dot(x, y, 15, '#5c3b22'); K.dot(x, y, 8, '#e0752a'); K.dot(x, y, 3.5, '#ffd27a'); } for (let i = 0; i < 26; i++) K.dot(280 + (i % 7) * 11, 512 + (i / 7 | 0) * 12, 3.6, '#bb7a4c');
+  K.rr(850, 136, 88, 74, 4, '#89693f'); K.rr(866, 152, 56, 42, 2, '#291b0d'); for (let i = 0; i < 5; i++) K.dot(876 + i * 9, 172 + (i % 2) * 8, 3.2, '#c9a878');
+  if (reduce) for (let i = 0; i < 9; i++) { const u = .16 + i * .085, x = 770 + 270 * u, y = 360 - 64 * u; g.fillStyle = '#cdae80'; g.beginPath(); g.ellipse(x, y, 6.5, 3.6, -.24, 0, 6.283); g.fill(); K.dot(x + 6, y - 3, 2.2, '#cdae80'); K.dot(x - 1, y - 1, 2.6, ['#b8452f', '#2f6f8a', '#c9a24a'][i % 3]); }
+}
+function drawCityView(g) {
+  sd = 9; const K = kit(g), wall = g.createLinearGradient(0, 300, 0, 480); wall.addColorStop(0, '#d2a66c'); wall.addColorStop(1, '#8a6238');
+  for (let i = 0; i < 9; i++) { const x = 90 + i * 88 + rnd() * 20, h = 26 + rnd() * 30; K.rr(x, 330 - h, 44 + rnd() * 26, h + 10, 2, `hsl(30,${30 + rnd() * 12}%,${40 + rnd() * 12}%)`); }
+  K.rr(520, 226, 250, 120, 2, '#b98d5a'); for (let i = 0; i < 12; i++) K.rr(522 + i * 21, 214, 12, 14, 1, '#b98d5a'); K.rr(600, 180, 90, 50, 2, '#c79c68'); g.fillStyle = '#49cfc6'; g.beginPath(); g.arc(645, 180, 30, 3.14, 6.283); g.fill(); K.rr(643, 136, 4, 16, 1, '#f0c65a');
+  g.fillStyle = '#49cfc6'; g.beginPath(); g.arc(290, 318, 54, 3.14, 6.283); g.fill(); g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(274, 300, 16, 3.6, 5.4); g.fill(); K.rr(288, 250, 4, 16, 1, '#f0c65a');
+  K.rr(372, 150, 26, 190, 3, '#c79c68'); K.rr(366, 172, 38, 10, 2, '#49cfc6'); K.rr(368, 138, 34, 14, 3, '#d8b47c'); g.fillStyle = '#49cfc6'; g.beginPath(); g.arc(385, 138, 15, 3.14, 6.283); g.fill();
+  K.rr(40, 336, 820, 144, 2, wall); for (let i = 0; i < 41; i++) K.rr(42 + i * 20, 324, 12, 14, 1, '#d2a66c');
+  for (let y = 352; y < 476; y += 14) K.line([40, y, 860, y + (rnd() - .5) * 2], 'rgba(90,60,30,.22)', 1);
+  [70, 220, 600, 750, 830].forEach(x => { K.poly([[x - 30, 480], [x - 24, 296], [x + 24, 296], [x + 30, 480]], wall, 'rgba(90,60,30,.4)', 1.5); for (let i = 0; i < 4; i++) K.rr(x - 24 + i * 13, 284, 9, 14, 1, '#d2a66c'); K.rr(x - 3, 340, 6, 18, 2, '#3a2412'); });
+  [400, 500].forEach(x => { K.poly([[x - 34, 480], [x - 28, 270], [x + 28, 270], [x + 34, 480]], wall, 'rgba(90,60,30,.4)', 1.5); for (let i = 0; i < 5; i++) K.rr(x - 28 + i * 12, 258, 8, 14, 1, '#d2a66c'); K.rr(x - 24, 296, 48, 8, 2, '#49cfc6'); });
+  K.rr(430, 310, 40, 170, 0, '#c79c68'); g.fillStyle = '#2a180c'; g.beginPath(); g.moveTo(432, 480); g.lineTo(432, 380); g.quadraticCurveTo(450, 336, 468, 380); g.lineTo(468, 480); g.closePath(); g.fill(); K.rr(428, 300, 44, 10, 2, '#49cfc6');
+  K.rr(0, 478, 900, 8, 2, '#6b4a26'); [20, 130, 160, 660, 690, 880].forEach((x, i) => { g.fillStyle = `hsl(110,30%,${20 + i * 2}%)`; g.beginPath(); g.ellipse(x, 430 - (i % 2) * 14, 11, 52 + (i % 2) * 12, 0, 0, 6.283); g.fill(); });
+  K.line([450, 486, 450, 520], '#6b4a26', 30);
+}
+
+// living details of the city: water, caravan, people, steam, kiln fires, lamps
+const CITY_L = [];
+function animCity(g, t) {
+  if (!CITY_L.length) { sd = 77; const W0 = [[330, 150], [620, 110], [800, 250], [740, 470], [400, 500], [300, 330]]; while (CITY_L.length < 46) { const x = 310 + rnd() * 480, y = 120 + rnd() * 370; if (inP(x, y, W0)) CITY_L.push([x, y, rnd() * 6.283]); } }
+  g.lineCap = 'round';
+  g.strokeStyle = 'rgba(200,240,250,.6)'; g.lineWidth = 3; g.setLineDash([9, 24]); g.lineDashOffset = -t * .03;
+  g.beginPath(); g.moveTo(10, -20); g.bezierCurveTo(70, 150, 0, 300, 50, 430); g.bezierCurveTo(80, 520, 20, 600, 50, 690); g.stroke();
+  g.lineWidth = 1.6; g.setLineDash([5, 14]); g.lineDashOffset = -t * .02;
+  [[40, 140, 300, 160], [28, 300, 286, 318], [52, 440, 262, 452]].forEach(c => { g.beginPath(); g.moveTo(c[0], c[1]); g.lineTo(c[2], c[3]); g.stroke(); });
+  g.setLineDash([]);
+  for (let i = 0; i < 9; i++) { const u = fr(i / 9 + t * .000022), bob = Math.sin(t * .008 + i * 2), x = 1040 - 262 * u, y = 296 + 62 * u + bob * .9; g.globalAlpha = cl(u * 8) * cl((1 - u) * 10); g.fillStyle = '#d8b98a'; g.beginPath(); g.ellipse(x, y, 6.5, 3.6, -.24, 0, 6.283); g.fill(); g.beginPath(); g.arc(x - 6.5, y - 2.5 + bob * .6, 2.2, 0, 6.283); g.fill(); g.fillStyle = ['#b8452f', '#2f6f8a', '#c9a24a'][i % 3]; g.beginPath(); g.arc(x + 1, y - 1, 2.6, 0, 6.283); g.fill(); }
+  for (let i = 0; i < 14; i++) { const u = .1 + .8 * fr(i * .37 + t * .00003 * (i % 2 ? 1 : -1)); g.globalAlpha = .9; g.fillStyle = i % 3 ? '#f1e2c4' : '#e2796a'; g.beginPath(); g.arc(520 + 250 * u, 300 + 60 * u + Math.sin(t * .002 + i) * 3, 1.9, 0, 6.283); g.fill(); }
+  for (let i = 0; i < 10; i++) { const a = fr(t * .00011 + i / 10); g.globalAlpha = (1 - a) * .2; g.fillStyle = '#f0f0f0'; g.beginPath(); g.arc(826 + (i % 3) * 26 + a * 34, 414 + (i % 2) * 26 - a * 72, 6 + a * 18, 0, 6.283); g.fill(); }
+  for (let i = 0; i < 12; i++) { const a = fr(t * .00009 + i / 12), k = i % 4; g.globalAlpha = (1 - a) * .28; g.fillStyle = '#3a302a'; g.beginPath(); g.arc(206 + (k % 2) * 44 + a * 26, 520 + (k / 2 | 0) * 40 - a * 80, 5 + a * 16, 0, 6.283); g.fill(); }
+  for (let k = 0; k < 4; k++) { const x = 206 + (k % 2) * 44, y = 520 + (k / 2 | 0) * 40, gg = g.createRadialGradient(x, y, 0, x, y, 26); g.globalAlpha = .35 + .3 * (.5 + .5 * Math.sin(t * .012 + k * 1.7) * Math.sin(t * .031 + k)); gg.addColorStop(0, 'rgba(255,170,60,.9)'); gg.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gg; g.fillRect(x - 26, y - 26, 52, 52); }
+  CITY_L.forEach(([x, y, ph]) => { g.globalAlpha = .25 + .55 * (.5 + .5 * Math.sin(t * .0016 + ph)) ** 2; g.fillStyle = '#ffd98a'; g.beginPath(); g.arc(x, y, 1.7, 0, 6.283); g.fill(); });
+  g.globalAlpha = 1;
+}
+ROOMS[4].anim = animCity;
+
+// ---- Ulus of Jochi: the mausoleum in Ulytau (drawn in a 600x720 box)
+function mau(g, fresh) {
+  const K = kit(g), tq = () => `hsl(${172 + rnd() * 12},${55 + rnd() * 20}%,${44 + rnd() * 16}%)`;
+  const bricks = (x, y, w, h, base) => { K.rr(x, y, w, h, 0, base); g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); for (let r = 0, yy = y; yy < y + h; yy += 11, r++) { K.line([x, yy, x + w, yy], 'rgba(40,20,10,.4)', 1); for (let xx = x + (r % 2) * 13; xx < x + w; xx += 26) K.line([xx, yy, xx, yy + 11], 'rgba(40,20,10,.3)', 1); } for (let i = 0; i < w * h / 500; i++) K.rr(x + rnd() * w, y + rnd() * h, 24, 9, 0, `rgba(${rnd() > .5 ? '255,220,170' : '30,12,6'},${.05 + rnd() * .1})`); g.restore(); };
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(300, 684, 250, 16, 0, 0, 6.283); g.fill();
+  bricks(120, 330, 360, 352, fresh ? '#a8714a' : '#8b5b3d');
+  // drum and dome
+  for (let i = 0; i < 11; i++) K.poly([[190 + i * 20, 232], [200 + i * 20, 196], [210 + i * 20, 232]], fresh ? (i % 2 ? '#3fb8b0' : '#f1ead8') : (i % 2 ? '#7a5a44' : '#94705a'));
+  K.rr(184, 228, 232, 14, 2, fresh ? '#2f8f8a' : '#6d4c38');
+  g.save(); g.beginPath(); g.moveTo(196, 200); g.bezierCurveTo(190, 110, 250, 70, 300, 62); g.bezierCurveTo(350, 70, 410, 110, 404, 200); g.closePath(); g.clip();
+  g.fillStyle = fresh ? '#35b3ab' : '#75604f'; g.fillRect(180, 50, 240, 160);
+  if (fresh) { for (let y = 66; y < 204; y += 12) for (let x = 190 + (y / 12 % 2) * 7; x < 410; x += 14) K.rr(x, y, 12, 10, 1, tq()); const hl = g.createLinearGradient(196, 0, 404, 0); hl.addColorStop(0, 'rgba(0,30,40,.45)'); hl.addColorStop(.35, 'rgba(255,255,255,.22)'); hl.addColorStop(1, 'rgba(0,30,40,.5)'); g.fillStyle = hl; g.fillRect(180, 50, 240, 160); }
+  else { for (let y = 66; y < 204; y += 11) K.line([190, y, 410, y], 'rgba(30,15,8,.35)', 1); for (let i = 0; i < 26; i++) K.rr(200 + rnd() * 190, 74 + rnd() * 120, 12, 10, 1, tq()); const sh = g.createLinearGradient(196, 0, 404, 0); sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(.4, 'rgba(255,230,200,.1)'); sh.addColorStop(1, 'rgba(0,0,0,.5)'); g.fillStyle = sh; g.fillRect(180, 50, 240, 160); }
+  g.restore(); K.rr(297, 30, 6, 36, 2, '#f0c65a'); K.dot(300, 30, 6, '#f0c65a');
+  // portal with a pointed arch
+  bricks(166, 236, 268, 446, fresh ? '#b47c52' : '#9a6846');
+  if (fresh) { g.strokeStyle = '#35b3ab'; g.lineWidth = 14; g.strokeRect(180, 250, 240, 432); for (let i = 0; i < 16; i++) { K.dot(196 + i * 14, 250, 3, '#f1ead8'); } for (let i = 0; i < 30; i++) { K.dot(180, 262 + i * 14, 3, '#f1ead8'); K.dot(420, 262 + i * 14, 3, '#f1ead8'); } }
+  else { for (let i = 0; i < 22; i++) { const s = rnd() * 3 | 0, u = rnd(); K.rr(s === 0 ? 174 + u * 240 : s === 1 ? 174 : 414, s === 0 ? 244 : 256 + u * 400, 12, 10, 1, tq()); } }
+  g.fillStyle = '#170a08'; g.beginPath(); g.moveTo(214, 682); g.lineTo(214, 430); g.quadraticCurveTo(232, 340, 300, 296); g.quadraticCurveTo(368, 340, 386, 430); g.lineTo(386, 682); g.closePath(); g.fill();
+  g.strokeStyle = fresh ? '#35b3ab' : '#6d4c38'; g.lineWidth = 6; g.stroke();
+  bricks(250, 520, 100, 162, '#3a2018'); g.fillStyle = '#0c0504'; g.beginPath(); g.moveTo(266, 682); g.lineTo(266, 580); g.quadraticCurveTo(300, 536, 334, 580); g.lineTo(334, 682); g.closePath(); g.fill();
+  K.rr(278, 652, 44, 30, 2, '#5d4a40'); K.rr(284, 640, 32, 14, 2, '#6d594d'); K.rr(290, 630, 20, 12, 2, '#7d685b');
+  if (!fresh) { K.line([150, 340, 170, 420, 160, 500], 'rgba(20,8,4,.6)', 2); K.line([450, 360, 436, 470], 'rgba(20,8,4,.6)', 2); K.line([330, 80, 350, 150], 'rgba(20,8,4,.5)', 2); }
+}
+function drawTomb(g) {
+  sd = 55; const K = kit(g);
+  const sky = g.createLinearGradient(0, 0, 0, 440); sky.addColorStop(0, '#150c20'); sky.addColorStop(.7, '#5a2540'); sky.addColorStop(1, '#a8503e'); g.fillStyle = sky; g.fillRect(-40, -40, 1080, 490);
+  for (let i = 0; i < 110; i++) K.dot(rnd() * 1000, rnd() * 280, .6 + rnd() * 1.1, `rgba(255,240,230,${.25 + rnd() * .5})`);
+  K.poly([[-40, 440], [80, 372], [200, 404], [330, 350], [470, 410], [640, 372], [790, 344], [900, 388], [1040, 356], [1040, 460], [-40, 460]], '#2c1630');
+  K.poly([[-40, 452], [140, 410], [300, 438], [520, 420], [760, 446], [1040, 418], [1040, 470], [-40, 470]], '#221026');
+  const gr = g.createLinearGradient(0, 440, 0, 640); gr.addColorStop(0, '#2a1622'); gr.addColorStop(1, '#0f070c'); g.fillStyle = gr; g.fillRect(-40, 446, 1080, 240);
+  for (let i = 0; i < 900; i++) { const x = rnd() * 1000, y = 452 + rnd() * 190; K.line([x, y, x + (rnd() - .5) * 5, y - 4 - rnd() * 10], `rgba(${190 + rnd() * 40 | 0},${130 + rnd() * 40 | 0},110,${.06 + rnd() * .16})`, 1); }
+  g.lineCap = 'round'; g.strokeStyle = '#3c6f86'; g.lineWidth = 16; g.beginPath(); g.moveTo(1040, 452); g.bezierCurveTo(930, 470, 880, 500, 900, 560); g.bezierCurveTo(920, 620, 860, 650, 840, 700); g.stroke();
+  g.strokeStyle = '#8fc4d0'; g.lineWidth = 3; g.beginPath(); g.moveTo(1040, 452); g.bezierCurveTo(930, 470, 880, 500, 900, 560); g.bezierCurveTo(920, 620, 860, 650, 840, 700); g.stroke();
+  // kulans on the ridge
+  [[118, 398, 1], [156, 392, 1.1], [190, 400, .9]].forEach(([x, y, s]) => { g.fillStyle = '#12081a'; g.beginPath(); g.ellipse(x, y, 15 * s, 6.5 * s, 0, 0, 6.283); g.fill(); K.poly([[x + 10 * s, y - 3 * s], [x + 20 * s, y - 14 * s], [x + 25 * s, y - 12 * s], [x + 16 * s, y + 1 * s]], '#12081a'); [-10, -4, 6, 11].forEach(d => K.line([x + d * s, y + 4 * s, x + d * s, y + 15 * s], '#12081a', 2 * s)); });
+  // a distant camp
+  for (let i = 0; i < 5; i++) { const x = 830 + i * 22; g.fillStyle = '#12081a'; g.beginPath(); g.arc(x, 386 - (i % 2) * 3, 8, 3.14, 6.283); g.fill(); K.rr(x - 8, 386 - (i % 2) * 3, 16, 5, 0, '#12081a'); } K.dot(858, 380, 2, '#ffb060');
+  for (let i = 0; i < 4; i++) { g.fillStyle = '#1c0e1a'; g.beginPath(); g.ellipse(770 + i * 46, 540 + (i % 2) * 14, 26, 9, 0, 3.14, 6.283); g.fill(); }
+  g.save(); g.translate(286, 9.6); g.scale(.78, .78); mau(g, false); g.restore();
+  // horse-tail standard by the entrance
+  K.line([704, 540, 704, 380], '#3a2418', 4); K.dot(704, 378, 6, '#f0c65a'); for (let i = 0; i < 9; i++) K.line([704, 386, 690 + i * 3.5, 432 + (i % 3) * 5], 'rgba(230,220,210,.75)', 1.6); K.rr(696, 384, 16, 6, 2, '#b8452f');
+}
+function drawTombNew(g) { sd = 55; mau(g, true); }
+
+// ---- Kazakh Khanate: a yurt from above
+function drawYurt(g) {
+  sd = 66; const K = kit(g), cx = 500, cy = 320;
+  g.fillStyle = '#0d1611'; g.fillRect(-40, -40, 1080, 720);
+  for (let i = 0; i < 1300; i++) { const x = rnd() * 1000, y = rnd() * 640; K.line([x, y, x + (rnd() - .5) * 5, y - 3 - rnd() * 7], `rgba(120,160,100,${.06 + rnd() * .14})`, 1); }
+  K.dot(cx, cy, 290, '#e4dccb'); K.dot(cx, cy, 278, '#1a100a');
+  g.save(); g.beginPath(); g.arc(cx, cy, 266, 0, 6.283); g.clip();
+  g.fillStyle = '#5e241f'; g.fillRect(200, 20, 600, 600);
+  [[236, '#74302a'], [200, '#4d1d1a'], [150, '#6a2a25'], [96, '#451a17']].forEach(([r, c]) => K.dot(cx, cy, r, c));
+  g.strokeStyle = '#d9b36a'; g.lineWidth = 3; [236, 200, 150, 96].forEach(r => { g.beginPath(); g.arc(cx, cy, r, 0, 6.283); g.stroke(); });
+  for (let i = 0; i < 20; i++) { const a = i / 20 * 6.283; g.save(); g.translate(cx + 218 * Math.cos(a), cy + 218 * Math.sin(a)); g.rotate(a + 1.571); horn(g, 0, 0, .5, '#e9d3a0'); g.restore(); }
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283 + .26; g.save(); g.translate(cx + 124 * Math.cos(a), cy + 124 * Math.sin(a)); g.rotate(a + 1.571); horn(g, 0, 0, .62, '#7fd3c8'); g.restore(); }
+  for (let i = 0; i < 64; i++) { const a = i / 64 * 6.283; K.line([cx + 62 * Math.cos(a), cy + 62 * Math.sin(a), cx + 262 * Math.cos(a), cy + 262 * Math.sin(a)], 'rgba(230,200,150,.09)', 1.4); }
+  g.restore();
+  // lattice wall
+  g.strokeStyle = '#b98d55'; g.lineWidth = 1.6; for (let i = 0; i < 150; i++) { const a = i / 150 * 6.283, b = a + .05; if (a > 1.42 && a < 1.72) continue; g.beginPath(); g.moveTo(cx + 264 * Math.cos(a), cy + 264 * Math.sin(a)); g.lineTo(cx + 278 * Math.cos(b), cy + 278 * Math.sin(b)); g.moveTo(cx + 278 * Math.cos(a), cy + 278 * Math.sin(a)); g.lineTo(cx + 264 * Math.cos(b), cy + 264 * Math.sin(b)); g.stroke(); }
+  K.rr(466, 578, 68, 28, 3, '#7a4a26'); K.rr(474, 583, 24, 18, 2, '#9a6436'); K.rr(502, 583, 24, 18, 2, '#9a6436'); K.rr(460, 604, 80, 30, 4, '#cfc6b3');
+  // seat of honour: chests, folded quilts, the white felt
+  [[410, 76], [470, 68], [530, 76]].forEach(([x, y], i) => { K.rr(x + 3, y + 4, 60, 40, 4, 'rgba(0,0,0,.4)'); K.rr(x, y, 60, 40, 4, ['#7a2a22', '#22506a', '#7a2a22'][i]); g.strokeStyle = '#e2bd6a'; g.lineWidth = 1.6; g.strokeRect(x + 5, y + 5, 50, 30); K.dot(x + 30, y + 20, 6, '#e2bd6a'); K.dot(x + 30, y + 20, 2.5, '#2a1208'); });
+  ['#b8452f', '#e2bd6a', '#2f6f8a', '#e9e2d0', '#7a3a6a', '#3f8f6a'].forEach((c, i) => K.rr(424, 118 + i * 7, 152, 7, 3, c));
+  K.rr(430, 172, 140, 54, 8, '#f1ece0'); g.strokeStyle = 'rgba(160,150,130,.5)'; g.lineWidth = 1; g.strokeRect(436, 178, 128, 42);
+  // shanyrak overhead and the hearth below it
+  g.strokeStyle = '#e2bd6a'; g.lineWidth = 3; g.setLineDash([9, 7]); g.beginPath(); g.arc(cx, cy, 62, 0, 6.283); g.stroke(); g.setLineDash([]);
+  g.lineWidth = 2; [-1, 0, 1].forEach(o => { g.beginPath(); g.moveTo(cx - 60, cy + o * 13); g.quadraticCurveTo(cx, cy + o * 13 - 9, cx + 60, cy + o * 13); g.stroke(); g.beginPath(); g.moveTo(cx + o * 13, cy - 60); g.quadraticCurveTo(cx + o * 13 - 9, cy, cx + o * 13, cy + 60); g.stroke(); });
+  const fire = g.createRadialGradient(cx, cy + 8, 4, cx, cy + 8, 60); fire.addColorStop(0, 'rgba(255,170,70,.65)'); fire.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = fire; g.fillRect(cx - 70, cy - 60, 140, 140);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; K.dot(cx + 34 * Math.cos(a), cy + 8 + 34 * Math.sin(a), 8, `hsl(20,6%,${26 + rnd() * 14}%)`); }
+  K.dot(cx, cy + 8, 25, '#15100d'); K.dot(cx, cy + 8, 20, '#2a211c'); K.dot(cx - 6, cy + 2, 6, 'rgba(255,255,255,.12)'); [0, 2.09, 4.19].forEach(a => K.line([cx + 22 * Math.cos(a), cy + 8 + 22 * Math.sin(a), cx + 38 * Math.cos(a), cy + 8 + 38 * Math.sin(a)], '#0c0806', 4));
+  // left side: saddle, dombra, a patterned felt carpet
+  g.fillStyle = '#5a3418'; g.beginPath(); g.ellipse(318, 214, 30, 20, -.5, 0, 6.283); g.fill(); g.fillStyle = '#8a5a2c'; g.beginPath(); g.ellipse(318, 214, 20, 11, -.5, 0, 6.283); g.fill(); K.dot(298, 226, 7, '#e2bd6a'); K.dot(338, 202, 6, '#e2bd6a');
+  g.save(); g.translate(284, 296); g.rotate(2.5); g.fillStyle = '#b9824a'; g.beginPath(); g.moveTo(0, -20); g.bezierCurveTo(20, -20, 24, 16, 0, 26); g.bezierCurveTo(-24, 16, -20, -20, 0, -20); g.fill(); K.rr(-3.5, -96, 7, 80, 2, '#8a5a2c'); K.rr(-6, -104, 12, 10, 2, '#5a3418'); K.line([-1.5, -96, -1.5, 14], '#f1ece0', .8); K.line([1.5, -96, 1.5, 14], '#f1ece0', .8); K.dot(0, 4, 3, '#3a2010'); g.restore();
+  K.rr(272, 396, 120, 84, 8, '#22506a'); g.strokeStyle = '#e9d3a0'; g.lineWidth = 2; g.strokeRect(279, 403, 106, 70); horn(g, 310, 432, .8, '#e9d3a0'); horn(g, 356, 432, .8, '#e9d3a0'); g.save(); g.translate(333, 458); g.rotate(3.1416); horn(g, 0, 0, .7, '#e2796a'); g.restore();
+  // right side: kumys vessel, dishes, a cradle
+  g.fillStyle = '#3a2416'; g.beginPath(); g.moveTo(716, 252); g.bezierCurveTo(760, 262, 764, 320, 716, 330); g.bezierCurveTo(668, 320, 672, 262, 716, 252); g.fill(); K.dot(716, 262, 9, '#1a0e08'); K.line([716, 262, 742, 214], '#9a6a3a', 4); K.dot(742, 214, 5, '#9a6a3a'); g.strokeStyle = '#e2bd6a'; g.lineWidth = 1.4; g.beginPath(); g.arc(716, 296, 22, .4, 2.7); g.stroke();
+  [[660, 356, 15], [694, 372, 12], [724, 358, 10]].forEach(([x, y, r]) => { K.dot(x, y, r, '#8a5a2c'); K.dot(x, y, r - 4, '#5a3418'); }); K.rr(640, 204, 46, 22, 10, '#8a5a2c'); K.rr(646, 209, 34, 12, 6, '#f1ece0');
+  K.rr(640, 420, 84, 44, 12, '#8a5a2c'); K.rr(648, 427, 68, 30, 8, '#e9e2d0'); K.rr(648, 436, 68, 10, 2, '#b8452f'); K.line([640, 442, 724, 442], '#5a3418', 3); K.dot(640, 442, 5, '#5a3418'); K.dot(724, 442, 5, '#5a3418');
+  K.rr(586, 500, 70, 44, 6, '#3f8f6a'); g.strokeStyle = '#e9d3a0'; g.lineWidth = 1.6; g.strokeRect(592, 506, 58, 32); horn(g, 621, 522, .6, '#e9d3a0');
+}
+function drawYurtView(g) {
+  sd = 12; const K = kit(g);
+  g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(400, 528, 300, 18, 0, 0, 6.283); g.fill();
+  const felt = g.createLinearGradient(150, 0, 650, 0); felt.addColorStop(0, '#a9a08d'); felt.addColorStop(.38, '#f3eee2'); felt.addColorStop(1, '#8f8776');
+  g.fillStyle = felt; g.beginPath(); g.moveTo(146, 340); g.bezierCurveTo(196, 236, 300, 168, 362, 150); g.lineTo(438, 150); g.bezierCurveTo(500, 168, 604, 236, 654, 340); g.closePath(); g.fill();
+  K.rr(160, 334, 480, 190, 0, felt);
+  [[230, 262], [320, 214], [400, 200], [480, 214], [570, 262]].forEach(([x, y], i) => horn(g, x, y, i === 2 ? 1.1 : .9, '#b8452f'));
+  K.line([146, 340, 654, 340], '#6b4a2a', 3); K.line([362, 150, 250, 340], 'rgba(60,40,24,.6)', 2); K.line([438, 150, 550, 340], 'rgba(60,40,24,.6)', 2); K.line([400, 150, 400, 340], 'rgba(60,40,24,.35)', 1.6);
+  K.rr(160, 342, 480, 26, 0, '#8e2f27'); for (let i = 0; i < 20; i++) { K.poly([[172 + i * 24, 355], [184 + i * 24, 345], [196 + i * 24, 355], [184 + i * 24, 365]], '#e9d3a0'); K.dot(184 + i * 24, 355, 3, '#22506a'); }
+  K.rr(160, 470, 480, 12, 0, '#22506a'); for (let i = 0; i < 40; i++) K.dot(166 + i * 12, 476, 2, '#e9d3a0');
+  for (let x = 176; x < 640; x += 30) K.line([x, 370, x, 520], 'rgba(120,110,95,.2)', 1);
+  K.rr(352, 372, 96, 152, 3, '#6b3a1c'); K.rr(358, 378, 40, 140, 2, '#8a4a22'); K.rr(402, 378, 40, 140, 2, '#8a4a22'); horn(g, 378, 440, .55, '#e2bd6a'); horn(g, 422, 440, .55, '#e2bd6a'); K.rr(346, 360, 108, 14, 6, '#d9d1bf');
+  g.fillStyle = '#8a5a30'; g.beginPath(); g.ellipse(400, 150, 44, 13, 0, 0, 6.283); g.fill(); g.fillStyle = '#2a180c'; g.beginPath(); g.ellipse(400, 150, 32, 8, 0, 0, 6.283); g.fill(); K.line([370, 150, 430, 150], '#8a5a30', 2.4); K.line([400, 142, 400, 158], '#8a5a30', 2.4);
+  g.strokeStyle = 'rgba(230,230,235,.4)'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(400, 138); g.bezierCurveTo(380, 100, 430, 80, 404, 40); g.stroke(); g.strokeStyle = 'rgba(230,230,235,.2)'; g.lineWidth = 12; g.beginPath(); g.moveTo(408, 120); g.bezierCurveTo(440, 90, 396, 60, 430, 20); g.stroke();
+  K.rr(60, 522, 680, 6, 3, '#4a5a3a');
+}
+
+const m = /^#e([0-7])$/.exec(location.hash);
+if (m) scrollTo(0, track.offsetTop + m[1] / (N - 1) * maxScroll());
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body>
+</html>
