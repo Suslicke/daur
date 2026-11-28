@@ -513,6 +513,14 @@ html.feed #feed{max-width:min(92vw,max(760px,58vw))}
   #rail button.on span{font-size:1.05vw}
   .fcap{font-size:.54vw}
 }
+/* --- Aldar Kose outside the scenes: a floating button and a chat sheet */
+.akfab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:18px;z-index:4;display:flex;align-items:center;gap:8px;min-height:52px;padding:4px 18px 4px 4px;border:1px solid rgba(246,241,228,.26);border-radius:99px;background:rgba(6,9,20,.92);color:#F6F1E4;font:600 14px var(--body);cursor:pointer;transition:transform .5s var(--ease)}
+.akfab:hover{transform:translateY(-3px)}
+.akfab .ak{width:44px;height:44px}
+html:has(#stage.in) .akfab,html:has(#stage.deep) .akfab,html:has(#event:not([hidden])) .akfab,html:has(#atlas:not([hidden])) .akfab,html:has(#zoom:not([hidden])) .akfab{display:none}
+#eb .akhead .ak{width:96px;height:96px}
+.akin{flex:1;min-width:180px;min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:99px;background:rgba(246,241,228,.06);color:var(--ink);font:inherit}
+@media (min-width:861px){.fcap{right:210px}}
 </style>
 
 <main id="feed"></main>
@@ -1514,7 +1522,8 @@ const akFace = akSvg(); q('#akslot').replaceWith(akFace); q('#rask').prepend(akS
 addEventListener('pointermove', e => { if (q('#guide').hidden) return; const r = akFace.getBoundingClientRect(), dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height / 2, m = Math.hypot(dx, dy) || 1; akFace.style.setProperty('--ex', (dx / m * 2).toFixed(1)); akFace.style.setProperty('--ey', (dy / m * 1.5).toFixed(1)); }, { passive: true });
 const synth = window.speechSynthesis || null; let voiceOn = true;
 try { voiceOn = localStorage.getItem('daur-voice') !== 'off'; } catch (e) {}
-function stopVoice() { if (synth) synth.cancel(); akFace.classList.remove('talk'); }
+function akTalk(on) { document.querySelectorAll('.akhead .ak').forEach(x => x.classList.toggle('talk', on)); }
+function stopVoice() { if (synth) synth.cancel(); akTalk(false); }
 function speak(lines) {
   stopVoice(); q('#gvn').hidden = true;
   if (!synth || !voiceOn || !lines.length) return;
@@ -1522,12 +1531,12 @@ function speak(lines) {
   if (!v && all.length) { q('#gvn').hidden = false; return; }   // voices are known and none speaks this language
   lines.forEach((line, i) => {
     const u = new SpeechSynthesisUtterance(line); if (v) u.voice = v; u.lang = v ? v.lang : want; u.pitch = 1.08;
-    u.onstart = () => akFace.classList.add('talk'); u.onerror = () => akFace.classList.remove('talk'); if (i === lines.length - 1) u.onend = () => akFace.classList.remove('talk');
+    u.onstart = () => akTalk(true); u.onerror = () => akTalk(false); if (i === lines.length - 1) u.onend = () => akTalk(false);
     synth.speak(u);
   });
 }
 // reads the answer as it is shown (already in the page language), without the certainty labels
-const speakAnswer = () => setTimeout(() => speak([...q('#ga').querySelectorAll('p')].map(pp => [...pp.childNodes].filter(n => !(n.nodeType === 1 && n.classList.contains('tag'))).map(n => n.textContent).join('').trim()).filter(Boolean)), 80);
+const speakAnswer = (el = q('#ga')) => setTimeout(() => speak([...el.querySelectorAll('p')].map(pp => [...pp.childNodes].filter(n => !(n.nodeType === 1 && n.classList.contains('tag'))).map(n => n.textContent).join('').trim()).filter(Boolean)), 80);
 const voiceLabel = () => { q('#gv').textContent = voiceOn ? 'Голос: вкл' : 'Голос: выкл'; q('#gv').setAttribute('aria-pressed', voiceOn); q('#gv').hidden = !synth; };
 q('#gv').addEventListener('click', () => { voiceOn = !voiceOn; try { localStorage.setItem('daur-voice', voiceOn ? 'on' : 'off'); } catch (e) {} if (!voiceOn) stopVoice(); voiceLabel(); });
 voiceLabel();
@@ -1545,7 +1554,7 @@ function openEvent(ev, btn) {
   [...b.children].forEach((c, i) => { c.style.animationDelay = i * 70 + 'ms'; });
   q('#event').hidden = false; q('#event').scrollTop = 0; document.documentElement.style.overflow = 'hidden'; q('#ex').focus({ preventScroll: true });
 }
-function closeEvent() { q('#event').hidden = true; if (!zt && !deepOn) document.documentElement.style.overflow = ''; if (evBack) evBack.focus({ preventScroll: true }); }
+function closeEvent() { q('#event').hidden = true; stopVoice(); if (!zt && !deepOn) document.documentElement.style.overflow = ''; if (evBack) evBack.focus({ preventScroll: true }); }
 q('#ex').addEventListener('click', closeEvent);
 
 // ---- 25 dates: a numbered list where every card carries its own source link.
@@ -1880,6 +1889,40 @@ function setView(on) { feedOn = on; document.documentElement.classList.toggle('f
 q('#viewBtn').addEventListener('click', () => { setView(!feedOn); try { localStorage.setItem('daur-view', feedOn ? 'feed' : 'stage'); } catch (e) {} });
 q('#datesBtn').textContent = DATES.length + ' дат';
 { let pref = 'stage'; try { pref = localStorage.getItem('daur-view') || 'stage'; } catch (e) {} buildFeed(); setView(pref === 'feed'); const hm = /^#e([1-7])$/.exec(location.hash); if (feedOn && hm) setTimeout(() => jump(+hm[1]), 400); }
+
+// ---- Aldar Kose outside the scenes: a floating button on the stage and in the feed opens a chat about one era; "Кратко об эпохе" asks for a summary
+const eraMat = k => { const R = ROOMS[k]; return 'Эпоха: ' + ERAS[k][0] + ' (' + ERAS[k][1] + ').\n' + PN[k][1] + '\n' + R.about + '\nНаходки сцены:\n' + R.finds.map(f => '— ' + f.t + ': ' + f.s.map(([t, x]) => '[' + TAGN[t] + '] ' + x).join(' ')).join('\n') + EVENTS.filter(e => e.era === k).map(e => '\nСобытие «' + e.t + '»: ' + e.lead + ' ' + e.cause + ' ' + e.after).join('') + datesFor(k); };
+// without the live model: the era's own lines, so every sentence is one the site already shows (and already has a translation)
+const eraCanned = k => { const ds = DORD.filter(i => eraOf(DATES[i]) === k).slice(0, 7), R = ROOMS[k]; return ['[Факт] ' + PN[k][1]].concat(ds.length ? ds.map(i => '[Факт] ' + DATES[i][3]) : R.finds.slice(0, 5).map(f => '[' + TAGN[f.s[0][0]] + '] ' + f.s[0][1])).join('\n'); };
+const nowEra = () => { if (!feedOn) return Math.min(6, Math.max(1, Math.round(p))); let k = 1; for (let i = 1; i <= 6; i++) { const sec = document.getElementById('fe-' + i); if (sec && sec.getBoundingClientRect().top < innerHeight * .6) k = i; } return k; };
+function openChat(btn) {
+  let k = nowEra();
+  const b = sheet('Алдар Косе · ИИ-проводник', 'Спросите об эпохе', btn), hd = elm('div', 'akhead'), eras = elm('div', 'acts'), out = elm('div'), note = elm('p', 'mn'), form = elm('form', 'acts'), inp = elm('input', 'akin'), go = elm('button', 'evb', 'Спросить'), sum = elm('button', 'enter', 'Кратко об эпохе');
+  out.setAttribute('aria-live', 'polite'); inp.type = 'text'; inp.maxLength = 300; inp.setAttribute('aria-label', 'Ваш вопрос об эпохе'); go.type = 'submit'; sum.type = 'button'; form.append(inp, go);
+  const pick = () => [...eras.children].forEach((x, i) => x.setAttribute('aria-pressed', i + 1 === k));
+  for (let i = 1; i <= 6; i++) { const eb = elm('button', 'chip', ERAS[i][0]); eb.type = 'button'; eb.addEventListener('click', () => { k = i; pick(); }); eras.appendChild(eb); }
+  pick();
+  const canned = text => { say(eraCanned(k), out); note.textContent = text; speakAnswer(out); };
+  const run = async question => {
+    if (gctl) gctl.abort(); stopVoice(); note.textContent = '';
+    if (!sampleFn || guideOff) return canned('Живой ответ доступен, когда страница открыта в Claude. Сейчас показан пересказ по материалам сайта.');
+    const ctl = gctl = new AbortController(); say('Алдар Косе думает…', out);
+    const prompt = WHO + ' Ты рассказываешь школьнику об эпохе на образовательном сайте об истории Казахстана.\nПравила:\n1. Используй только материалы ниже. Не добавляй дат, имён и цифр, которых в них нет.\n2. '
+      + (question ? 'Ответь на вопрос не больше чем пятью короткими предложениями.' : 'Сделай краткий пересказ эпохи: от пяти до семи коротких предложений, от раннего к позднему.')
+      + ' Каждое предложение — с новой строки.\n3. Каждую строку начинай с метки [Факт], [Реконструкция] или [Версия] — как у использованного материала; строки из справок помечай [Факт]. Метки всегда пиши по-русски.\n4. Если у даты есть оговорка о другом варианте, назови оба.\n5. Если ответа в материалах нет, так и скажи.\n6. Пиши ' + LNAME[LANG] + ', если только вопрос не задан на другом языке. Без Markdown.\n\nМатериалы:\n' + eraMat(k) + (question ? '\n\nВопрос: ' + question : '');
+    try {
+      const r = await sampleFn(prompt, { signal: ctl.signal, modelTier: 'quick', onText: u => { if (ctl === gctl) say(u.text, out); } });
+      if (ctl === gctl) { say(r.text, out); note.textContent = 'Ответ составил Claude по материалам сайта. Сверяйте его с источниками.'; speakAnswer(out); }
+    } catch (e) {
+      if (ctl !== gctl || (e && e.code === 'cancelled')) return;
+      if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(e && e.code)) guideOff = true;
+      canned('Живой ответ сейчас недоступен. Показан пересказ по материалам сайта.');
+    }
+  };
+  sum.addEventListener('click', () => run('')); form.addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim().slice(0, 300); if (v) run(v); });
+  hd.append(akSvg(), elm('p', 'lead', 'Выберите эпоху, попросите краткий пересказ или задайте свой вопрос.')); b.append(hd, eras, sum, form, out, note);
+}
+{ const fab = elm('button', 'akfab'); fab.type = 'button'; fab.append(akSvg(), elm('span', '', 'Алдар Косе')); fab.addEventListener('click', () => openChat(fab)); document.body.appendChild(fab); }
 
 // ---- sources and credits: literature, image attribution, AI tools
 q('#credBtn').addEventListener('click', () => {
