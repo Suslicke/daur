@@ -135,6 +135,9 @@ button{font:inherit}
 .rcard h3{margin:0;font:500 34px/1 var(--display)}
 .rcard p{margin:0 0 10px;font-size:15px;color:var(--dim)}
 .tools{display:flex;gap:8px;margin-left:auto}
+select.chip{-webkit-appearance:none;appearance:none;padding:0 12px;text-align:center;text-align-last:center}
+select.chip option{background:#0A0F22;color:#F6F1E4}
+@media (max-width:520px){.seals{display:none}}
 .chip{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#0A0F22}
 #heroes figure{position:absolute;top:0;right:0;bottom:0;width:66%;margin:0;overflow:hidden;opacity:0;pointer-events:none;transform-origin:right center;will-change:transform,opacity;-webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.5) 22%,#000 46%);mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.5) 22%,#000 46%)}
@@ -356,6 +359,7 @@ button{font:inherit}
 <div class="bar">
   <span class="logo">Дәуір</span>
   <div class="tools">
+    <select class="chip" id="langSel" aria-label="Язык · Тіл · Language"><option value="ru">RU</option><option value="kk">ҚАЗ</option><option value="en">EN</option></select>
     <button type="button" class="chip" id="atlasBtn">Вся шкала</button>
     <button type="button" class="chip" id="datesBtn">25 дат</button>
     <button type="button" class="chip" id="modeBtn" aria-pressed="true">Фото</button>
@@ -590,11 +594,13 @@ addEventListener('touchstart', () => { touching = true; }, { passive: true });
 addEventListener('touchend', () => { touching = false; clearTimeout(snapT); snapT = setTimeout(snap, 260); }, { passive: true });
 
 // titles split into letters for the stagger
-panels.forEach(p => {
-  const t = p.querySelector('.title'), words = t.textContent.split(' '); t.setAttribute('aria-label', t.textContent); t.textContent = '';
+const splitTitle = (p, f) => {
+  const t = p.querySelector('.title'); if (!t._ru) t._ru = t.textContent;
+  const text = f ? f(t._ru) : t._ru, words = text.split(' '); t.setAttribute('aria-label', text); t.textContent = '';
   words.forEach((w, i) => { const ws = document.createElement('span'); ws.className = 'w'; ws.setAttribute('aria-hidden', 'true'); [...w].forEach(ch => { const c = document.createElement('span'); c.className = 'c'; c.textContent = ch; ws.appendChild(c); }); t.appendChild(ws); if (i < words.length - 1) t.appendChild(document.createTextNode(' ')); });
-  p._chars = qa.call(null, '.c').filter(c => p.contains(c));
-});
+  p._chars = [...t.querySelectorAll('.c')];
+};
+panels.forEach(p => splitTitle(p));
 
 // game: fact or version, one seal per era
 let typing = null;
@@ -1257,7 +1263,7 @@ async function ask(text, idx) {
     + '2. Если ответа в материалах нет, так и скажи: «В материалах сцены этого нет» — и подскажи, о чём здесь можно спросить.\n'
     + '3. Не больше пяти коротких предложений, каждое с новой строки.\n'
     + '4. Каждую строку начинай с метки [Факт], [Реконструкция] или [Версия] — такой же, как у использованного материала. Метки всегда пиши по-русски.\n'
-    + '5. Отвечай на языке вопроса: казахском, русском или английском. Без Markdown.\n'
+    + '5. Отвечай ' + LNAME[LANG] + ', если только вопрос не задан на другом языке: тогда отвечай на языке вопроса. Метки в квадратных скобках всегда пиши по-русски. Без Markdown.\n'
     + '6. Строки из справки по датам помечай [Факт]. Если у даты есть оговорка о другом варианте, назови оба: основной — с меткой [Факт], другой — с меткой [Версия].\n\n'
     + 'Материалы сцены:\n' + RM.about + '\n' + mat + '\n\nИсточники сцены:\n' + SRC[ik].join('\n') + datesFor(ik) + '\n\nВопрос посетителя: ' + text;
   try {
@@ -1281,7 +1287,7 @@ async function detail() {
   const ctl = gctl = new AbortController(), line = x => '— ' + x.t + ': ' + x.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join(' ');
   say('Алдар Косе собирает рассказ…', out); q('#rmoreBtn').disabled = true;
   const prompt = WHO + ' Ты ведёшь посетителя по исторической сцене «' + RM.aria + '» на образовательном сайте об истории Казахстана. Расскажи подробнее о находке «' + f.t + '» для школьника 16 лет.\n'
-    + 'Правила:\n1. От пяти до семи коротких предложений, каждое с новой строки. Без Markdown, по-русски.\n'
+    + 'Правила:\n1. От пяти до семи коротких предложений, каждое с новой строки. Без Markdown. Пиши ' + LNAME[LANG] + ', но метки в квадратных скобках оставляй по-русски.\n'
     + '2. Сначала перескажи своими словами то, что сказано о находке в материалах. Каждую такую строку начинай с метки из материалов: [Факт], [Реконструкция] или [Версия].\n'
     + '3. Затем можно добавить общеизвестный контекст, которого в материалах нет. Каждую такую строку начинай с метки [Без источника]. В этих строках не приводи точных дат, цифр и имён, если не уверен в них полностью.\n'
     + '4. Ничего не выдумывай. Если добавить нечего, остановись на материалах.\n'
@@ -1459,7 +1465,7 @@ function openTest() {
         if (!ok) { ob.classList.add('bad'); ob.textContent = '✕ ' + ob.textContent; }
         const acts = elm('div', 'acts'), nx = elm('button', 'evb', n + 1 === order.length ? 'Результат' : 'Дальше');
         nx.type = 'button'; nx.addEventListener('click', () => { n++; step(); }); acts.append(srcA(url), nx);
-        fb.append(elm('p', '', (ok ? 'Верно. ' : 'Неверно. ') + year + ' — ' + title + '. ' + text));
+        const vp = elm('p'); vp.append(elm('b', '', ok ? 'Верно.' : 'Неверно.'), ' ' + year + ' — ', elm('span', '', title), '. ', elm('span', '', text)); fb.appendChild(vp);
         if (note) fb.appendChild(elm('p', 'mn', 'Оговорка: ' + note));
         fb.appendChild(acts); nx.focus({ preventScroll: true });
       });
@@ -1513,7 +1519,7 @@ function dmap(dir) {
     sts.forEach((st, j) => {
       const lock = st.find && !open[j], li = elm('li', j && open[j] && open[j - 1] ? 'lit' : ''), nb = elm('button', 'dn' + (open[j] ? ' seen' : '') + (lock ? ' lock' : ''));
       nb.type = 'button'; nb.dataset.k = st.rk; nb.appendChild(elm('span', '', lock ? 'Не найдено' : st.label || st.title));
-      nb.setAttribute('aria-label', lock ? 'Находка ещё не найдена. Перейти в сцену' : st.kind + ': ' + st.title + (open[j] ? ', открыто' : ''));
+      nb.setAttribute('aria-label', lock ? 'Находка ещё не найдена. Перейти в сцену' : (open[j] ? 'Открыто' : st.kind) + ': ' + st.title);
       nb.addEventListener('click', () => (lock ? toScene() : branch(bi, st.ref))); li.appendChild(nb); ol.appendChild(li); if (lock) locks++;
     });
     all += sts.length; seen += ns; sec.append(h, ol); grid.appendChild(sec);
@@ -1604,11 +1610,55 @@ q('#credBtn').addEventListener('click', () => {
   sec('Статус текстов', ['Тексты на сайте — черновик. Он написан с помощью ИИ и ещё не сверен командой с источниками, перечисленными ниже.']);
   for (let k = 1; k <= 6; k++) sec('Литература · ' + ERAS[k][0], SRC[k]);
   EVENTS.forEach(ev => sec('Событие · ' + ev.t, ev.src));
-  sec('Изображения', Object.keys(PHOTOS).sort().map(key => { const ph = PHOTOS[key], out = [(ph.kind ? ph.kind + '. ' : '') + (ph.note || key) + ' — ' + ph.by + '. ']; if (ph.file) out.push(srcLink(ph)); return out; }));
+  sec('Изображения', Object.keys(PHOTOS).sort().map(key => { const ph = PHOTOS[key], out = []; if (ph.kind) out.push(elm('span', '', ph.kind), '. '); out.push(elm('span', '', ph.note || key), ' — ' + ph.by + '. '); if (ph.file) out.push(srcLink(ph)); return out; }));
   sec('ИИ-инструменты', ['Claude (Anthropic): код сайта, отрисовка сцен эпох, черновики текстов и ответы проводника по материалам сцены.', 'Алдар Косе — образ проводника из казахских сказок. Его реплики составляет Claude.', 'Фотографии сняты людьми и взяты с Wikimedia Commons. Сгенерированных ИИ фотографий на сайте нет.']);
   [...b.children].forEach((c, i) => { c.style.animationDelay = Math.min(i, 8) * 60 + 'ms'; });
   q('#event').hidden = false; q('#event').scrollTop = 0; document.documentElement.style.overflow = 'hidden'; q('#ex').focus({ preventScroll: true });
 });
+
+// ---- languages: Russian is the source text; i18n.json maps each Russian string to Kazakh and English.
+// The page is translated at the DOM level: every text node and label is looked up as it appears, so anything without a translation stays Russian.
+const LNAME = { ru: 'по-русски', kk: 'по-казахски', en: 'по-английски' }, LETTERS = { kk: 'АӘБВ', en: 'ABCD' }, CYR = /[А-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүІі]/;
+const PRE = new Set(['Открыто', 'Открыть фото целиком', 'Оговорка', 'Источник', 'Событие', 'Подробно', 'Фото', 'Дата', 'Находка', 'Хан', 'Человек эпохи', 'Результат']);
+const QT = new Set(['К какой дате относится «{}»?', 'К эпохе «{}»', 'ветвь «{}»']);
+let LANG = 'ru', DICT = {}, MISS = null;
+// ponytail: Russian unless the visitor chose otherwise; no browser-language guess, many local browsers report en-US
+try { const v = localStorage.getItem('daur-lang'); if (v === 'kk' || v === 'en') LANG = v; } catch (e) {}
+if (window.__i18nCollect) { LANG = typeof window.__i18nCollect === 'string' ? window.__i18nCollect : 'zz'; MISS = window.__i18nCollect = new Set(); }
+function tr(src) {
+  if (LANG === 'ru' || !CYR.test(src)) return src;
+  const m = /^(\s*)([\s\S]*?)(\s*)$/.exec(src), D = DICT[LANG] || {}, hit = k => (Object.prototype.hasOwnProperty.call(D, k) ? D[k] : null);
+  const go = t => {
+    if (!CYR.test(t)) return t;
+    let r = hit(t); if (r != null) return r;
+    const num = t.length <= 90 && /\d/.test(t);
+    if (num) { const nums = t.match(/\d+/g); r = hit(t.replace(/\d+/g, '#')); if (r != null) { let j = 0; return r.replace(/#/g, () => nums[j++]); } }
+    if (t.includes(' · ')) return t.split(' · ').map(go).join(' · ');
+    let x = /^([✓✕] )?([АБВГ])\. (.+)$/.exec(t); if (x) return (x[1] || '') + (LETTERS[LANG] || 'АБВГ')['АБВГ'.indexOf(x[2])] + '. ' + go(x[3]);
+    x = /^([^:]{2,24}): (.+)$/.exec(t); if (x && PRE.has(x[1])) return go(x[1] + ':') + ' ' + go(x[2]);
+    x = /^(.*)«(.+)»(.*)$/.exec(t);
+    if (x && QT.has(x[1] + '«{}»' + x[3])) { const k = x[1] + '«{}»' + x[3], f = hit(k); if (f == null && MISS) MISS.add(k); return (f == null ? k : f).replace('{}', go(x[2])); }
+    if (MISS) MISS.add(num ? t.replace(/\d+/g, '#') : t);
+    return t;
+  };
+  return m[1] + go(m[2]) + m[3];
+}
+const TXT = new WeakMap(), TATTR = ['aria-label', 'title', 'placeholder', 'alt'];
+const trNode = n => { const pe = n.parentNode, pt = pe && pe.nodeName; if (pt === 'SCRIPT' || pt === 'STYLE' || (pe && pe.className === 'c')) return; const st = TXT.get(n), src = st && st.out === n.data ? st.src : n.data, out = tr(src); TXT.set(n, { src, out }); if (out !== n.data) n.data = out; };
+const trEl = el => { TATTR.forEach(a => { if (!el.hasAttribute(a)) return; const key = '_tr_' + a, cur = el.getAttribute(a), st = el[key], src = st && st.out === cur ? st.src : cur, out = tr(src); el[key] = { src, out }; if (out !== cur) el.setAttribute(a, out); }); };
+function trTree(root) {
+  if (root.nodeType === 3) return trNode(root);
+  if (root.nodeType !== 1 || root.nodeName === 'SCRIPT' || root.nodeName === 'STYLE') return;
+  trEl(root); const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  for (let n = w.nextNode(); n; n = w.nextNode()) (n.nodeType === 3 ? trNode(n) : trEl(n));
+}
+function setLang(l) { LANG = l; q('#langSel').value = l === 'zz' ? 'ru' : l; try { localStorage.setItem('daur-lang', l); } catch (e) {} document.documentElement.lang = l === 'zz' ? 'ru' : l; panels.forEach(p => splitTitle(p, tr)); trTree(document.body); }
+q('#langSel').addEventListener('change', e => setLang(e.target.value));
+new MutationObserver(list => { for (const mu of list) { if (mu.type === 'characterData') trNode(mu.target); else if (mu.type === 'attributes') trEl(mu.target); else mu.addedNodes.forEach(trTree); } })
+  .observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: TATTR });
+q('#langSel').value = LANG === 'zz' ? 'ru' : LANG; document.documentElement.lang = q('#langSel').value;
+if (LANG === 'zz') { panels.forEach(p => splitTitle(p, tr)); trTree(document.body); }
+else fetch('i18n.json').then(r => r.json()).then(d => { DICT = d; if (MISS) MISS.clear(); panels.forEach(p => splitTitle(p, tr)); trTree(document.body); }).catch(() => {});
 
 const kit = g => ({
   rr: (x, y, w, h, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); },
