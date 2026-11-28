@@ -416,7 +416,7 @@ html.feed .bar::before{content:"";position:absolute;inset:-4px -100vw -22px;z-in
 html.feed #stage.in .bar::before,html.feed #stage.deep .bar::before{display:none}
 html.feed .panel,html.feed #rail,html.feed #year,html.feed #heroes,html.feed #modeBtn,html.feed #datesBtn{display:none}
 html.feed #event:not([hidden]),html.feed #atlas:not([hidden]),html.feed #zoom:not([hidden]){visibility:visible;pointer-events:auto}
-@media (max-width:860px){#viewBtn{display:none}}
+@media (max-width:520px){html:not(.feed) #atlasBtn{display:none}}
 .fhero{min-height:74svh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
 .ftitle{margin:0;font:800 clamp(52px,15vw,150px)/.86 var(--cond);text-transform:uppercase;text-wrap:balance;text-align:center}
 .fera{display:flex;flex-direction:column;gap:18px;padding-top:88px;scroll-margin-top:60px}
@@ -458,6 +458,16 @@ html.lite .rv{filter:none}
 @keyframes aktalk{from{transform:scaleY(.18)}to{transform:scaleY(1)}}
 @keyframes akbob{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(2deg)}}
 @media (prefers-reduced-motion:reduce){.ak .lid,.ak .head,.ak.talk .open{animation:none}.ak.talk .open{transform:scaleY(.7)}}
+/* --- vertical rail: the same timeline, running top to bottom along the left edge; scrolling down moves the marker down */
+#rail{left:0;right:auto;top:104px;bottom:44px;width:44px;height:auto}
+#rail .ln{left:21px;right:auto;top:-12px;bottom:-12px;width:1px;height:auto}
+#rail .fl{left:20px;top:-12px;width:3px;height:0;background:linear-gradient(180deg,transparent,var(--acc))}
+#head{left:14px;top:0;margin:-7.5px 0 0}
+#rail button{left:0;top:0;margin:-22px 0 0}
+#rail button span{left:48px;top:50%;transform:translateY(-50%);opacity:0;transition:opacity .4s var(--ease),color .3s,font-size .3s}
+#rail button:hover span,#rail button:focus-visible span,#rail button.on span{opacity:1}
+.fcap{bottom:18px}
+@media (max-width:860px){#rail{top:150px;bottom:30px;width:28px}#rail .ln{left:13px}#rail .fl{left:12px}#head{left:6px}#rail button{left:-8px}#rail button span{display:none}.panel{padding-inline:30px;box-sizing:border-box}.title{font-size:clamp(40px,14vw,96px)}}
 </style>
 
 <main id="feed"></main>
@@ -705,7 +715,7 @@ const raw = () => (feedOn ? feedEra : cl(-track.getBoundingClientRect().top / Ma
 const hold = f => f < .5 ? 4 * f * f * f : 1 - (-2 * f + 2) ** 3 / 2;
 const target = () => { const r = raw(), i = Math.min(N - 2, Math.floor(r)); return i + hold(r - i); };
 const jump = k => { if (deepOn) rise(); if (feedOn) { const sec = document.getElementById('fe-' + k); if (sec) sec.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); else window.scrollTo({ top: k ? document.documentElement.scrollHeight : 0, behavior: 'smooth' }); return; } scrollTo({ top: track.offsetTop + k / (N - 1) * maxScroll(), behavior: reduce ? 'auto' : 'smooth' }); try { history.replaceState(null, '', '#e' + k); } catch (e) {} };
-ticks.forEach((b, k) => { b.style.left = k / (N - 1) * 100 + '%'; b.addEventListener('click', () => (k > 0 && k < N - 1 && !deepOn && Math.abs(raw() - k) < .02 ? dive(k, b) : jump(k))); });
+ticks.forEach((b, k) => { b.style.top = k / (N - 1) * 100 + '%'; b.addEventListener('click', () => (k > 0 && k < N - 1 && !deepOn && Math.abs(raw() - k) < .02 ? dive(k, b) : jump(k))); });
 // when scrolling stops, the page settles on the nearest era
 let snapT = 0, touching = false;
 const snap = () => { if (zt || touching || reduce) return; const r = raw(), k = Math.round(r); if (Math.abs(r - k) > .004) scrollTo({ top: track.offsetTop + k / (N - 1) * maxScroll(), behavior: 'smooth' }); };
@@ -924,8 +934,8 @@ function frame(t) {
   });
 
   // rail, year, accent
-  head.style.left = p / (N - 1) * 100 + '%';
-  fillEl.style.width = 'calc(' + p / (N - 1) * 100 + '% + 28px)';
+  head.style.top = p / (N - 1) * 100 + '%';
+  fillEl.style.height = 'calc(' + p / (N - 1) * 100 + '% + 10px)';
   stage.style.setProperty('--acc', css(acc)); stage.style.setProperty('--bg', css(c(0)));
   const act = Math.round(p);
   if (act !== cur) { cur = act; ticks.forEach((b, k) => b.classList.toggle('on', k === act)); }
@@ -1824,7 +1834,7 @@ addEventListener('resize', rvShow);
 function setView(on) { feedOn = on; document.documentElement.classList.toggle('feed', on); q('#viewBtn').setAttribute('aria-pressed', on); size(); window.scrollTo(0, 0); rvShow(); }
 q('#viewBtn').addEventListener('click', () => { setView(!feedOn); try { localStorage.setItem('daur-view', feedOn ? 'feed' : 'stage'); } catch (e) {} });
 q('#datesBtn').textContent = DATES.length + ' дат';
-{ let pref = 'feed'; try { pref = localStorage.getItem('daur-view') || 'feed'; } catch (e) {} buildFeed(); setView(matchMedia('(max-width:860px)').matches || pref !== 'stage'); const hm = /^#e([1-7])$/.exec(location.hash); if (feedOn && hm) setTimeout(() => jump(+hm[1]), 400); }
+{ let pref = 'stage'; try { pref = localStorage.getItem('daur-view') || 'stage'; } catch (e) {} buildFeed(); setView(pref === 'feed'); const hm = /^#e([1-7])$/.exec(location.hash); if (feedOn && hm) setTimeout(() => jump(+hm[1]), 400); }
 
 // ---- sources and credits: literature, image attribution, AI tools
 q('#credBtn').addEventListener('click', () => {
