@@ -364,12 +364,16 @@ select.chip option{background:#0A0F22;color:#F6F1E4}
 .ways{width:100%;margin-inline:auto;text-align:left;opacity:calc((var(--a,1) - .55)*4);transform:translateY(calc((1 - var(--a,1))*84px))}
 .cue{justify-content:center}
 .panel .score,.panel .legend,.panel .acts{text-align:left}
-.tools{padding:4px;gap:2px;border:1px solid var(--line);border-radius:99px;background:rgba(4,6,14,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.tools{padding:4px;gap:2px;border:1px solid var(--line);border-radius:99px;background:rgba(4,6,14,.84)}
+.way{background:rgba(6,9,20,.86);-webkit-backdrop-filter:none;backdrop-filter:none}
 .tools .chip,.tools .seals{border-color:transparent;background:none;min-height:36px}
 .tools .chip[aria-pressed="true"]{background:var(--acc)}
 #heroes .fset{position:absolute;inset:0;visibility:hidden}
-.fl{position:absolute;padding:0;border:0;border-radius:4px;background:none;overflow:hidden;cursor:zoom-in;pointer-events:auto;opacity:var(--a,0);will-change:transform,opacity,filter;
-  transform:translate3d(calc(var(--mx,0)*var(--px)*3px),calc(var(--d,0)*var(--py)*-1px),0) scale(calc(.86 + var(--a,0)*.14));filter:blur(calc((1 - var(--a,0))*16px))}
+.fl{position:absolute;padding:0;border:0;border-radius:4px;background:none;overflow:hidden;cursor:zoom-in;pointer-events:auto;opacity:var(--a,0);
+  transform:translate3d(calc(var(--mx,0)*var(--px)*3px),calc(var(--d,0)*var(--py)*-1px),0) scale(calc(.86 + var(--a,0)*.14))}
+.fset.mv .fl{will-change:transform,opacity,filter;filter:blur(calc((1 - var(--a,0))*16px))}
+#stage.lite .fl,#stage.lite .title .c{filter:none!important}
+#stage.lite #event{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(4,6,14,.96)}
 .fl img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 25%;transition:transform 1.2s var(--ease)}
 .fl:hover img{transform:scale(1.06)}
 .f0{left:3%;top:38%;width:15vw;aspect-ratio:5/4;--py:520;--px:14}
@@ -629,7 +633,8 @@ const motes = Array.from({ length: reduce ? 0 : 70 }, () => ({ x: Math.random(),
 const bursts = [];
 
 let W = 0, H = 0, D = 1;
-const size = () => { D = Math.min(2, devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * D; cv.height = H * D; };
+let lite = false;
+const size = () => { D = Math.min(lite ? 1 : 2, devicePixelRatio || 1); W = stage.clientWidth; H = stage.clientHeight; cv.width = W * D; cv.height = H * D; };
 addEventListener('resize', size); size();
 
 const maxScroll = () => track.offsetHeight - innerHeight;
@@ -652,7 +657,7 @@ const splitTitle = (p, f) => {
   const t = p.querySelector('.title'); if (!t._ru) t._ru = t.textContent;
   const text = f ? f(t._ru) : t._ru, words = text.split(' '); t.setAttribute('aria-label', text); t.textContent = '';
   words.forEach((w, i) => { const ws = document.createElement('span'); ws.className = 'w' + (SMALLW.has(w.toLowerCase()) ? ' sm' : ''); ws.setAttribute('aria-hidden', 'true'); [...w].forEach(ch => { const c = document.createElement('span'); c.className = 'c'; c.textContent = ch; ws.appendChild(c); }); t.appendChild(ws); if (i < words.length - 1) t.appendChild(document.createTextNode(' ')); });
-  p._chars = [...t.querySelectorAll('.c')];
+  p._chars = [...t.querySelectorAll('.c')]; p._k = '';
 };
 panels.forEach(p => splitTitle(p));
 
@@ -660,6 +665,9 @@ panels.forEach(p => splitTitle(p));
 let typing = null;
 
 let p = -1, ps = -1, cur = -1, mx = 0, tx = 0, lastYear = '';
+// slow-machine guard: a steady frame time above ~27 ms switches off blur filters and halves the canvas resolution for the session
+let lastT = 0, ema = 16, slowN = 0;
+const evEl = q('#event'), atEl = q('#atlas');
 
 // inside an era: the camera moves in on the monument, three points to walk through
 const IN = [null,
@@ -751,6 +759,9 @@ function ridge(lay, base, amp, rg, off, period, color) {
 }
 
 function frame(t) {
+  const dtm = Math.min(100, t - (lastT || t)); lastT = t; ema += (dtm - ema) * .05;
+  if (!lite) { slowN = ema > 27 ? slowN + 1 : 0; if (slowN > 150) { lite = true; stage.classList.add('lite'); size(); } }
+  if (!evEl.hidden || !atEl.hidden) { requestAnimationFrame(frame); return; }   // a sheet covers the stage: nothing to redraw under it
   const tg = target();
   const rw = raw();
   if (p < 0) { p = tg; ps = rw; }
@@ -815,8 +826,8 @@ function frame(t) {
   }
 
   // photo mode: the era's real photograph takes the monument's place
-  for (let k = 1; k < N - 1; k++) { const h = heroEls[k]; if (!h) continue; const d = p - k, a = photoMode ? cl(1 - Math.abs(d) * 1.9) * (1 - zf) : 0; h.style.visibility = a > .01 ? 'visible' : 'hidden'; h.style.setProperty('--a', a.toFixed(3)); h.style.setProperty('--d', d.toFixed(3)); }
-  heroBox.style.setProperty('--mx', mx.toFixed(3));
+  for (let k = 1; k < N - 1; k++) { const h = heroEls[k]; if (!h) continue; const d = p - k, a = photoMode ? cl(1 - Math.abs(d) * 1.9) * (1 - zf) : 0; const on = a > .01, key = on ? a.toFixed(3) + d.toFixed(3) + mx.toFixed(3) : ''; if (h._k === key) continue; h._k = key;
+    h.style.visibility = on ? 'visible' : 'hidden'; if (on) { h.style.setProperty('--a', a.toFixed(3)); h.style.setProperty('--d', d.toFixed(3)); h.style.setProperty('--mx', mx.toFixed(3)); h.classList.toggle('mv', a < .995); } }
 
   // points to walk through sit on the monument while inside an era
   if (zs > .01) {
@@ -841,7 +852,8 @@ function frame(t) {
   // text panels: slide, fade, letters fall into place
   panels.forEach((el, k) => {
     const d = p - k, a = cl(1 - Math.abs(d) * 2.3);
-    const av = a * (1 - zf);
+    const av = a * (1 - zf), key = d.toFixed(3) + av.toFixed(3);
+    if (el._k === key) return; el._k = key;   // nothing moved: skip the style writes
     el.style.opacity = av; el.style.visibility = av > .01 ? 'visible' : 'hidden';
     el.classList.toggle('live', av > .6); el.style.setProperty('--a', a.toFixed(3));
     el.style.transform = `translate3d(0,${-d * 90}px,0)`;
