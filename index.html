@@ -8,7 +8,7 @@
 <body>
 <title>Дәуір</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Sofia+Sans+Extra+Condensed:wght@300;700;800&family=Oswald:wght@500;700&display=swap">
 <style>
 /* Layout: one pinned stage; scroll is time. Canvas sky and landscape behind, era text on the left,
    a line-drawn monument on the right, the timeline rail with seals along the bottom. Single dark world by choice. */
@@ -347,6 +347,52 @@ select.chip option{background:#0A0F22;color:#F6F1E4}
   .scrim{background:linear-gradient(180deg,rgba(4,6,14,.74),rgba(4,6,14,.5) 55%,rgba(4,6,14,.2) 78%,rgba(4,6,14,.75))}
 }
 @media (prefers-reduced-motion:reduce){.cue i{animation:none}.qb button,#rail button::before{transition:none}}
+/* --- editorial restyle: centred composition, tall condensed capitals with small connecting words, letters arriving out of blur,
+   small photos floating at different depths, a chapter list with Roman numerals, one expo ease for everything */
+:root{--cond:'Sofia Sans Extra Condensed','Oswald','Arial Narrow',sans-serif;--ease:cubic-bezier(.19,1,.22,1)}
+#stage{background:var(--bg,var(--night))}
+#stage.pm #sky{opacity:.5}
+.scrim{background:radial-gradient(ellipse 70% 60% at 50% 46%,rgba(4,6,14,.5),rgba(4,6,14,.2) 60%,rgba(4,6,14,.55)),linear-gradient(0deg,rgba(4,6,14,.75),rgba(4,6,14,0) 26%)}
+.wrap{pointer-events:none}
+.bar,#rail,#deep{pointer-events:auto}
+.panel{right:0;margin-inline:auto;width:min(100%,1120px);align-items:center;text-align:center;gap:18px;pointer-events:none}
+.panel.live>*{pointer-events:auto}
+.panel.live>.title,.panel.live>.eyebrow,.panel.live>.lede{pointer-events:none}
+.title{font:800 clamp(54px,min(12.5vw,19vh),200px)/.84 var(--cond);letter-spacing:0;text-transform:uppercase}
+.title .w.sm{font:300 .2em/1 var(--body);letter-spacing:.1em;vertical-align:.85em;margin-inline:.45em}
+.lede{max-width:46ch;opacity:calc((var(--a,1) - .4)*3);transform:translateY(calc((1 - var(--a,1))*46px))}
+.ways{width:100%;margin-inline:auto;text-align:left;opacity:calc((var(--a,1) - .55)*4);transform:translateY(calc((1 - var(--a,1))*84px))}
+.cue{justify-content:center}
+.panel .score,.panel .legend,.panel .acts{text-align:left}
+.tools{padding:4px;gap:2px;border:1px solid var(--line);border-radius:99px;background:rgba(4,6,14,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.tools .chip,.tools .seals{border-color:transparent;background:none;min-height:36px}
+.tools .chip[aria-pressed="true"]{background:var(--acc)}
+#heroes .fset{position:absolute;inset:0;visibility:hidden}
+.fl{position:absolute;padding:0;border:0;border-radius:4px;background:none;overflow:hidden;cursor:zoom-in;pointer-events:auto;opacity:var(--a,0);will-change:transform,opacity,filter;
+  transform:translate3d(calc(var(--mx,0)*var(--px)*3px),calc(var(--d,0)*var(--py)*-1px),0) scale(calc(.86 + var(--a,0)*.14));filter:blur(calc((1 - var(--a,0))*16px))}
+.fl img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 25%;transition:transform 1.2s var(--ease)}
+.fl:hover img{transform:scale(1.06)}
+.f0{left:3%;top:38%;width:15vw;aspect-ratio:5/4;--py:520;--px:14}
+.f1{right:3%;top:36%;width:16vw;aspect-ratio:3/2;--py:300;--px:-22}
+.f2{left:9%;bottom:11%;width:16vw;aspect-ratio:3/2;--py:760;--px:26}
+.f3{right:10%;bottom:13%;width:12vw;aspect-ratio:4/5;--py:440;--px:-10}
+.fcap{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:84px;max-width:44%;margin:0;font-size:10px;line-height:1.4;text-align:right;color:var(--dim);opacity:calc(var(--a,0)*.8)}
+.chap{list-style:none;margin:4px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,auto);gap:10px 40px;justify-content:center}
+.chap button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:44px;padding:4px 8px;border:0;background:none;color:var(--dim);cursor:pointer;font:500 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;transition:color .5s var(--ease),transform .5s var(--ease)}
+.chap button i{font:500 15px/1 var(--display);font-style:normal;letter-spacing:.08em;color:var(--acc)}
+.chap button:hover{color:var(--ink);transform:translateY(-3px)}
+.dtx .dtitle{font:800 clamp(40px,min(8.5vw,12vh),124px)/.86 var(--cond);letter-spacing:0;text-transform:uppercase}
+.etitle{font:800 clamp(40px,6vw,88px)/.88 var(--cond);text-transform:uppercase}
+.dh{font:700 clamp(28px,3.4vw,44px)/1 var(--cond);letter-spacing:.01em;text-transform:uppercase}
+.way,.evb,.enter,.chip,.dbh{transition-timing-function:var(--ease)}
+@keyframes dinD{from{opacity:0;transform:translateY(90px);filter:blur(14px)}}
+@keyframes dinU{from{opacity:0;transform:translateY(-90px);filter:blur(14px)}}
+@keyframes doutU{to{opacity:0;transform:translateY(-90px);filter:blur(10px)}}
+@keyframes doutD{to{opacity:0;transform:translateY(90px);filter:blur(10px)}}
+#dstop>.inD,#dstop>.inU{animation-duration:.9s;animation-timing-function:var(--ease)}
+@media (min-width:861px){#year{top:17px;right:auto;left:118px;display:flex;align-items:baseline;gap:8px;font-size:28px;text-align:left}#year span{margin:0}}
+@media (max-width:860px){.fl.f2,.fl.f3,.fcap{display:none}.f0{left:-7%;top:8%;width:36vw}.f1{right:-7%;top:auto;bottom:12%;width:40vw}.fl{opacity:calc(var(--a,0)*.32)}.title{font-size:clamp(46px,17vw,96px)}.chap{grid-template-columns:repeat(2,auto);gap:6px 28px}}
+@media (prefers-reduced-motion:reduce){.fl,.lede,.ways{transform:none;filter:none}.fl img,.chap button{transition:none}}
 </style>
 
 <div id="track">
@@ -594,10 +640,11 @@ addEventListener('touchstart', () => { touching = true; }, { passive: true });
 addEventListener('touchend', () => { touching = false; clearTimeout(snapT); snapT = setTimeout(snap, 260); }, { passive: true });
 
 // titles split into letters for the stagger
+const SMALLW = new Set(['и', 'в', 'на', 'с', 'по', '—', 'the', 'of', 'and', 'in', 'is', 'мен', 'және']);
 const splitTitle = (p, f) => {
   const t = p.querySelector('.title'); if (!t._ru) t._ru = t.textContent;
   const text = f ? f(t._ru) : t._ru, words = text.split(' '); t.setAttribute('aria-label', text); t.textContent = '';
-  words.forEach((w, i) => { const ws = document.createElement('span'); ws.className = 'w'; ws.setAttribute('aria-hidden', 'true'); [...w].forEach(ch => { const c = document.createElement('span'); c.className = 'c'; c.textContent = ch; ws.appendChild(c); }); t.appendChild(ws); if (i < words.length - 1) t.appendChild(document.createTextNode(' ')); });
+  words.forEach((w, i) => { const ws = document.createElement('span'); ws.className = 'w' + (SMALLW.has(w.toLowerCase()) ? ' sm' : ''); ws.setAttribute('aria-hidden', 'true'); [...w].forEach(ch => { const c = document.createElement('span'); c.className = 'c'; c.textContent = ch; ws.appendChild(c); }); t.appendChild(ws); if (i < words.length - 1) t.appendChild(document.createTextNode(' ')); });
   p._chars = [...t.querySelectorAll('.c')];
 };
 panels.forEach(p => splitTitle(p));
@@ -761,7 +808,8 @@ function frame(t) {
   }
 
   // photo mode: the era's real photograph takes the monument's place
-  for (let k = 1; k < N - 1; k++) { const h = heroEls[k]; if (!h) continue; const d = p - k, a = photoMode ? cl(1 - Math.abs(d) * 1.9) * (1 - zf) : 0; h.style.opacity = a; if (a > 0) h.style.transform = `translate3d(${-d * 40}px,0,0) scale(${1.1 - .1 * a})`; }
+  for (let k = 1; k < N - 1; k++) { const h = heroEls[k]; if (!h) continue; const d = p - k, a = photoMode ? cl(1 - Math.abs(d) * 1.9) * (1 - zf) : 0; h.style.visibility = a > .01 ? 'visible' : 'hidden'; h.style.setProperty('--a', a.toFixed(3)); h.style.setProperty('--d', d.toFixed(3)); }
+  heroBox.style.setProperty('--mx', mx.toFixed(3));
 
   // points to walk through sit on the monument while inside an era
   if (zs > .01) {
@@ -788,15 +836,15 @@ function frame(t) {
     const d = p - k, a = cl(1 - Math.abs(d) * 2.3);
     const av = a * (1 - zf);
     el.style.opacity = av; el.style.visibility = av > .01 ? 'visible' : 'hidden';
-    el.style.pointerEvents = av > .6 ? 'auto' : 'none';
+    el.classList.toggle('live', av > .6); el.style.setProperty('--a', a.toFixed(3));
     el.style.transform = `translate3d(0,${-d * 90}px,0)`;
-    if (a > 0 && !reduce) el._chars.forEach((ch, j) => { const cf = ez(cl(a * 1.9 - j * .03)); ch.style.opacity = cf; ch.style.transform = `translateY(${(1 - cf) * (d < 0 ? .7 : -.7)}em) rotate(${(1 - cf) * (d < 0 ? 10 : -10)}deg)`; });
+    if (a > 0 && !reduce) el._chars.forEach((ch, j) => { const cf = ez(cl(a * 1.9 - j * .03)); ch.style.opacity = cf; ch.style.transform = `translateY(${(1 - cf) * (d < 0 ? .55 : -.55)}em)`; ch.style.filter = cf < .98 ? `blur(${((1 - cf) * 14).toFixed(1)}px)` : 'none'; });
   });
 
   // rail, year, accent
   head.style.left = p / (N - 1) * 100 + '%';
   fillEl.style.width = 'calc(' + p / (N - 1) * 100 + '% + 28px)';
-  stage.style.setProperty('--acc', css(acc));
+  stage.style.setProperty('--acc', css(acc)); stage.style.setProperty('--bg', css(c(0)));
   const act = Math.round(p);
   if (act !== cur) { cur = act; ticks.forEach((b, k) => b.classList.toggle('on', k === act)); }
   const y = Math.round(YEARS[i] + (YEARS[i + 1] - YEARS[i]) * lf), ytxt = Math.abs(y) + (y < 0 ? 'b' : 'a');
@@ -1143,10 +1191,13 @@ const HERO_BACK = { 2: '2-era' };   // a real place behind a cut-out object
 const HERO = { 1: '1-4', 2: '2-2', 3: '3-era', 4: '4-era', 5: '5-era', 6: '6-era' };
 const ERAS = [null, ['Эпоха бронзы', 'II тыс. до н. э.'], ['Саки', 'VIII–III вв. до н. э.'], ['Тюркские каганаты', 'VI–VIII вв.'], ['Города Шёлкового пути', 'IX–XII вв.'], ['Улус Джучи', 'XIII–XV вв.'], ['Казахское ханство', 'XV–XIX вв.']];
 const EVS = { otrar: '1218 · Отрар', khanate: '1465 · Ханство', orbulak: '1643 · Орбулак' };
+// chapter list on the first screen
+{ const ol = document.createElement('ol'); ol.className = 'chap'; ['I', 'II', 'III', 'IV', 'V', 'VI'].forEach((r, i) => { const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('i'), nm = document.createElement('span'); b.type = 'button'; n.textContent = r; nm.textContent = ERAS[i + 1][0]; b.append(n, nm); b.addEventListener('click', () => jump(i + 1)); li.appendChild(b); ol.appendChild(li); }); panels[0].insertBefore(ol, panels[0].querySelector('.cue')); }
 const heroEls = [];
 let photoMode = true;
 try { photoMode = localStorage.getItem('daur-mode') !== 'draw'; } catch (e) {}
-const setMode = on => { photoMode = on; q('#modeBtn').setAttribute('aria-pressed', on); try { localStorage.setItem('daur-mode', on ? 'photo' : 'draw'); } catch (e) {} };
+const heroBox = q('#heroes');
+const setMode = on => { photoMode = on; stage.classList.toggle('pm', on); q('#modeBtn').setAttribute('aria-pressed', on); try { localStorage.setItem('daur-mode', on ? 'photo' : 'draw'); } catch (e) {} };
 q('#modeBtn').addEventListener('click', () => setMode(!photoMode)); setMode(photoMode);
 function closeAtlas() { q('#atlas').hidden = true; if (!zt && !deepOn) document.documentElement.style.overflow = ''; q('#atlasBtn').focus({ preventScroll: true }); }
 q('#atlasBtn').addEventListener('click', () => { buildAtlas(); q('#atlas').hidden = false; document.documentElement.style.overflow = 'hidden'; q('#ax').focus({ preventScroll: true }); });
@@ -1167,18 +1218,22 @@ function buildAtlas() {
     tr.append(b, ln);
   }
 }
+// up to four photos of an era float at the edges at different depths; a click opens the whole picture
 function buildHeroes() {
-  const box = q('#heroes'); box.textContent = '';
+  heroBox.textContent = ''; heroBox.removeAttribute('aria-hidden');
   for (let k = 1; k <= 6; k++) {
-    const ph = PHOTOS[HERO[k]]; heroEls[k] = null; if (!ph) continue;
-    const f = document.createElement('figure'), im = document.createElement('img'), c = document.createElement('figcaption');
-    im.addEventListener('load', () => { f.classList.toggle('tall', im.naturalHeight > im.naturalWidth * 1.5); }); if (k === 3) im.style.objectPosition = 'center 30%'; im.src = ph.src; im.alt = ''; c.textContent = [ph.note, ph.by].filter(Boolean).join(' · '); f.append(im, c); box.appendChild(f); heroEls[k] = f;
-    if (ph.cut) cutOut(ph.src, ph.cut).then(cv => {
-      if (!cv) return; CUT[HERO[k]] = cv; f.classList.add('cut'); f.replaceChild(copyCv(cv), im);
-      const bk = PHOTOS[HERO_BACK[k]]; if (!bk) return;
-      const bi = document.createElement('img'); bi.className = 'back'; bi.src = bk.src; bi.alt = ''; f.insertBefore(bi, f.firstChild);
-      c.textContent = [ph.note, ph.by].filter(Boolean).join(' · ') + ' / фон: ' + [bk.note, bk.by].filter(Boolean).join(' · ');
+    heroEls[k] = null;
+    const keys = [HERO[k], k + '-era', ...Array.from({ length: 8 }, (_, i) => k + '-' + i)].filter((key, i, arr) => PHOTOS[key] && arr.indexOf(key) === i).slice(0, 4);
+    if (!keys.length) continue;
+    const set = document.createElement('div'), cap = document.createElement('p'); set.className = 'fset'; cap.className = 'fcap';
+    keys.forEach((key, i) => {
+      const ph = PHOTOS[key], b = document.createElement('button'), im = document.createElement('img'), what = ph.note || ERAS[k][0];
+      b.type = 'button'; b.className = 'fl f' + i; b.setAttribute('aria-label', 'Открыть фото целиком: ' + what); im.src = ph.src; im.alt = ''; b.appendChild(im);
+      b.addEventListener('click', () => openZoom(ph, what, b)); set.appendChild(b);
     });
+    cap.textContent = 'Фото: ' + [...new Set(keys.map(key => PHOTOS[key].by.split(' · ').slice(0, 2).join(', ')))].join(' / ');
+    set.appendChild(cap); heroBox.appendChild(set); heroEls[k] = set;
+    const hp = PHOTOS[HERO[k]]; if (hp && hp.cut) cutOut(hp.src, hp.cut).then(cv => { if (cv) CUT[HERO[k]] = cv; });
   }
 }
 // cut-outs: a museum photo with a plain backdrop loses the backdrop, so the object stands in the scene itself.
