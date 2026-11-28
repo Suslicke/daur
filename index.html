@@ -185,6 +185,18 @@ button{font:inherit}
 @media (prefers-reduced-motion:reduce){.aitem{animation:none}.ap{transition:none}}
 .rcard{max-height:calc(100% - 190px);overflow:auto}
 .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:620px}
+.way{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:168px;padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:var(--card);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform .25s cubic-bezier(.2,.9,.3,1.4),border-color .25s}
+.way:hover{transform:translateY(-3px);border-color:var(--acc)}
+.way .we{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+.way .wt{font:500 clamp(20px,2vw,26px)/1.1 var(--display)}
+.way .wd{font-size:14px;line-height:1.35;color:var(--dim)}
+.way .wm{font:500 11px var(--mono);letter-spacing:.06em;color:var(--dim)}
+.way .wc{margin-top:auto;padding:8px 16px;border-radius:99px;font-weight:600;font-size:14px}
+.way.scene .wc{background:var(--acc);color:#0A0F22}
+.way.deep .wc{border:1px solid var(--acc)}
+@media (max-width:520px){.ways{grid-template-columns:minmax(0,1fr)}.way{min-height:0;gap:4px;padding:12px 14px}.way .wc{margin-top:6px}}
+@media (prefers-reduced-motion:reduce){.way{transition:none}}
 .evb{min-height:48px;padding:0 20px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;transition:transform .25s cubic-bezier(.2,.9,.3,1.4)}
 .evb:hover{transform:translateY(-2px)}
 .srcs{font-size:13px;color:var(--dim)}
@@ -341,96 +353,60 @@ button{font:inherit}
     <button type="button" class="chip" id="datesBtn">25 дат</button>
     <button type="button" class="chip" id="modeBtn" aria-pressed="true">Фото</button>
   </div>
-  <span class="seals" aria-live="polite">Печати <b id="cnt">0</b> / 6</span>
+  <span class="seals">Открыто <b id="cnt">0</b></span>
 </div>
 <p id="year" aria-hidden="true"><b>2000</b><span>до н. э.</span></p>
 
 <section class="panel">
   <p class="eyebrow">Интерактивная платформа · история Казахстана</p>
   <h1 class="title wordmark">Дәуір</h1>
-  <p class="lede">«Дәуір» по-казахски — эпоха. Листайте вниз: время пойдёт вперёд, от наскальных рисунков бронзового века до Казахского ханства. В каждой эпохе вас ждёт вопрос и печать за верный ответ.</p>
+  <p class="lede">«Дәуір» по-казахски — эпоха. Листайте вниз: время пойдёт вперёд, от наскальных рисунков бронзового века до Казахского ханства. В каждой эпохе можно осмотреть сцену с находками и спуститься вглубь по ветвям.</p>
   <p class="cue"><i></i>Листайте, чтобы начать путь</p>
 </section>
 
 <section class="panel">
   <p class="eyebrow">Эпоха 01 · II тыс. до н. э. · Ущелье Тамгалы</p>
   <h2 class="title">Эпоха бронзы</h2>
-  <p class="lede"><span class="tag f">Факт</span> В ущелье Тамгалы сохранились тысячи наскальных рисунков; древнейшие относятся к эпохе бронзы. С 2004 года это объект Всемирного наследия ЮНЕСКО.</p>
-  <div class="quiz" data-ans="v">
-    <p class="qh">Факт или версия?</p>
-    <p class="qs">«Солнцеголовые фигуры Тамгалы изображают божеств»</p>
-    <div class="qb"><button type="button" data-a="f">Факт</button><button type="button" data-a="v">Версия</button></div>
-    <p class="res" hidden><b></b> <span class="tag v">Версия</span> <span class="type">Так рисунки толкуют исследователи. Что они значили для своих создателей, мы не знаем.</span></p>
-  </div>
+  <p class="lede">В ущелье Тамгалы сохранились тысячи наскальных рисунков; древнейшие относятся к эпохе бронзы. С 2004 года это объект Всемирного наследия ЮНЕСКО.</p>
 </section>
 
 <section class="panel">
   <p class="eyebrow">Эпоха 02 · VIII–III вв. до н. э. · Курган Иссык, Жетысу</p>
   <h2 class="title">Саки</h2>
-  <p class="lede"><span class="tag f">Факт</span> В 1969–1970 годах экспедиция Кемаля Акишева раскопала курган Иссык и нашла нетронутое погребение — «Золотого человека».</p>
-  <div class="quiz" data-ans="f">
-    <p class="qh">Факт или версия?</p>
-    <p class="qs">«В кургане Иссык найдено более четырёх тысяч золотых изделий»</p>
-    <div class="qb"><button type="button" data-a="f">Факт</button><button type="button" data-a="v">Версия</button></div>
-    <p class="res" hidden><b></b> <span class="tag f">Факт</span> <span class="type">Это данные раскопок. А вот надпись из 26 знаков на серебряной чаше до сих пор не имеет общепринятой расшифровки.</span></p>
-  </div>
+  <p class="lede">В 1969–1970 годах экспедиция Кемаля Акишева раскопала курган Иссык и нашла нетронутое погребение — «Золотого человека».</p>
 </section>
 
 <section class="panel">
   <p class="eyebrow">Эпоха 03 · VI–VIII вв. · Великая степь</p>
   <h2 class="title">Тюркские каганаты</h2>
-  <p class="lede"><span class="tag f">Факт</span> В 552 году в степи возник Тюркский каганат. Тюрки оставили руническое письмо и каменные изваяния.</p>
-  <div class="quiz" data-ans="v">
-    <p class="qh">Факт или версия?</p>
-    <p class="qs">«Каменные изваяния тюрков изображают убитых врагов»</p>
-    <div class="qb"><button type="button" data-a="f">Факт</button><button type="button" data-a="v">Версия</button></div>
-    <p class="res" hidden><b></b> <span class="tag v">Версия</span> <span class="type">Одни исследователи видят в них врагов, другие — самих умерших воинов. Спор не закрыт.</span></p>
-  </div>
+  <p class="lede">В 552 году в степи возник Тюркский каганат. Тюрки оставили руническое письмо и каменные изваяния.</p>
 </section>
 
 <section class="panel">
   <p class="eyebrow">Эпоха 04 · IX–XII вв. · Отрар, Тараз, Сауран</p>
   <h2 class="title">Города Шёлкового пути</h2>
-  <p class="lede"><span class="tag f">Факт</span> Отрар, Тараз и Сауран выросли на караванных путях между Китаем и Средиземноморьем.</p>
-  <div class="quiz" data-ans="f">
-    <p class="qh">Факт или версия?</p>
-    <p class="qs">«В 1219 году Отрар осадило войско Чингисхана»</p>
-    <div class="qb"><button type="button" data-a="f">Факт</button><button type="button" data-a="v">Версия</button></div>
-    <p class="res" hidden><b></b> <span class="tag f">Факт</span> <span class="type">Осада описана в средневековых письменных источниках. А родиной аль-Фараби округу Отрара называет традиция — это уже версия.</span></p>
-  </div>
+  <p class="lede">Отрар, Тараз и Сауран выросли на караванных путях между Китаем и Средиземноморьем.</p>
 </section>
 
 <section class="panel">
   <p class="eyebrow">Эпоха 05 · XIII–XV вв. · Улытау</p>
   <h2 class="title">Улус Джучи</h2>
-  <p class="lede"><span class="tag f">Факт</span> Степь вошла в улус Джучи, старшего сына Чингисхана. Мавзолей, носящий его имя, стоит в Улытау.</p>
-  <div class="quiz" data-ans="v">
-    <p class="qh">Факт или версия?</p>
-    <p class="qs">«Джучи погиб на охоте от удара кулана»</p>
-    <div class="qb"><button type="button" data-a="f">Факт</button><button type="button" data-a="v">Версия</button></div>
-    <p class="res" hidden><b></b> <span class="tag v">Версия</span> <span class="type">Так рассказывает легенда. Обстоятельства смерти Джучи остаются предметом спора историков.</span></p>
-  </div>
+  <p class="lede">Степь вошла в улус Джучи, старшего сына Чингисхана. Мавзолей, носящий его имя, стоит в Улытау.</p>
 </section>
 
 <section class="panel">
   <p class="eyebrow">Эпоха 06 · XV–XIX вв. · Туркестан</p>
   <h2 class="title">Казахское ханство</h2>
-  <p class="lede"><span class="tag f">Факт</span> Около 1465 года султаны Керей и Жанибек основали Казахское ханство. Позже его столицей стал Туркестан.</p>
-  <div class="quiz" data-ans="f">
-    <p class="qh">Факт или версия?</p>
-    <p class="qs">«Мавзолей Ходжи Ахмеда Ясави входит в Список всемирного наследия ЮНЕСКО»</p>
-    <div class="qb"><button type="button" data-a="f">Факт</button><button type="button" data-a="v">Версия</button></div>
-    <p class="res" hidden><b></b> <span class="tag f">Факт</span> <span class="type">Мавзолей в Туркестане внесён в список в 2003 году.</span></p>
-  </div>
+  <p class="lede">Около 1465 года султаны Керей и Жанибек основали Казахское ханство. Позже его столицей стал Туркестан.</p>
 </section>
 
 <section class="panel">
   <p class="eyebrow">Итог пути · сегодня</p>
   <h2 class="title">ИИ здесь — проводник</h2>
   <div class="score">
-    <p class="n"><span id="sc">0</span>/6</p>
+    <p class="n" id="sc">0</p>
     <p class="rk" id="rk">Путник</p>
-    <button type="button" id="again">Пройти заново</button>
+    <button type="button" id="again">Сбросить прогресс</button>
   </div>
   <ul class="legend">
     <li><span class="tag f">Факт</span> подтверждён отчётом раскопок, документом или музейным описанием.</li>
@@ -614,35 +590,7 @@ panels.forEach(p => {
 });
 
 // game: fact or version, one seal per era
-let S = [0, 0, 0, 0, 0, 0, 0, 0];
-try { const v = JSON.parse(localStorage.getItem('daur-seals')); if (Array.isArray(v) && v.length === N) S = v; } catch (e) {}
-const save = () => { try { localStorage.setItem('daur-seals', JSON.stringify(S)); } catch (e) {} };
-const RANK = ['Путник', 'Путник', 'Путник', 'Следопыт', 'Следопыт', 'Хранитель эпох', 'Хранитель эпох'];
 let typing = null;
-const paint = () => {
-  const n = S.filter(v => v > 0).length;
-  q('#cnt').textContent = n; q('#sc').textContent = n; q('#rk').textContent = RANK[n];
-  ticks.forEach((b, k) => { b.dataset.s = S[k] > 0 ? 'ok' : S[k] < 0 ? 'no' : ''; });
-  panels.forEach((p, k) => {
-    const z = p.querySelector('.quiz'); if (!z) return;
-    const res = z.querySelector('.res'), done = S[k] !== 0;
-    z.querySelectorAll('button').forEach(b => { b.disabled = done; b.dataset.r = done ? (b.dataset.a === z.dataset.ans ? 'ok' : 'no') : ''; });
-    res.hidden = !done;
-    if (done) res.querySelector('b').textContent = S[k] > 0 ? 'Верно, печать ваша.' : 'Не угадали.';
-  });
-};
-panels.forEach((p, k) => {
-  const z = p.querySelector('.quiz'); if (!z) return;
-  const ty = z.querySelector('.type'); ty._full = ty.textContent;
-  z.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-    if (S[k]) return;
-    S[k] = b.dataset.a === z.dataset.ans ? 1 : -1; save(); paint();
-    if (!reduce) { ty.textContent = ''; typing = { el: ty, t0: performance.now() }; }
-    if (S[k] > 0) bursts.push({ t0: performance.now() });
-  }));
-});
-q('#again').addEventListener('click', () => { S = S.map(() => 0); save(); paint(); jump(0); });
-paint();
 
 let p = -1, ps = -1, cur = -1, mx = 0, tx = 0, lastYear = '';
 
@@ -683,7 +631,7 @@ const enter = (k, btn) => {
   document.documentElement.style.overflow = 'hidden';
   zt = 1; stage.classList.add('in'); show(0); bursts.push({ t0: performance.now() }); q('#inext').focus({ preventScroll: true });
 };
-const leave = () => { if (!zt) return; zt = 0; roomOpen = false; if (gctl) gctl.abort(); stage.classList.remove('in', 'room'); document.documentElement.style.overflow = ''; if (back) back.focus({ preventScroll: true }); };
+const leave = () => { if (!zt) return; zt = 0; paintProg(); roomOpen = false; if (gctl) gctl.abort(); stage.classList.remove('in', 'room'); document.documentElement.style.overflow = ''; if (back) back.focus({ preventScroll: true }); };
 hs.forEach((b, j) => b.addEventListener('click', () => show(j)));
 q('#inext').addEventListener('click', () => show((ip + 1) % 3));
 q('#iout').addEventListener('click', leave);
@@ -715,13 +663,17 @@ const EVENTS = [
     ver: 'Цифры — около 600 воинов Жангира против 50 тысяч и 20 тысяч подкрепления — известны из донесений русских послов. Историки считают их приблизительными.',
     src: ['Материалы по истории русско-монгольских отношений. 1636–1654. — М.: Наука, 1974.', 'Златкин И. Я. История Джунгарского ханства. — М.: Наука, 1964.', 'История Казахстана с древнейших времён до наших дней: в 5 т. Т. 2. — Алматы: Атамұра, 1997.'] }
 ];
+// two ways into an era, each a card that says what happens next; texts and progress are filled by paintProg()
+const WAYS = [];
 panels.forEach((pn, k) => {
-  const z = pn.querySelector('.quiz'); if (!z) return;
-  const row = document.createElement('div'), b = document.createElement('button'); row.className = 'acts'; b.type = 'button'; b.className = 'enter'; b.textContent = 'Войти в эпоху';
-  b.addEventListener('click', () => enter(k, b)); row.appendChild(b);
-  const dp = document.createElement('button'); dp.type = 'button'; dp.className = 'evb'; dp.textContent = 'Глубже в эпоху ↓'; dp.addEventListener('click', () => dive(k, dp)); row.appendChild(dp);
-  EVENTS.filter(ev => ev.era === k).forEach(ev => { const eb = document.createElement('button'); eb.type = 'button'; eb.className = 'evb'; eb.textContent = 'Событие: ' + ev.t; eb.addEventListener('click', () => openEvent(ev, eb)); row.appendChild(eb); });
-  pn.insertBefore(row, z);
+  if (k < 1 || k > N - 2) return;
+  const row = document.createElement('div'); row.className = 'ways'; WAYS[k] = {};
+  [['scene', 'Сцена с находками', 'Осмотреть →', b => enter(k, b)], ['deep', 'Ветви эпохи', 'Спуститься ↓', b => dive(k, b)]].forEach(([cls, eyebrow, cta, go]) => {
+    const b = document.createElement('button'), part = (c, t) => { const x = document.createElement('span'); x.className = c; x.textContent = t; b.appendChild(x); return x; };
+    b.type = 'button'; b.className = 'way ' + cls; part('we', eyebrow); WAYS[k][cls] = { t: part('wt', ''), d: part('wd', ''), m: part('wm', '') }; part('wc', cta);
+    b.addEventListener('click', () => go(b)); row.appendChild(b);
+  });
+  pn.appendChild(row);
 });
 addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; });
 
@@ -1564,7 +1516,7 @@ function branch(bi, j) {
 }
 function dshow(i, dir) {
   const st = DS[i], c = elm('article', 'dcard'), tx = elm('div', 'dtx'), acts = elm('div', 'acts'), n = Math.max(1, DS.length - 1);
-  di = i; SEEN[st.key] = 1; try { localStorage.setItem('daur-deep', JSON.stringify(SEEN)); } catch (e) {}
+  di = i; SEEN[st.key] = 1; try { localStorage.setItem('daur-deep', JSON.stringify(SEEN)); } catch (e) {} paintProg();
   tx.append(elm('p', 'eyebrow', st.kind + ' · ' + String(i + 1).padStart(2, '0') + ' из ' + DS.length), elm('p', 'dhead', st.head), elm('h3', 'dtitle', st.title));
   st.lines.forEach(l => { const pp = elm('p'); if (Array.isArray(l)) pp.append(elm('span', 'tag ' + l[0], TAGN[l[0]]), ' ' + l[1]); else pp.textContent = l; tx.appendChild(pp); });
   if (st.note) tx.appendChild(elm('p', 'mn', 'Оговорка: ' + st.note));
@@ -1593,6 +1545,23 @@ function rise() {
   if (!zt) document.documentElement.style.overflow = '';
   if (dBack) dBack.focus({ preventScroll: true });
 }
+// ---- progress: opened stops of the branch trees and found items of the scenes; fills the era cards, the counter and the last panel
+const eraAll = k => BR[k].reduce((n, br) => n + br.length - 1, 0), eraSeen = k => BR[k].reduce((n, br) => n + br.slice(1).filter(r => SEEN[k + ':' + r]).length, 0);
+const TOTAL = [1, 2, 3, 4, 5, 6].reduce((n, k) => n + eraAll(k), 0), plural = (n, a, b, c) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c);
+function paintProg() {
+  let sum = 0;
+  for (let k = 1; k <= 6; k++) {
+    const all = eraAll(k), seen = eraSeen(k), R = ROOMS[k], w = WAYS[k], kinds = new Set(BR[k].flatMap(br => br.slice(1).map(r => typeof r === 'number' ? 'd' : /^f\d$/.test(r) ? 'f' : 'p')));
+    let found = 0; try { const v = JSON.parse(localStorage.getItem('daur-room-' + k)); if (Array.isArray(v)) found = v.filter(Boolean).length; } catch (e) {}
+    sum += seen; ticks[k].dataset.s = seen === all ? 'ok' : '';
+    w.scene.t.textContent = R.name; w.scene.d.textContent = 'В сцене темно, у вас лампа. Отыщите ' + plural(R.finds.length, 'находку', 'находки', 'находок') + '.'; w.scene.m.textContent = 'Найдено ' + found + ' из ' + R.finds.length;
+    w.deep.t.textContent = kinds.has('d') ? (k === 6 ? 'Даты, ханы, находки' : 'Даты, люди, находки') : 'Находки по темам';
+    w.deep.d.textContent = plural(BR[k].length, 'ветвь', 'ветви', 'ветвей') + ' на выбор. В каждой — короткий путь из нескольких остановок.'; w.deep.m.textContent = 'Открыто ' + seen + ' из ' + all;
+  }
+  q('#cnt').textContent = sum + ' / ' + TOTAL; q('#sc').textContent = sum + '/' + TOTAL; q('#rk').textContent = sum >= TOTAL * 2 / 3 ? 'Хранитель эпох' : sum >= TOTAL / 3 ? 'Следопыт' : 'Путник';
+}
+q('#again').addEventListener('click', () => { SEEN = {}; try { localStorage.removeItem('daur-deep'); for (let k = 1; k <= 6; k++) localStorage.removeItem('daur-room-' + k); } catch (e) {} paintProg(); jump(0); });
+paintProg();
 const deepBack = () => (dView === 'stop' ? toMap(-1) : rise());
 q('#dup').addEventListener('click', deepBack);
 q('#dprev').addEventListener('click', () => dstep(-1));
