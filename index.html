@@ -8,7 +8,7 @@
 <body>
 <title>Дәуір</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Sofia+Sans+Extra+Condensed:wght@300;700;800&family=Oswald:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Onest:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Fira+Sans+Extra+Condensed:wght@700;800&family=Oswald:wght@700&display=swap">
 <style>
 /* Layout: one pinned stage; scroll is time. Canvas sky and landscape behind, era text on the left,
    a line-drawn monument on the right, the timeline rail with seals along the bottom. Single dark world by choice. */
@@ -349,7 +349,7 @@ select.chip option{background:#0A0F22;color:#F6F1E4}
 @media (prefers-reduced-motion:reduce){.cue i{animation:none}.qb button,#rail button::before{transition:none}}
 /* --- editorial restyle: centred composition, tall condensed capitals with small connecting words, letters arriving out of blur,
    small photos floating at different depths, a chapter list with Roman numerals, one expo ease for everything */
-:root{--cond:'Sofia Sans Extra Condensed','Oswald','Arial Narrow',sans-serif;--ease:cubic-bezier(.19,1,.22,1)}
+:root{--cond:'Fira Sans Extra Condensed','Oswald','Arial Narrow',sans-serif;--ease:cubic-bezier(.19,1,.22,1)}
 #stage{background:var(--bg,var(--night))}
 #stage.pm #sky{opacity:.5}
 .scrim{background:radial-gradient(ellipse 70% 60% at 50% 46%,rgba(4,6,14,.5),rgba(4,6,14,.2) 60%,rgba(4,6,14,.55)),linear-gradient(0deg,rgba(4,6,14,.75),rgba(4,6,14,0) 26%)}
@@ -358,7 +358,7 @@ select.chip option{background:#0A0F22;color:#F6F1E4}
 .panel{right:0;margin-inline:auto;width:min(100%,1120px);align-items:center;text-align:center;gap:18px;pointer-events:none}
 .panel.live>*{pointer-events:auto}
 .panel.live>.title,.panel.live>.eyebrow,.panel.live>.lede{pointer-events:none}
-.title{font:800 clamp(54px,min(12.5vw,19vh),200px)/.84 var(--cond);letter-spacing:0;text-transform:uppercase}
+.title{font:800 clamp(50px,min(11vw,18vh),180px)/.86 var(--cond);letter-spacing:0;text-transform:uppercase}
 .title .w.sm{font:300 .2em/1 var(--body);letter-spacing:.1em;vertical-align:.85em;margin-inline:.45em}
 .lede{max-width:46ch;opacity:calc((var(--a,1) - .4)*3);transform:translateY(calc((1 - var(--a,1))*46px))}
 .ways{width:100%;margin-inline:auto;text-align:left;opacity:calc((var(--a,1) - .55)*4);transform:translateY(calc((1 - var(--a,1))*84px))}
