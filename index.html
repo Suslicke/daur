@@ -297,7 +297,14 @@ button{font:inherit}
 .dn.seen{color:var(--ink)}
 .dn.seen::before{background:var(--acc);border-color:var(--acc);box-shadow:0 0 14px 2px var(--acc)}
 .dn:hover{color:var(--ink)}
-@media (max-width:860px){.dbrs{grid-template-columns:minmax(0,1fr);align-content:start;gap:8px;border-top:0;padding-top:0}.dbr{flex-direction:row;align-items:center}.dbr::before,.dbr ol::before,.dbr li.lit::after{display:none}.dbr ol{flex-direction:row;flex-wrap:wrap}.dn{width:30px;padding:0}.dn span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.dn::before{left:9px}.dbh{flex:0 0 46%;box-sizing:border-box}}
+.dn[data-k="e"]::before{border:2px solid var(--acc);transform:rotate(45deg) scale(1.25)}
+.dn.lock{font-style:italic;opacity:.75}
+.dn.lock::before{border-style:dashed}
+.dhint{margin:0;font-size:14px;color:var(--dim)}
+.dhint .evb{min-height:36px;margin-left:6px;padding:0 14px;font-size:13px}
+#drail button[data-k="e"]::before{border:2px solid var(--acc)}
+#deep.map{touch-action:pan-y}
+@media (max-width:860px){.dbrs{grid-template-columns:minmax(0,1fr);align-content:start;gap:14px;border-top:0;padding-top:0;overflow-y:auto;overscroll-behavior:contain}.dbr{gap:8px}.dbr::before,.dbr ol::before,.dbr li.lit::after{display:none}.dbr ol{flex-direction:row;flex-wrap:wrap;gap:6px}.dn{width:auto;min-height:40px;padding:4px 14px 4px 30px;border:1px solid var(--line);border-radius:99px;background:var(--card)}.dn::before{left:10px;top:14px}.dn.seen{border-color:var(--acc)}}
 @media (prefers-reduced-motion:reduce){.dcard,.dmap,.dbr,#sky{animation:none!important;transition:none}}
 .dh{margin:18px 0 0;font:500 clamp(26px,3vw,36px)/1.1 var(--display);color:#F5C55E;scroll-margin-top:16px}
 .qopt{display:flex;flex-direction:column;gap:10px;max-width:560px}
@@ -1463,56 +1470,68 @@ function openTest() {
 }
 
 // ---- descent on the timeline itself: the era opens into a tree of thematic branches; each branch is a short path of stops.
-// In a branch: a number is a DATES index, 'fN' is the scene's find N, any other string is a PEOPLE name.
+// In a branch: a number is a DATES index, 'fN' is the scene's find N, 'e:id' is an event page, any other string is a PEOPLE name.
+// A find node stays locked until the item is found in the scene: the scene is the search, the tree is the journal.
 // A card that only repeats its neighbour (a date and the same khan) is left out here; it stays in "Всё списком".
 const BR = {
   1: [['Образы', 'f0', 'f1'], ['Звери и охота', 'f2', 'f3', 'f4', 'f5'], ['Памятник', 'f6', 'f7']],
   2: [['Золотой костюм', 'f0', 'f1', 'f2', 'f3'], ['Что лежало рядом', 'f4', 'f5', 'f6', 'f7']],
   3: [['Каганаты', 0, 'Бумын', 1, 'Сулу', 2], ['Изваяние', 'f0', 'f1', 'f2', 'f5'], ['Комплекс и письмо', 'f3', 'f4', 'f6', 'f7']],
-  4: [['Караханиды', 'Сатук Богра-хан', 3], ['Отрарская катастрофа', 4, 'Кайыр-хан', 5], ['Город', 'f0', 'f1', 'f2', 'f3', 'f4'], ['Отрар в истории', 'f5', 'f6', 'f7']],
+  4: [['Караханиды', 'Сатук Богра-хан', 3], ['Отрарская катастрофа', 4, 'Кайыр-хан', 5, 'e:otrar'], ['Город', 'f0', 'f1', 'f2', 'f3', 'f4'], ['Отрар в истории', 'f5', 'f6', 'f7']],
   5: [['Улус Джучи', 'Джучи', 6], ['Тимур и Ясави', 'Тимур', 7], ['Ханство Абулхаира', 8, 'Абулхаир'], ['Мавзолей', 'f0', 'f1', 'f2', 'f3'], ['Джучи: факты и версии', 'f4', 'f5', 'f6', 'f7']],
-  6: [['Основание', 9, 10, 'Керей', 'Жанибек', 'Бурундук'], ['Расцвет', 'Касым', 'Мамаш', 'Тахир', 'Хакназар'], ['XVII век', 'Тауекел', 'Есим', 12, 'Жангир', 'Тауке'], ['Джунгарские войны', 13, 14, 15, 16], ['Жузы и империя', 17, 'Абулхаир', 'Аблай', 19, 'Кенесары'], ['Устройство юрты', 'f0', 'f1', 'f2', 'f3'], ['Вещи в юрте', 'f4', 'f5', 'f6', 'f7']]
+  6: [['Основание', 9, 10, 'e:khanate', 'Керей', 'Жанибек', 'Бурундук'], ['Расцвет', 'Касым', 'Мамаш', 'Тахир', 'Хакназар'], ['XVII век', 'Тауекел', 'Есим', 12, 'e:orbulak', 'Жангир', 'Тауке'], ['Джунгарские войны', 13, 14, 15, 16], ['Жузы и империя', 17, 'Абулхаир', 'Аблай', 19, 'Кенесары'], ['Устройство юрты', 'f0', 'f1', 'f2', 'f3'], ['Вещи в юрте', 'f4', 'f5', 'f6', 'f7']]
 };
 let deepOn = false, dView = 'map', DS = [], di = 0, dEra = 0, dBr = 0, dBack = null, dwAcc = 0, dwT = 0, dty = null, SEEN = {};
 try { SEEN = JSON.parse(localStorage.getItem('daur-deep')) || {}; } catch (e) {}
 const deepEl = q('#deep');
+const isFind = ref => /^f\d$/.test(ref);
+const gotOf = k => { try { const v = JSON.parse(localStorage.getItem('daur-room-' + k)); if (Array.isArray(v)) return v; } catch (e) {} return []; };
+const isOpen = (k, ref, got = gotOf(k)) => (isFind(ref) ? !!got[+ref[1]] : !!SEEN[k + ':' + ref]);
 function stopOf(k, ref) {
   const key = k + ':' + ref;
-  if (typeof ref === 'number') { const d = DATES[ref]; return { key, kind: 'Дата', rk: 'd', head: d[0] + ' · ' + d[1], title: d[2], lines: [d[3]], note: d[5], ph: DPH[ref], url: d[4], ev: EVENTS.find(e => e.id === d[6]) }; }
-  if (/^f\d$/.test(ref)) { const R = ROOMS[k], i = +ref[1], f = R.finds[i]; return { key, kind: 'Находка', rk: 'f', head: R.name, title: f.t, lines: f.s, note: '', ph: k + '-' + i, find: true }; }
+  if (typeof ref === 'number') { const d = DATES[ref]; return { key, ref, kind: 'Дата', rk: 'd', head: d[0] + ' · ' + d[1], title: d[2], lines: [d[3]], note: d[5], ph: DPH[ref], url: d[4] }; }
+  if (isFind(ref)) { const R = ROOMS[k], i = +ref[1], f = R.finds[i]; return { key, ref, kind: 'Находка', rk: 'f', head: R.name, title: f.t, lines: f.s, note: '', ph: k + '-' + i, find: true }; }
+  if (ref.startsWith('e:')) { const ev = EVENTS.find(e => e.id === ref.slice(2)); return { key, ref, kind: 'Событие', rk: 'e', head: ev.d + ' · событие эпохи', title: ev.t, label: 'Подробно: ' + ev.t, lines: [ev.lead], note: '', ph: 'ev-' + ev.id, ev }; }
   const x = PEOPLE.find(pp => pp[0] === k && pp[1] === ref);
-  return { key, kind: k === 6 ? 'Хан' : 'Человек эпохи', rk: 'p', head: x[2], title: x[1], lines: [x[3]], note: x[5], ph: x[6], url: x[4] };
+  return { key, ref, kind: k === 6 ? 'Хан' : 'Человек эпохи', rk: 'p', head: x[2], title: x[1], lines: [x[3]], note: x[5], ph: x[6], url: x[4] };
 }
+const toScene = () => { const k = dEra, pb = dBack; rise(); enter(k, pb); };
 const swap = (node, dir) => {
   const box = q('#dstop'), old = box.lastChild;
   if (old && !reduce) { old.classList.remove('inD', 'inU'); old.classList.add(dir > 0 ? 'outU' : 'outD'); setTimeout(() => old.remove(), 340); node.classList.add(dir > 0 ? 'inD' : 'inU'); } else if (old) old.remove();
   box.appendChild(node);
 };
-// the tree: one column per branch, lit nodes are the ones already opened; returns the branch buttons
+// the tree: one column per branch; lit nodes are opened, dashed ones are finds still waiting in the scene. Returns the branch buttons.
 function dmap(dir) {
   dView = 'map'; deepEl.classList.add('map');
-  const brs = BR[dEra], m = elm('div', 'dmap'), grid = elm('div', 'dbrs'), heads = []; let all = 0, seen = 0;
+  const brs = BR[dEra], got = gotOf(dEra), m = elm('div', 'dmap'), grid = elm('div', 'dbrs'), heads = []; let all = 0, seen = 0, locks = 0;
   grid.style.setProperty('--nb', brs.length);
   brs.forEach((br, bi) => {
-    const sec = elm('section', 'dbr'), ol = elm('ol'), sts = br.slice(1).map(r => stopOf(dEra, r)), ns = sts.filter(st => SEEN[st.key]).length, nx = Math.max(0, sts.findIndex(st => !SEEN[st.key])), h = elm('button', 'dbh' + (ns === sts.length ? ' done' : ''));
-    sec.style.setProperty('--i', bi); h.type = 'button'; h.append(br[0], elm('i', '', ns + ' / ' + sts.length)); h.addEventListener('click', () => branch(bi, nx)); heads.push(h);
+    const sec = elm('section', 'dbr'), ol = elm('ol'), sts = br.slice(1).map(r => stopOf(dEra, r)), open = sts.map(st => isOpen(dEra, st.ref, got)), ns = open.filter(Boolean).length;
+    const avail = sts.filter((st, j) => !st.find || open[j]), next = avail.find(st => !SEEN[st.key]) || avail[0], h = elm('button', 'dbh' + (ns === sts.length ? ' done' : ''));
+    sec.style.setProperty('--i', bi); h.type = 'button'; h.append(br[0], elm('i', '', ns + ' / ' + sts.length + (avail.length ? '' : ' · в сцене'))); h.addEventListener('click', () => (next ? branch(bi, next.ref) : toScene())); heads.push(h);
     sts.forEach((st, j) => {
-      const li = elm('li', j && SEEN[st.key] && SEEN[sts[j - 1].key] ? 'lit' : ''), nb = elm('button', 'dn' + (SEEN[st.key] ? ' seen' : ''));
-      nb.type = 'button'; nb.dataset.k = st.rk; nb.appendChild(elm('span', '', st.title)); nb.setAttribute('aria-label', st.kind + ': ' + st.title + (SEEN[st.key] ? ', открыто' : '')); nb.addEventListener('click', () => branch(bi, j)); li.appendChild(nb); ol.appendChild(li);
+      const lock = st.find && !open[j], li = elm('li', j && open[j] && open[j - 1] ? 'lit' : ''), nb = elm('button', 'dn' + (open[j] ? ' seen' : '') + (lock ? ' lock' : ''));
+      nb.type = 'button'; nb.dataset.k = st.rk; nb.appendChild(elm('span', '', lock ? 'Не найдено' : st.label || st.title));
+      nb.setAttribute('aria-label', lock ? 'Находка ещё не найдена. Перейти в сцену' : st.kind + ': ' + st.title + (open[j] ? ', открыто' : ''));
+      nb.addEventListener('click', () => (lock ? toScene() : branch(bi, st.ref))); li.appendChild(nb); ol.appendChild(li); if (lock) locks++;
     });
     all += sts.length; seen += ns; sec.append(h, ol); grid.appendChild(sec);
   });
-  m.append(elm('p', 'droot', 'Выберите ветвь. Открыто ' + seen + ' из ' + all + '.'), grid); swap(m, dir);
+  m.append(elm('p', 'droot', 'Выберите ветвь. Открыто ' + seen + ' из ' + all + '.'));
+  if (locks) { const hint = elm('p', 'dhint', 'Квадратные узлы — находки. Они открываются, когда вы находите предмет в сцене. '), go = elm('button', 'evb', 'Осмотреть сцену →'); go.type = 'button'; go.addEventListener('click', toScene); hint.appendChild(go); m.appendChild(hint); }
+  m.appendChild(grid); swap(m, dir);
   q('#dera').textContent = 'Вглубь эпохи · ' + ERAS[dEra][0]; q('#dup').textContent = '↑ К эпохам';
   if (!reduce) cv.style.transform = 'translateY(-6%)';
   return heads;
 }
-function branch(bi, j) {
-  dBr = bi; dView = 'stop'; deepEl.classList.remove('map'); DS = BR[dEra][bi].slice(1).map(r => stopOf(dEra, r));
+function branch(bi, ref) {
+  const got = gotOf(dEra);
+  dBr = bi; dView = 'stop'; deepEl.classList.remove('map'); DS = BR[dEra][bi].slice(1).filter(r => !isFind(r) || isOpen(dEra, r, got)).map(r => stopOf(dEra, r));
   const rl = q('#drail'), n = Math.max(1, DS.length - 1); rl.textContent = ''; rl.appendChild(elm('i'));
   DS.forEach((st, i) => { const tb = elm('button'); tb.type = 'button'; tb.dataset.k = st.rk; tb.style.top = i / n * 100 + '%'; tb.title = st.title; tb.setAttribute('aria-label', st.kind + ': ' + st.title); tb.addEventListener('click', () => { if (i !== di) dshow(i, i > di ? 1 : -1); }); rl.appendChild(tb); });
   q('#dera').textContent = ERAS[dEra][0] + ' · ветвь «' + BR[dEra][bi][0] + '»'; q('#dup').textContent = '↑ К ветвям';
-  dshow(j, 1); q('#dnext').focus({ preventScroll: true });
+  dshow(Math.max(0, DS.findIndex(st => st.ref === ref)), 1); q('#dnext').focus({ preventScroll: true });
 }
 function dshow(i, dir) {
   const st = DS[i], c = elm('article', 'dcard'), tx = elm('div', 'dtx'), acts = elm('div', 'acts'), n = Math.max(1, DS.length - 1);
@@ -1521,8 +1540,8 @@ function dshow(i, dir) {
   st.lines.forEach(l => { const pp = elm('p'); if (Array.isArray(l)) pp.append(elm('span', 'tag ' + l[0], TAGN[l[0]]), ' ' + l[1]); else pp.textContent = l; tx.appendChild(pp); });
   if (st.note) tx.appendChild(elm('p', 'mn', 'Оговорка: ' + st.note));
   if (st.url) acts.appendChild(srcA(st.url));
-  if (st.ev) { const go = elm('button', 'evb', 'Страница события'); go.type = 'button'; go.addEventListener('click', () => openEvent(st.ev, q('#dnext'))); acts.appendChild(go); }
-  if (st.find) { const go = elm('button', 'evb', 'Найти в сцене'); go.type = 'button'; go.addEventListener('click', () => { const k = dEra, pb = dBack; rise(); enter(k, pb); }); acts.appendChild(go); }
+  if (st.ev) { const go = elm('button', 'evb', 'Открыть страницу события'); go.type = 'button'; go.addEventListener('click', () => openEvent(st.ev, q('#dnext'))); acts.appendChild(go); }
+  if (st.find) { const go = elm('button', 'evb', 'Найти в сцене'); go.type = 'button'; go.addEventListener('click', toScene); acts.appendChild(go); }
   tx.appendChild(acts); c.appendChild(tx); if (PHOTOS[st.ph]) c.appendChild(photo(st.ph, st.title));
   swap(c, dir);
   [...q('#drail').querySelectorAll('button')].forEach((tb, j) => tb.classList.toggle('on', j === i));
@@ -1546,17 +1565,17 @@ function rise() {
   if (dBack) dBack.focus({ preventScroll: true });
 }
 // ---- progress: opened stops of the branch trees and found items of the scenes; fills the era cards, the counter and the last panel
-const eraAll = k => BR[k].reduce((n, br) => n + br.length - 1, 0), eraSeen = k => BR[k].reduce((n, br) => n + br.slice(1).filter(r => SEEN[k + ':' + r]).length, 0);
+const eraAll = k => BR[k].reduce((n, br) => n + br.length - 1, 0), eraSeen = (k, got = gotOf(k)) => BR[k].reduce((n, br) => n + br.slice(1).filter(r => isOpen(k, r, got)).length, 0);
 const TOTAL = [1, 2, 3, 4, 5, 6].reduce((n, k) => n + eraAll(k), 0), plural = (n, a, b, c) => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c);
 function paintProg() {
   let sum = 0;
   for (let k = 1; k <= 6; k++) {
-    const all = eraAll(k), seen = eraSeen(k), R = ROOMS[k], w = WAYS[k], kinds = new Set(BR[k].flatMap(br => br.slice(1).map(r => typeof r === 'number' ? 'd' : /^f\d$/.test(r) ? 'f' : 'p')));
+    const all = eraAll(k), seen = eraSeen(k), R = ROOMS[k], w = WAYS[k], kinds = new Set(BR[k].flatMap(br => br.slice(1).map(r => typeof r === 'number' ? 'd' : isFind(r) ? 'f' : 'p')));
     let found = 0; try { const v = JSON.parse(localStorage.getItem('daur-room-' + k)); if (Array.isArray(v)) found = v.filter(Boolean).length; } catch (e) {}
     sum += seen; ticks[k].dataset.s = seen === all ? 'ok' : '';
-    w.scene.t.textContent = R.name; w.scene.d.textContent = 'В сцене темно, у вас лампа. Отыщите ' + plural(R.finds.length, 'находку', 'находки', 'находок') + '.'; w.scene.m.textContent = 'Найдено ' + found + ' из ' + R.finds.length;
-    w.deep.t.textContent = kinds.has('d') ? (k === 6 ? 'Даты, ханы, находки' : 'Даты, люди, находки') : 'Находки по темам';
-    w.deep.d.textContent = plural(BR[k].length, 'ветвь', 'ветви', 'ветвей') + ' на выбор. В каждой — короткий путь из нескольких остановок.'; w.deep.m.textContent = 'Открыто ' + seen + ' из ' + all;
+    w.scene.t.textContent = R.name; w.scene.d.textContent = 'В сцене темно, у вас лампа. Отыщите ' + plural(R.finds.length, 'находку', 'находки', 'находок') + ' — каждая откроет узел в ветвях.'; w.scene.m.textContent = 'Найдено ' + found + ' из ' + R.finds.length;
+    w.deep.t.textContent = kinds.has('d') ? (k === 6 ? 'Даты, ханы, события' : 'Даты, люди, события') : 'Находки по темам';
+    w.deep.d.textContent = plural(BR[k].length, 'ветвь', 'ветви', 'ветвей') + ' на выбор. ' + (kinds.has('d') ? 'Даты и люди открыты сразу, находки — после сцены.' : 'Журнал находок: узлы открываются после сцены.'); w.deep.m.textContent = 'Открыто ' + seen + ' из ' + all;
   }
   q('#cnt').textContent = sum + ' / ' + TOTAL; q('#sc').textContent = sum + '/' + TOTAL; q('#rk').textContent = sum >= TOTAL * 2 / 3 ? 'Хранитель эпох' : sum >= TOTAL / 3 ? 'Следопыт' : 'Путник';
 }
@@ -1568,9 +1587,9 @@ q('#dprev').addEventListener('click', () => dstep(-1));
 q('#dnext').addEventListener('click', () => dstep(1));
 q('#dlist').addEventListener('click', () => openDeep(dEra, q('#dlist')));
 // ponytail: one step per gesture with a fixed cooldown; a long trackpad fling can still step twice
-deepEl.addEventListener('wheel', e => { e.preventDefault(); const now = performance.now(); if (now - dwT < 650) { dwAcc = 0; return; } dwAcc += e.deltaY; if (Math.abs(dwAcc) > 50) { dstep(dwAcc > 0 ? 1 : -1); dwAcc = 0; dwT = now; } }, { passive: false });
+deepEl.addEventListener('wheel', e => { if (dView === 'map') return; e.preventDefault(); const now = performance.now(); if (now - dwT < 650) { dwAcc = 0; return; } dwAcc += e.deltaY; if (Math.abs(dwAcc) > 50) { dstep(dwAcc > 0 ? 1 : -1); dwAcc = 0; dwT = now; } }, { passive: false });
 deepEl.addEventListener('touchstart', e => { dty = e.touches[0].clientY; }, { passive: true });
-deepEl.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
+deepEl.addEventListener('touchmove', e => { if (dView !== 'map') e.preventDefault(); }, { passive: false });
 deepEl.addEventListener('touchend', e => { if (dty == null) return; const dy = dty - e.changedTouches[0].clientY; dty = null; if (Math.abs(dy) > 44) dstep(dy > 0 ? 1 : -1); }, { passive: true });
 addEventListener('keydown', e => {
   if (!deepOn || dView !== 'stop' || !q('#event').hidden || !q('#zoom').hidden || !q('#atlas').hidden) return;
