@@ -222,6 +222,48 @@ button{font:inherit}
 .mo .evb{min-height:40px;padding:0 16px;font-size:13px}
 #eb .mo .ph{aspect-ratio:16/9;max-width:560px;margin:6px 0 0}
 #eb .mo .ph img{object-position:center 25%}
+#sky{transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.scrim{transition:box-shadow .6s}
+#stage.deep .scrim{box-shadow:inset 0 0 0 100vmax rgba(4,6,14,.5)}
+#stage.deep .panel{opacity:0!important;visibility:hidden!important}
+#stage.deep #rail,#stage.deep #year{opacity:0;pointer-events:none}
+#heroes{transition:opacity .5s}
+#stage.deep #heroes{opacity:.16}
+#rail button.on:not(:first-of-type):not(:last-of-type) span::after{content:" ↓";font-style:normal;color:var(--acc)}
+#deep{position:absolute;inset:64px 0 0 0;z-index:3;display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:12px clamp(8px,2vw,28px);padding-bottom:20px;box-sizing:border-box;touch-action:none}
+#drail{grid-row:1/4;position:relative;margin-block:18px 8px}
+#drail::before{content:"";position:absolute;left:21px;top:0;bottom:0;width:1px;background:var(--line)}
+#drail i{position:absolute;left:20px;top:0;width:3px;height:0;border-radius:2px;background:linear-gradient(180deg,transparent,var(--acc));box-shadow:0 0 14px var(--acc);transition:height .6s cubic-bezier(.2,.8,.2,1)}
+#drail button{position:absolute;left:0;width:44px;height:24px;margin-top:-12px;padding:0;border:0;background:none;cursor:pointer}
+#drail button::before{content:"";position:absolute;left:17px;top:8px;width:9px;height:9px;box-sizing:border-box;border:1px solid var(--dim);background:var(--night);transform:rotate(45deg);transition:transform .4s cubic-bezier(.2,.9,.3,1.6),background .3s}
+#drail button[data-k="p"]::before{border-radius:50%}
+#drail button[data-k="f"]::before{transform:none;border-color:var(--recon)}
+#drail button.on::before{background:var(--acc);border-color:var(--acc);box-shadow:0 0 16px 2px var(--acc);transform:rotate(45deg) scale(1.7)}
+.dtop,.dnav{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.dtop .eyebrow{flex:1;min-width:140px}
+#dcnt{font:500 13px var(--mono);letter-spacing:.08em;color:var(--dim)}
+#dstop{position:relative;min-height:0}
+.dcard{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(18px,4vw,56px);align-items:center}
+.dtx{display:flex;flex-direction:column;gap:12px;max-width:60ch;min-width:0}
+.dtx p{margin:0;font-size:clamp(15px,1.25vw,18px);color:var(--dim)}
+.dtx .eyebrow{font-size:12px;color:var(--acc)}
+.dtx .dhead{font:500 clamp(18px,2.6vw,36px)/1 var(--mono);color:var(--acc)}
+.dtx .dtitle{margin:0;font:500 clamp(32px,min(6vw,9.5vh),84px)/.95 var(--display);letter-spacing:-.01em;text-wrap:balance;color:var(--ink)}
+.dtx .mn{font-size:14px}
+.dtx a{color:#F5C55E}
+.dtx .evb{min-height:40px;padding:0 16px;font-size:13px}
+#deep .ph{width:min(40vw,540px);aspect-ratio:4/3;margin:0}
+#deep .ph img{object-position:center 25%}
+@keyframes dinD{from{opacity:0;transform:translateY(80px)}}
+@keyframes dinU{from{opacity:0;transform:translateY(-80px)}}
+@keyframes doutU{to{opacity:0;transform:translateY(-80px)}}
+@keyframes doutD{to{opacity:0;transform:translateY(80px)}}
+.dcard.inD{animation:dinD .6s cubic-bezier(.2,.8,.2,1) both}
+.dcard.inU{animation:dinU .6s cubic-bezier(.2,.8,.2,1) both}
+.dcard.outU{animation:doutU .32s ease-in both;pointer-events:none}
+.dcard.outD{animation:doutD .32s ease-in both;pointer-events:none}
+@media (max-width:860px){.dcard{grid-template-columns:minmax(0,1fr);align-content:start;gap:12px;overflow:hidden}#deep .ph{width:100%;aspect-ratio:16/9;max-height:24vh}#deep{grid-template-columns:36px minmax(0,1fr)}#drail::before{left:17px}#drail i{left:16px}#drail button{width:36px}#drail button::before{left:13px}}
+@media (prefers-reduced-motion:reduce){.dcard,#sky{animation:none!important;transition:none}}
 .dh{margin:18px 0 0;font:500 clamp(26px,3vw,36px)/1.1 var(--display);color:#F5C55E;scroll-margin-top:16px}
 .qopt{display:flex;flex-direction:column;gap:10px;max-width:560px}
 .qopt .evb{text-align:left;padding-block:10px}
@@ -376,6 +418,13 @@ button{font:inherit}
   <p class="src">[НАЗВАНИЕ КОМАНДЫ] · ITFest 2026</p>
 </section>
 
+<div id="deep" role="region" aria-label="Вглубь эпохи" hidden>
+  <div id="drail"></div>
+  <div class="dtop"><button type="button" class="rbtn" id="dup">↑ К эпохам</button><p class="eyebrow" id="dera"></p><button type="button" class="rbtn" id="dlist">Всё списком</button></div>
+  <div id="dstop" aria-live="polite"></div>
+  <div class="dnav"><button type="button" class="rbtn" id="dprev" aria-label="Предыдущая остановка">↑</button><button type="button" class="rbtn" id="dnext" aria-label="Следующая остановка">↓ Глубже</button><span id="dcnt"></span></div>
+</div>
+
 <div id="inside" role="dialog" aria-label="Внутри эпохи">
   <button type="button" class="hs" data-n="1"></button>
   <button type="button" class="hs" data-n="2"></button>
@@ -525,8 +574,8 @@ const raw = () => cl(-track.getBoundingClientRect().top / Math.max(1, maxScroll(
 // eras hold on to you: time moves slowly near a stop and fast between two stops
 const hold = f => f < .5 ? 4 * f * f * f : 1 - (-2 * f + 2) ** 3 / 2;
 const target = () => { const r = raw(), i = Math.min(N - 2, Math.floor(r)); return i + hold(r - i); };
-const jump = k => { scrollTo({ top: track.offsetTop + k / (N - 1) * maxScroll(), behavior: reduce ? 'auto' : 'smooth' }); try { history.replaceState(null, '', '#e' + k); } catch (e) {} };
-ticks.forEach((b, k) => { b.style.left = k / (N - 1) * 100 + '%'; b.addEventListener('click', () => jump(k)); });
+const jump = k => { if (deepOn) rise(); scrollTo({ top: track.offsetTop + k / (N - 1) * maxScroll(), behavior: reduce ? 'auto' : 'smooth' }); try { history.replaceState(null, '', '#e' + k); } catch (e) {} };
+ticks.forEach((b, k) => { b.style.left = k / (N - 1) * 100 + '%'; b.addEventListener('click', () => (k > 0 && k < N - 1 && !deepOn && Math.abs(raw() - k) < .02 ? dive(k, b) : jump(k))); });
 // when scrolling stops, the page settles on the nearest era
 let snapT = 0, touching = false;
 const snap = () => { if (zt || touching || reduce) return; const r = raw(), k = Math.round(r); if (Math.abs(r - k) > .004) scrollTo({ top: track.offsetTop + k / (N - 1) * maxScroll(), behavior: 'smooth' }); };
@@ -615,7 +664,7 @@ const leave = () => { if (!zt) return; zt = 0; roomOpen = false; if (gctl) gctl.
 hs.forEach((b, j) => b.addEventListener('click', () => show(j)));
 q('#inext').addEventListener('click', () => show((ip + 1) % 3));
 q('#iout').addEventListener('click', leave);
-addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!q('#zoom').hidden) closeZoom(); else if (!q('#event').hidden) closeEvent(); else if (!q('#atlas').hidden) closeAtlas(); else leave(); });
+addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!q('#zoom').hidden) closeZoom(); else if (!q('#event').hidden) closeEvent(); else if (!q('#atlas').hidden) closeAtlas(); else if (deepOn) rise(); else leave(); });
 // event pages: context, cause, course, consequences, what stays a version, sources
 const EVENTS = [
   { id: 'otrar', era: 4, t: 'Отрарская катастрофа', d: '1218–1220',
@@ -647,7 +696,7 @@ panels.forEach((pn, k) => {
   const z = pn.querySelector('.quiz'); if (!z) return;
   const row = document.createElement('div'), b = document.createElement('button'); row.className = 'acts'; b.type = 'button'; b.className = 'enter'; b.textContent = 'Войти в эпоху';
   b.addEventListener('click', () => enter(k, b)); row.appendChild(b);
-  const dp = document.createElement('button'); dp.type = 'button'; dp.className = 'evb'; dp.textContent = 'Глубже в эпоху ↓'; dp.addEventListener('click', () => openDeep(k, dp)); row.appendChild(dp);
+  const dp = document.createElement('button'); dp.type = 'button'; dp.className = 'evb'; dp.textContent = 'Глубже в эпоху ↓'; dp.addEventListener('click', () => dive(k, dp)); row.appendChild(dp);
   EVENTS.filter(ev => ev.era === k).forEach(ev => { const eb = document.createElement('button'); eb.type = 'button'; eb.className = 'evb'; eb.textContent = 'Событие: ' + ev.t; eb.addEventListener('click', () => openEvent(ev, eb)); row.appendChild(eb); });
   pn.insertBefore(row, z);
 });
@@ -1111,7 +1160,7 @@ let photoMode = true;
 try { photoMode = localStorage.getItem('daur-mode') !== 'draw'; } catch (e) {}
 const setMode = on => { photoMode = on; q('#modeBtn').setAttribute('aria-pressed', on); try { localStorage.setItem('daur-mode', on ? 'photo' : 'draw'); } catch (e) {} };
 q('#modeBtn').addEventListener('click', () => setMode(!photoMode)); setMode(photoMode);
-function closeAtlas() { q('#atlas').hidden = true; if (!zt) document.documentElement.style.overflow = ''; q('#atlasBtn').focus({ preventScroll: true }); }
+function closeAtlas() { q('#atlas').hidden = true; if (!zt && !deepOn) document.documentElement.style.overflow = ''; q('#atlasBtn').focus({ preventScroll: true }); }
 q('#atlasBtn').addEventListener('click', () => { buildAtlas(); q('#atlas').hidden = false; document.documentElement.style.overflow = 'hidden'; q('#ax').focus({ preventScroll: true }); });
 q('#ax').addEventListener('click', closeAtlas);
 function buildAtlas() {
@@ -1292,7 +1341,7 @@ function openEvent(ev, btn) {
   [...b.children].forEach((c, i) => { c.style.animationDelay = i * 70 + 'ms'; });
   q('#event').hidden = false; q('#event').scrollTop = 0; document.documentElement.style.overflow = 'hidden'; q('#ex').focus({ preventScroll: true });
 }
-function closeEvent() { q('#event').hidden = true; if (!zt) document.documentElement.style.overflow = ''; if (evBack) evBack.focus({ preventScroll: true }); }
+function closeEvent() { q('#event').hidden = true; if (!zt && !deepOn) document.documentElement.style.overflow = ''; if (evBack) evBack.focus({ preventScroll: true }); }
 q('#ex').addEventListener('click', closeEvent);
 
 // ---- 25 dates: a numbered list where every card carries its own source link.
@@ -1393,7 +1442,7 @@ function openDeep(k, btn) {
   if (pe.length) { part(k === 6 ? 'Ханы' : 'Люди', pe.length); pe.forEach(([, name, role, text, url, note, ph], n) => b.appendChild(card(n + 1, role, name, [text], note, ph, [srcA(url)]))); }
   if (evs.length) { part('События', evs.length); const row = elm('div', 'acts'); evs.forEach(ev => { const go = elm('button', 'evb', ev.d + ' · ' + ev.t); go.type = 'button'; go.addEventListener('click', () => openEvent(ev, btn)); row.appendChild(go); }); b.appendChild(row); }
   if (R) {
-    part('Находки', R.finds.length); const row = elm('div', 'acts'), go = elm('button', 'evb', 'Искать находки в сцене'); go.type = 'button'; go.addEventListener('click', () => { closeEvent(); enter(k, btn); }); row.appendChild(go);
+    part('Находки', R.finds.length); const row = elm('div', 'acts'), go = elm('button', 'evb', 'Искать находки в сцене'); go.type = 'button'; go.addEventListener('click', () => { closeEvent(); const pb = deepOn ? dBack : btn; if (deepOn) rise(); enter(k, pb); }); row.appendChild(go);
     b.append(elm('p', '', R.about), row); R.finds.forEach((f, i) => b.appendChild(card(i + 1, R.name, f.t, f.s, '', k + '-' + i, [])));
   }
   part('Литература'); const sb = srcBox(SRC[k]); sb.open = true; b.appendChild(sb);
@@ -1437,6 +1486,68 @@ function openTest() {
   };
   step();
 }
+
+// ---- descent on the timeline itself: the era opens into its own vertical rail of stops (dates and people in order, then the scene's finds)
+let deepOn = false, DS = [], di = 0, dEra = 0, dBack = null, dwAcc = 0, dwT = 0, dty = null;
+const deepEl = q('#deep'), PORD = { 'Сатук Богра-хан': 915, 'Кайыр-хан': 1218.5, 'Джучи': 1227, 'Тимур': 1389.5, 'Тауекел': 1582, 'Есим': 1598, 'Абулхаир': 1731.5 };
+const pord = x => { const m = /\d{3,4}/.exec(x[2]); return m ? +m[0] + .5 : PORD[x[1]] || 0; };
+function stops(k) {
+  const out = [], R = ROOMS[k];
+  DATES.forEach((d, i) => { if (eraOf(d) === k) out.push({ o: parseInt(d[0], 10), kind: 'Дата', rk: 'd', head: d[0] + ' · ' + d[1], title: d[2], lines: [d[3]], note: d[5], ph: DPH[i], url: d[4], ev: EVENTS.find(e => e.id === d[6]) }); });
+  PEOPLE.forEach(x => { if (x[0] === k) out.push({ o: pord(x), kind: k === 6 ? 'Хан' : 'Человек эпохи', rk: 'p', head: x[2], title: x[1], lines: [x[3]], note: x[5], ph: x[6], url: x[4] }); });
+  out.sort((a, b) => a.o - b.o);
+  if (R) R.finds.forEach((f, i) => out.push({ kind: 'Находка', rk: 'f', head: R.name, title: f.t, lines: f.s, note: '', ph: k + '-' + i, find: true }));
+  return out;
+}
+function dshow(i, dir) {
+  const st = DS[i], box = q('#dstop'), old = box.lastChild, c = elm('article', 'dcard'), tx = elm('div', 'dtx'), acts = elm('div', 'acts');
+  di = i;
+  tx.append(elm('p', 'eyebrow', st.kind + ' · ' + String(i + 1).padStart(2, '0') + ' из ' + DS.length), elm('p', 'dhead', st.head), elm('h3', 'dtitle', st.title));
+  st.lines.forEach(l => { const pp = elm('p'); if (Array.isArray(l)) pp.append(elm('span', 'tag ' + l[0], TAGN[l[0]]), ' ' + l[1]); else pp.textContent = l; tx.appendChild(pp); });
+  if (st.note) tx.appendChild(elm('p', 'mn', 'Оговорка: ' + st.note));
+  if (st.url) acts.appendChild(srcA(st.url));
+  if (st.ev) { const go = elm('button', 'evb', 'Страница события'); go.type = 'button'; go.addEventListener('click', () => openEvent(st.ev, q('#dnext'))); acts.appendChild(go); }
+  if (st.find) { const go = elm('button', 'evb', 'Найти в сцене'); go.type = 'button'; go.addEventListener('click', () => { const k = dEra, pb = dBack; rise(); enter(k, pb); }); acts.appendChild(go); }
+  tx.appendChild(acts); c.appendChild(tx); if (PHOTOS[st.ph]) c.appendChild(photo(st.ph, st.title));
+  if (old && !reduce) { old.className = 'dcard ' + (dir > 0 ? 'outU' : 'outD'); setTimeout(() => old.remove(), 340); c.classList.add(dir > 0 ? 'inD' : 'inU'); } else if (old) old.remove();
+  box.appendChild(c);
+  const n = Math.max(1, DS.length - 1);
+  [...q('#drail').querySelectorAll('button')].forEach((b, j) => b.classList.toggle('on', j === i));
+  q('#drail i').style.height = i / n * 100 + '%';
+  q('#dcnt').textContent = String(i + 1).padStart(2, '0') + ' / ' + DS.length;
+  q('#dprev').textContent = i ? '↑' : '↑ К эпохе'; q('#dnext').textContent = i === DS.length - 1 ? 'Дальше по шкале →' : '↓ Глубже';
+  if (!reduce) cv.style.transform = 'translateY(' + -(6 + i / n * 24) + '%)';
+}
+const dstep = d => { const n = di + d; if (n < 0) return rise(); if (n >= DS.length) { const k = dEra; rise(); return jump(k + 1); } dshow(n, d); };
+function dive(k, btn) {
+  DS = stops(k); if (!DS.length) return;
+  dEra = k; dBack = btn; deepOn = true; scrollTo(0, track.offsetTop + k / (N - 1) * maxScroll());
+  const rl = q('#drail'), n = Math.max(1, DS.length - 1); rl.textContent = ''; rl.appendChild(elm('i'));
+  DS.forEach((st, i) => { const b = elm('button'); b.type = 'button'; b.dataset.k = st.rk; b.style.top = i / n * 100 + '%'; b.title = st.title; b.setAttribute('aria-label', st.kind + ': ' + st.title); b.addEventListener('click', () => { if (i !== di) dshow(i, i > di ? 1 : -1); }); rl.appendChild(b); });
+  q('#dera').textContent = 'Вглубь эпохи · ' + ERAS[k][0]; q('#dstop').textContent = '';
+  deepEl.hidden = false; stage.classList.add('deep'); document.documentElement.style.overflow = 'hidden';
+  dshow(0, 1); q('#dnext').focus({ preventScroll: true });
+}
+function rise() {
+  if (!deepOn) return;
+  deepOn = false; deepEl.hidden = true; stage.classList.remove('deep'); cv.style.transform = '';
+  if (!zt) document.documentElement.style.overflow = '';
+  if (dBack) dBack.focus({ preventScroll: true });
+}
+q('#dup').addEventListener('click', rise);
+q('#dprev').addEventListener('click', () => dstep(-1));
+q('#dnext').addEventListener('click', () => dstep(1));
+q('#dlist').addEventListener('click', () => openDeep(dEra, q('#dlist')));
+// ponytail: one step per gesture with a fixed cooldown; a long trackpad fling can still step twice
+deepEl.addEventListener('wheel', e => { e.preventDefault(); const now = performance.now(); if (now - dwT < 650) { dwAcc = 0; return; } dwAcc += e.deltaY; if (Math.abs(dwAcc) > 50) { dstep(dwAcc > 0 ? 1 : -1); dwAcc = 0; dwT = now; } }, { passive: false });
+deepEl.addEventListener('touchstart', e => { dty = e.touches[0].clientY; }, { passive: true });
+deepEl.addEventListener('touchmove', e => { e.preventDefault(); }, { passive: false });
+deepEl.addEventListener('touchend', e => { if (dty == null) return; const dy = dty - e.changedTouches[0].clientY; dty = null; if (Math.abs(dy) > 44) dstep(dy > 0 ? 1 : -1); }, { passive: true });
+addEventListener('keydown', e => {
+  if (!deepOn || !q('#event').hidden || !q('#zoom').hidden || !q('#atlas').hidden) return;
+  const d = { ArrowDown: 1, PageDown: 1, ArrowRight: 1, ArrowUp: -1, PageUp: -1, ArrowLeft: -1 }[e.key];
+  if (d) { e.preventDefault(); dstep(d); }
+});
 
 // ---- sources and credits: literature, image attribution, AI tools
 q('#credBtn').addEventListener('click', () => {
