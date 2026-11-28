@@ -329,5 +329,54 @@
   "by": "Muzaffar Turgunov · CC0 · Wikimedia Commons",
   "file": "Үш тағанды шойын қазан. XV-XVIII ғғ. Төлеби ауданы. Тұран ойпаты.jpg",
   "kind": "Фото артефакта"
+ },
+ "d-yasawi": {
+  "src": "img/d-yasawi.jpg",
+  "note": "Мавзолей Ходжи Ахмеда Ясави в Туркестане",
+  "by": "Petar Milošević · CC BY-SA 4.0 · Wikimedia Commons",
+  "file": "Mausoleum of Khoja Ahmed Yasawi in Hazrat-e Turkestan, Kazakhstan.jpg",
+  "kind": "Фото памятника"
+ },
+ "d-ablai": {
+  "src": "img/d-ablai.jpg",
+  "note": "Памятник Абылай-хану в Алматы. Прижизненных портретов хана не сохранилось",
+  "by": "Matti Blume · CC BY-SA 4.0 · Wikimedia Commons",
+  "file": "Abylai Khan monument, Almaty (P1180153).jpg",
+  "kind": "Художественный образ"
+ },
+ "d-alash": {
+  "src": "img/d-alash.jpg",
+  "note": "Алихан Букейханов, 1906 год. Ателье Карла Буллы, Санкт-Петербург",
+  "by": "Karl Bulla · Public domain · Wikimedia Commons",
+  "file": "Alikhan Bukeikhanov in 1906.jpg",
+  "kind": "Фото"
+ },
+ "d-kenesary": {
+  "src": "img/d-kenesary.jpg",
+  "note": "Памятник Кенесары в Астане",
+  "by": "Nikolamikovic82 · CC0 · Wikimedia Commons",
+  "file": "Kenesary monument, Astana.jpg",
+  "kind": "Художественный образ"
+ },
+ "d-alzhir": {
+  "src": "img/d-alzhir.jpg",
+  "note": "Памятная стена с картой лагерей у музея «АЛЖИР»",
+  "by": "Ninaras · CC BY 4.0 · Wikimedia Commons",
+  "file": "Gulag ALZHIR in Astana, Kazakhstan, Monument to the victims 03.jpg",
+  "kind": "Фото памятника"
+ },
+ "d-polygon": {
+  "src": "img/d-polygon.jpg",
+  "note": "Воронка на бывшем Семипалатинском полигоне",
+  "by": "The Official CTBTO Photostream · CC BY 2.0 · Wikimedia Commons",
+  "file": "Semipalatinsk crater and lake.jpg",
+  "kind": "Фото места"
+ },
+ "d-aisha": {
+  "src": "img/d-aisha.jpg",
+  "note": "Мавзолей Айша-Биби близ Тараза, памятник эпохи Караханидов",
+  "by": "Дмитрий Кошелев · CC BY-SA 4.0 · Wikimedia Commons",
+  "file": "Aisha Bibi mausoleum front 01.jpg",
+  "kind": "Фото памятника"
  }
 }

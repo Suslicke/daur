@@ -212,6 +212,22 @@ button{font:inherit}
 #eb li::before{content:"";position:absolute;left:-25.5px;top:6px;width:10px;height:10px;background:#F5C55E;transform:rotate(45deg)}
 #eb li b{display:block;font:500 13px var(--mono);color:var(--ink)}
 #eb .ph{aspect-ratio:16/7;margin:0}
+.mo{display:grid;grid-template-columns:52px 1fr;gap:6px 14px;padding-top:18px;border-top:1px solid var(--line)}
+.mo>*{grid-column:2}
+.mo .no{grid-column:1;grid-row:1/7;font:500 30px/1 var(--display);color:#F5C55E}
+#eb .mo h4{margin:0}
+#eb .mo .mt{font:500 clamp(22px,2.4vw,28px)/1.15 var(--display);color:var(--ink)}
+#eb .mo .mn{font-size:14px}
+.mo .acts{margin-top:6px}
+.mo .evb{min-height:40px;padding:0 16px;font-size:13px}
+#eb .mo .ph{aspect-ratio:16/9;max-width:560px;margin:6px 0 0}
+#eb .mo .ph img{object-position:center 25%}
+.qopt{display:flex;flex-direction:column;gap:10px;max-width:560px}
+.qopt .evb{text-align:left;padding-block:10px}
+.qopt .evb:disabled{cursor:default}
+.evb.ok{border-color:var(--fact);color:var(--fact)}
+.evb.bad{border-color:#FF9C8A;color:#FF9C8A}
+.qimg{display:block;max-width:min(100%,420px);max-height:320px;border-radius:12px}
 @media (prefers-reduced-motion:reduce){#eb>*{animation:none}.evb{transition:none}}
 .ph{margin:0 0 14px;aspect-ratio:16/10;box-sizing:border-box;border:1px dashed var(--line);border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;text-align:center;font-size:13px;color:var(--dim);background:repeating-linear-gradient(135deg,rgba(246,241,228,.05) 0 10px,rgba(246,241,228,0) 10px 20px);position:relative;overflow:hidden}
 .ph b{font:500 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#F5C55E}
@@ -256,6 +272,7 @@ button{font:inherit}
   <span class="logo">Дәуір</span>
   <div class="tools">
     <button type="button" class="chip" id="atlasBtn">Вся шкала</button>
+    <button type="button" class="chip" id="datesBtn">25 дат</button>
     <button type="button" class="chip" id="modeBtn" aria-pressed="true">Фото</button>
   </div>
   <span class="seals" aria-live="polite">Печати <b id="cnt">0</b> / 6</span>
@@ -404,7 +421,7 @@ button{font:inherit}
     <div class="inav"><button type="button" id="rcx">Искать дальше</button><button type="button" id="rmoreBtn" hidden>Подробнее</button></div>
   </div>
   <div class="rcard" id="guide" hidden>
-    <p class="eyebrow">ИИ-проводник</p>
+    <p class="eyebrow">Алдар Косе · ИИ-проводник</p>
     <h3>Спросите о сцене</h3>
     <div id="gq"></div>
     <form id="gf" hidden>
@@ -418,7 +435,7 @@ button{font:inherit}
   </div>
   <div class="rfoot">
     <p class="dots" id="dots" aria-live="polite"><span>Находки <b id="dn">0 / 8</b></span></p>
-    <button type="button" class="rbtn" id="rask">Спросить проводника</button>
+    <button type="button" class="rbtn" id="rask">Спросить Алдара Косе</button>
     <button type="button" class="rbtn gold" id="rfin" hidden>Собрать «Золотого человека»</button>
   </div>
 </div>
@@ -1190,22 +1207,26 @@ const say = (text, out = q('#ga')) => {
 const gmode = () => {
   const live = !!sampleFn && !guideOff;
   q('#gf').hidden = !live;
-  q('#gn').textContent = live ? 'Ответ составляет Claude только по материалам этой сцены. Сверяйте его с источниками.' : 'Сейчас показаны заготовленные ответы по материалам сцены. Свои вопросы можно задавать, когда страница открыта в Claude.';
+  q('#gn').textContent = live ? 'Алдар Косе — образ из казахских сказок. Отвечает за него Claude, только по материалам этой сцены. Сверяйте ответ с источниками.' : 'Сейчас показаны заготовленные ответы по материалам сцены. Свои вопросы можно задавать, когда страница открыта в Claude.';
 };
 if (window.claude && window.claude.use) window.claude.use('sample').then(f => { sampleFn = f; gmode(); }, () => {});
+const WHO = 'Ты — Алдар Косе, находчивый герой казахских сказок. Говори живо, можно с одной лёгкой шуткой, но факты передавай точно: шутка не должна менять их смысл.';
+// dates of this era from the 25-dates list, with their caveats: lets the guide name both variants of a disputed date
+const datesFor = k => { const rows = DATES.filter(d => (typeof d[6] === 'number' ? d[6] : (EVENTS.find(e => e.id === d[6]) || {}).era) === +k); return rows.length ? '\n\nСправка по датам:\n' + rows.map(d => '— ' + d[0] + ': ' + d[2] + '. ' + d[3] + (d[5] ? ' Оговорка: ' + d[5] : '')).join('\n') : ''; };
 const canned = idx => say(FINDS[idx].s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join('\n'));
 async function ask(text, idx) {
   if (gctl) gctl.abort();
   if (!sampleFn || guideOff) { if (idx != null) canned(idx); return; }
-  const ctl = gctl = new AbortController(); say('Проводник думает…'); q('#gs').hidden = false;
+  const ctl = gctl = new AbortController(); say('Алдар Косе думает…'); q('#gs').hidden = false;
   const mat = FINDS.map(f => '— ' + f.t + ': ' + f.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join(' ')).join('\n');
-  const prompt = 'Ты — проводник по исторической сцене «' + RM.aria + '» на образовательном сайте об истории Казахстана.\n'
-    + 'Правила:\n1. Отвечай только по материалам сцены ниже. Не добавляй дат, имён и цифр, которых в них нет.\n'
+  const prompt = WHO + ' Ты ведёшь посетителя по исторической сцене «' + RM.aria + '» на образовательном сайте об истории Казахстана.\n'
+    + 'Правила:\n1. Отвечай только по материалам сцены и справке по датам ниже. Не добавляй дат, имён и цифр, которых в них нет.\n'
     + '2. Если ответа в материалах нет, так и скажи: «В материалах сцены этого нет» — и подскажи, о чём здесь можно спросить.\n'
     + '3. Не больше пяти коротких предложений, каждое с новой строки.\n'
     + '4. Каждую строку начинай с метки [Факт], [Реконструкция] или [Версия] — такой же, как у использованного материала. Метки всегда пиши по-русски.\n'
-    + '5. Отвечай на языке вопроса: казахском, русском или английском. Без Markdown.\n\n'
-    + 'Материалы сцены:\n' + RM.about + '\n' + mat + '\n\nИсточники сцены:\n' + SRC[ik].join('\n') + '\n\nВопрос посетителя: ' + text;
+    + '5. Отвечай на языке вопроса: казахском, русском или английском. Без Markdown.\n'
+    + '6. Строки из справки по датам помечай [Факт]. Если у даты есть оговорка о другом варианте, назови оба: основной — с меткой [Факт], другой — с меткой [Версия].\n\n'
+    + 'Материалы сцены:\n' + RM.about + '\n' + mat + '\n\nИсточники сцены:\n' + SRC[ik].join('\n') + datesFor(ik) + '\n\nВопрос посетителя: ' + text;
   try {
     const r = await sampleFn(prompt, { signal: ctl.signal, modelTier: 'quick', onText: u => { if (ctl === gctl) say(u.text); } });
     if (ctl === gctl) say(r.text + (r.truncated ? '\nОтвет оборван. Спросите короче.' : ''));
@@ -1225,13 +1246,14 @@ async function detail() {
   if (gctl) gctl.abort();
   if (!sampleFn || guideOff) { say('Подробный рассказ составляет ИИ-проводник. Он доступен, когда страница открыта в Claude; пока загляните в источники ниже.', out); return; }
   const ctl = gctl = new AbortController(), line = x => '— ' + x.t + ': ' + x.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join(' ');
-  say('Проводник собирает рассказ…', out); q('#rmoreBtn').disabled = true;
-  const prompt = 'Ты — проводник по исторической сцене «' + RM.aria + '» на образовательном сайте об истории Казахстана. Расскажи подробнее о находке «' + f.t + '» для школьника 16 лет.\n'
+  say('Алдар Косе собирает рассказ…', out); q('#rmoreBtn').disabled = true;
+  const prompt = WHO + ' Ты ведёшь посетителя по исторической сцене «' + RM.aria + '» на образовательном сайте об истории Казахстана. Расскажи подробнее о находке «' + f.t + '» для школьника 16 лет.\n'
     + 'Правила:\n1. От пяти до семи коротких предложений, каждое с новой строки. Без Markdown, по-русски.\n'
     + '2. Сначала перескажи своими словами то, что сказано о находке в материалах. Каждую такую строку начинай с метки из материалов: [Факт], [Реконструкция] или [Версия].\n'
     + '3. Затем можно добавить общеизвестный контекст, которого в материалах нет. Каждую такую строку начинай с метки [Без источника]. В этих строках не приводи точных дат, цифр и имён, если не уверен в них полностью.\n'
-    + '4. Ничего не выдумывай. Если добавить нечего, остановись на материалах.\n\n'
-    + 'Материалы о находке:\n' + line(f) + '\n\nОстальные материалы сцены:\n' + RM.about + '\n' + FINDS.filter(x => x !== f).map(line).join('\n') + '\n\nИсточники сцены:\n' + SRC[ik].join('\n');
+    + '4. Ничего не выдумывай. Если добавить нечего, остановись на материалах.\n'
+    + '5. Если в справке по датам у события есть оговорка о другом варианте даты, назови оба варианта.\n\n'
+    + 'Материалы о находке:\n' + line(f) + '\n\nОстальные материалы сцены:\n' + RM.about + '\n' + FINDS.filter(x => x !== f).map(line).join('\n') + '\n\nИсточники сцены:\n' + SRC[ik].join('\n') + datesFor(ik);
   try {
     const r = await sampleFn(prompt, { signal: ctl.signal, modelTier: 'quick', onText: u => { if (ctl === gctl) say(u.text, out); } });
     if (ctl !== gctl) return;
@@ -1271,6 +1293,96 @@ function openEvent(ev, btn) {
 function closeEvent() { q('#event').hidden = true; if (!zt) document.documentElement.style.overflow = ''; if (evBack) evBack.focus({ preventScroll: true }); }
 q('#ex').addEventListener('click', closeEvent);
 
+// ---- 25 dates: a numbered list where every card carries its own source link.
+// Row: [year, rubric, title, text, source URL, caveat, era number or event id]. Texts retell the team's source summary.
+const EH = 'https://e-history.kz/';
+const DATES = [
+  ['552', 'Государство', 'Тюркский каганат', 'Бумын разгромил жужаней и принял титул кагана. В 603 году каганат распался на Западный и Восточный.', EH + 'ru/history-of-kazakhstan/show/9136', 'Часть энциклопедий датирует каганат иначе: 551–745 годы.', 3],
+  ['704', 'Государство', 'Тюргешский каганат', 'Тюргеши установили власть в Семиречье, их ставки стояли в Суябе и Таразе. В 756 году власть перешла к карлукам; их каганат пал в 940-м.', EH + 'media/scorm/76/text/text.htm', 'Встречается и дата 702.', 3],
+  ['751', 'Битва', 'Атлахская битва', 'В долине Таласа войска Аббасидов разбили армию империи Тан. Исход решил переход карлуков на сторону арабов.', 'https://thediplomat.com/2016/01/the-battle-that-kept-the-chinese-out-of-central-asia/', 'Другое название — Таласская битва. Связь битвы с распространением бумаги оспаривается.', 3],
+  ['960', 'Вера', 'Ислам у Караханидов', 'Ислам объявлен государственной религией при Мусе, сыне Сатук Богра-хана. Сам Сатук принял ислам раньше.', EH + 'ru/chronology/event/57', 'Год обращения Сатука в источниках разный: 910, 915, 920 или 932.', 4],
+  ['1218', 'Событие', 'Отрарская катастрофа', 'В Отрар пришёл монгольский караван: 450 человек и 500 верблюдов. Наместник Кайыр-хан обвинил купцов в шпионаже и перебил их.', EH + 'ru/history-of-kazakhstan/show/9147', 'Отрар тогда принадлежал державе хорезмшахов.', 'otrar'],
+  ['1219–1220', 'Битва', 'Оборона Отрара', 'Осада длилась около пяти месяцев. Город пал в начале 1220 года, Кайыр-хана казнили.', EH + 'ru/news/show/4302', '', 4],
+  ['1347–1348', 'Государство', 'Могулистан', 'Эмир Пуладчи из племени дулат возглавил создание Могулистана.', EH + 'ru/history-of-kazakhstan/show/9150', '', 5],
+  ['1389–1405', 'Культура', 'Мавзолей Ясави', 'Мавзолей Ходжи Ахмеда Ясави построен по приказу Тимура и не завершён. В 2003 году он стал первым объектом Казахстана в списке ЮНЕСКО.', 'https://whc.unesco.org/en/list/1103/', '', 5],
+  ['1428', 'Государство', 'Ханство Абулхаира', 'В Туре ханом провозгласили 17-летнего шибанида Абулхаира. С 1446 года его столица — Сыгнак.', EH + 'ru/history-of-kazakhstan/show/9156', 'Это не Абулхаир, хан Младшего жуза: тот жил в XVIII веке.', 5],
+  ['1459', 'Событие', 'Откочёвка Керея и Жанибека', 'Султаны Керей и Жанибек, потомки Урус-хана, увели свои племена от Абулхаира в Западный Могулистан и получили земли на реке Чу и в Козыбасы.', EH + 'ru/chronology/event/483', 'Часть источников пишет шире: вторая половина 1450-х годов.', 6],
+  ['1465', 'Государство', 'Казахское ханство', 'По датировке Мухаммеда Хайдара Дулати ханство образовано в 1465 году. Первым ханом стал Керей.', EH + 'ru/news/show/6447', 'Встречается запись «1465–1466».', 'khanate'],
+  ['1511–1521', 'Государство', 'Касым-хан', 'Время расцвета: территория ханства раздвинулась почти до современных границ Казахстана.', EH + 'ru/chronology/event/116', '', 6],
+  ['1643', 'Битва', 'Орбулакская битва', 'Жангир и Жалантос-бахадур с отрядом около 600 воинов выстояли против многократно превосходящего войска Батура-хунтайджи.', EH + 'ru/educational-materials/show/12473', 'Численность войск оспаривается: на том же портале есть критический разбор.', 'orbulak'],
+  ['1723', 'Событие', '«Актабан шубырынды»', 'Ранней весной 1723 года джунгары вторглись в степь. Этот год называют годом великого бедствия.', EH + 'ru/chronology/event/496', '', 6],
+  ['1726', 'Событие', 'Курултай в Ордабасы', 'На курултае казахов в Ордабасы создано общее ополчение трёх жузов.', EH + 'ru/chronology/event/131', '', 6],
+  ['1728', 'Битва', 'Булантинская битва', 'Первая крупная победа над джунгарами — в междуречье Буланты и Белеуты у Улытау. Место позже назвали «Калмак кырылган».', EH + 'ru/chronology/event/131', 'В части пособий стоит 1726 год.', 6],
+  ['1729', 'Битва', 'Анракайская битва', 'Сражение у гор Анракай к югу от Балхаша шло около 40 дней. Войсками командовали Абулхаир, Богенбай и Кабанбай.', EH + 'ru/chronology/event/125', 'Битва шла в декабре 1729 — январе 1730 года, поэтому часть источников пишет 1730.', 6],
+  ['1731', 'Государство', 'Подданство Младшего жуза', 'Грамота Анны Иоанновны датирована 19 февраля, присягу хан Абулхаир принёс 10 октября. Подданство касалось только Младшего жуза.', EH + 'ru/prominent-figures/show/12613', 'В части источников присяга датирована 9 октября.', 6],
+  ['1771', 'Государство', 'Аблай — хан трёх жузов', 'Аблай стал ханом трёх жузов. Он лавировал между Россией и империей Цин.', 'https://www.britannica.com/biography/Ablai-Khan', '', 6],
+  ['1822–1824', 'Государство', 'Конец ханской власти', 'Ханскую власть упразднили в Среднем жузе в 1822 году и в Младшем — в 1824-м. В Старшем жузе это произошло в 1848 году.', 'https://www.britannica.com/topic/history-of-Kazakhstan', '', 6],
+  ['1837–1847', 'Событие', 'Восстание Кенесары', 'Внук Аблая Кенесары Касымов десять лет вёл восстание. В 1841 году его провозгласили ханом — последним.', EH + 'ru/history-of-kazakhstan/show/9190', '', 6],
+  ['1917', 'Государство', 'Алаш-Орда', 'Съезд в Оренбурге 5–13 декабря провозгласил автономию «Алаш» и Временный народный совет «Алаш-Орда». Председателем избрали Алихана Букейханова.', EH + 'ru/calendar/show/26879', '', 0],
+  ['1931–1933', 'Память', 'Голод', 'Комиссия Верховного Совета КазССР, работавшая в 1991–1992 годах, назвала главной причиной силовой перевод кочевников на оседлость.', 'https://www.inform.kz/ru/golod-1931-1933-godov-v-kazahstane-prichiny-i-sledstviya_a3789770', 'Оценки числа погибших расходятся: более 1,5 млн человек (С. Кэмерон) или около 2,5 млн казахов (Татимов, Алиев).', 0],
+  ['1937', 'Память', 'АЛЖИР', 'По приказу НКВД от 15 августа создано женское отделение Карлага. Через лагерь прошли более 18 тысяч женщин.', 'https://museum-alzhir.kz/ru', '', 0],
+  ['1991', 'Событие', 'Закрытие Семипалатинского полигона', 'Полигон закрыт 29 августа. Документы движения «Невада — Семипалатинск» включены в реестр ЮНЕСКО «Память мира».', 'https://www.unesco.org/en/memory-world/audiovisual-documents-international-antinuclear-movement-nevada-semipalatinsk', '', 0]
+];
+// photo slot per card (index in DATES); QIMG: cards whose photo is recognisable enough to ask about
+const DPH = { 0: '3-era', 3: 'd-aisha', 4: 'ev-otrar', 7: 'd-yasawi', 18: 'd-ablai', 20: 'd-kenesary', 21: 'd-alash', 23: 'd-alzhir', 24: 'd-polygon' }, QIMG = [7, 21, 23, 24];
+const elm = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; return x; };
+const srcA = url => { const a = elm('a', '', 'Источник: ' + new URL(url).hostname.replace('www.', '') + ' ↗'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; };
+const sheet = (eyebrow, title) => { evBack = q('#datesBtn'); const b = q('#eb'); b.textContent = ''; q('#ey').textContent = eyebrow; q('#et').textContent = title; q('#event').hidden = false; q('#event').scrollTop = 0; document.documentElement.style.overflow = 'hidden'; q('#ex').focus({ preventScroll: true }); return b; };
+function openDates() {
+  const b = sheet('От каганата до 1991 года', '25 дат'), top = elm('div', 'acts'), tb = elm('button', 'evb', 'Проверить себя: 10 вопросов');
+  tb.type = 'button'; tb.addEventListener('click', openTest); top.appendChild(tb);
+  b.append(elm('p', 'lead', 'Двадцать пять дат, которые стоит знать. У каждой — ссылка на источник.'), elm('p', '', 'Даты и ссылки взяты из сводки источников команды: портал e-history.kz, спецификация ЕНТ 2026, Britannica, ЮНЕСКО. Текст карточки — краткий пересказ. Сверяйте его по ссылке.'), top);
+  DATES.forEach(([year, rub, title, text, url, note, to], i) => {
+    const m = elm('article', 'mo'), acts = elm('div', 'acts'), ev = EVENTS.find(e => e.id === to);
+    acts.appendChild(srcA(url));
+    if (ev) { const go = elm('button', 'evb', 'Страница события'); go.type = 'button'; go.addEventListener('click', () => openEvent(ev, q('#datesBtn'))); acts.appendChild(go); }
+    else if (to) { const go = elm('button', 'evb', 'К эпохе «' + ERAS[to][0] + '»'); go.type = 'button'; go.addEventListener('click', () => { closeEvent(); jump(to); }); acts.appendChild(go); }
+    m.append(elm('span', 'no', String(i + 1).padStart(2, '0')), elm('h4', '', year + ' · ' + rub), elm('p', 'mt', title), elm('p', '', text));
+    if (note) m.appendChild(elm('p', 'mn', 'Оговорка: ' + note));
+    if (PHOTOS[DPH[i]]) m.appendChild(photo(DPH[i], title));
+    m.appendChild(acts); b.appendChild(m);
+  });
+  [...b.children].forEach((c, i) => { c.style.animationDelay = Math.min(i, 8) * 60 + 'ms'; });
+}
+q('#datesBtn').addEventListener('click', openDates);
+
+// ---- self-test in the exam's format: four options, one correct. Tasks are built from DATES, so every answer has its source.
+const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function openTest() {
+  const b = sheet('Формат ЕНТ: один ответ из четырёх', 'Тест по 25 датам'), order = shuf(DATES.map((_, i) => i)).slice(0, 10);
+  let n = 0, score = 0;
+  const step = () => {
+    b.textContent = ''; q('#event').scrollTop = 0;
+    if (n === order.length) {
+      const acts = elm('div', 'acts'), again = elm('button', 'evb', 'Ещё раз'), list = elm('button', 'evb', 'К 25 датам');
+      again.type = list.type = 'button'; again.addEventListener('click', openTest); list.addEventListener('click', openDates); acts.append(again, list);
+      const res = elm('p', 'lead', 'Результат: ' + score + ' из ' + order.length); res.setAttribute('role', 'status');
+      b.append(res, elm('p', '', 'Вопросы каждый раз выбираются заново из 25 дат. В настоящем ЕНТ по истории Казахстана 20 заданий.'), acts); again.focus({ preventScroll: true }); return;
+    }
+    const i = order[n], [year, , title, text, url, note] = DATES[i], ph = QIMG.includes(i) && PHOTOS[DPH[i]];
+    const kind = ph ? 'img' : n % 2 ? 'year' : 'event', col = kind === 'year' ? 0 : 2, right = DATES[i][col];
+    const opts = shuf([right, ...shuf(DATES.filter((_, j) => j !== i).map(d => d[col])).slice(0, 3)]);
+    b.append(elm('h4', '', 'Вопрос ' + (n + 1) + ' из ' + order.length), elm('p', 'lead', kind === 'year' ? 'К какой дате относится «' + title.replace(/[«»]/g, '') + '»?' : kind === 'event' ? 'Что относится к дате ' + year + '?' : 'С каким событием связан этот снимок?'));
+    if (ph) { const im = elm('img', 'qimg'), cr = elm('p', 'mn', 'Фото: ' + ph.by + '. '); im.src = ph.src; im.alt = 'Снимок к вопросу'; if (ph.file) cr.appendChild(srcLink(ph)); b.append(im, cr); }
+    const box = elm('div', 'qopt'), fb = elm('div'); fb.setAttribute('role', 'status');
+    opts.forEach((o, k) => {
+      const ob = elm('button', 'evb', 'АБВГ'[k] + '. ' + o); ob.type = 'button'; box.appendChild(ob);
+      ob.addEventListener('click', () => {
+        const ok = o === right; if (ok) score++;
+        [...box.children].forEach((x, kk) => { x.disabled = true; if (opts[kk] === right) { x.classList.add('ok'); x.textContent = '✓ ' + x.textContent; } });
+        if (!ok) { ob.classList.add('bad'); ob.textContent = '✕ ' + ob.textContent; }
+        const acts = elm('div', 'acts'), nx = elm('button', 'evb', n + 1 === order.length ? 'Результат' : 'Дальше');
+        nx.type = 'button'; nx.addEventListener('click', () => { n++; step(); }); acts.append(srcA(url), nx);
+        fb.append(elm('p', '', (ok ? 'Верно. ' : 'Неверно. ') + year + ' — ' + title + '. ' + text));
+        if (note) fb.appendChild(elm('p', 'mn', 'Оговорка: ' + note));
+        fb.appendChild(acts); nx.focus({ preventScroll: true });
+      });
+    });
+    b.append(box, fb); if (n) box.firstChild.focus({ preventScroll: true });
+  };
+  step();
+}
+
 // ---- sources and credits: literature, image attribution, AI tools
 q('#credBtn').addEventListener('click', () => {
   evBack = q('#credBtn'); const b = q('#eb'); b.textContent = ''; q('#ey').textContent = 'Что и откуда'; q('#et').textContent = 'Источники и авторы';
@@ -1279,7 +1391,7 @@ q('#credBtn').addEventListener('click', () => {
   for (let k = 1; k <= 6; k++) sec('Литература · ' + ERAS[k][0], SRC[k]);
   EVENTS.forEach(ev => sec('Событие · ' + ev.t, ev.src));
   sec('Изображения', Object.keys(PHOTOS).sort().map(key => { const ph = PHOTOS[key], out = [(ph.kind ? ph.kind + '. ' : '') + (ph.note || key) + ' — ' + ph.by + '. ']; if (ph.file) out.push(srcLink(ph)); return out; }));
-  sec('ИИ-инструменты', ['Claude (Anthropic): код сайта, отрисовка сцен эпох, черновики текстов и ответы проводника по материалам сцены.', 'Фотографии сняты людьми и взяты с Wikimedia Commons. Сгенерированных ИИ фотографий на сайте нет.']);
+  sec('ИИ-инструменты', ['Claude (Anthropic): код сайта, отрисовка сцен эпох, черновики текстов и ответы проводника по материалам сцены.', 'Алдар Косе — образ проводника из казахских сказок. Его реплики составляет Claude.', 'Фотографии сняты людьми и взяты с Wikimedia Commons. Сгенерированных ИИ фотографий на сайте нет.']);
   [...b.children].forEach((c, i) => { c.style.animationDelay = Math.min(i, 8) * 60 + 'ms'; });
   q('#event').hidden = false; q('#event').scrollTop = 0; document.documentElement.style.overflow = 'hidden'; q('#ex').focus({ preventScroll: true });
 });
