@@ -222,6 +222,7 @@ button{font:inherit}
 .mo .evb{min-height:40px;padding:0 16px;font-size:13px}
 #eb .mo .ph{aspect-ratio:16/9;max-width:560px;margin:6px 0 0}
 #eb .mo .ph img{object-position:center 25%}
+.dh{margin:18px 0 0;font:500 clamp(26px,3vw,36px)/1.1 var(--display);color:#F5C55E;scroll-margin-top:16px}
 .qopt{display:flex;flex-direction:column;gap:10px;max-width:560px}
 .qopt .evb{text-align:left;padding-block:10px}
 .qopt .evb:disabled{cursor:default}
@@ -646,6 +647,7 @@ panels.forEach((pn, k) => {
   const z = pn.querySelector('.quiz'); if (!z) return;
   const row = document.createElement('div'), b = document.createElement('button'); row.className = 'acts'; b.type = 'button'; b.className = 'enter'; b.textContent = 'Войти в эпоху';
   b.addEventListener('click', () => enter(k, b)); row.appendChild(b);
+  const dp = document.createElement('button'); dp.type = 'button'; dp.className = 'evb'; dp.textContent = 'Глубже в эпоху ↓'; dp.addEventListener('click', () => openDeep(k, dp)); row.appendChild(dp);
   EVENTS.filter(ev => ev.era === k).forEach(ev => { const eb = document.createElement('button'); eb.type = 'button'; eb.className = 'evb'; eb.textContent = 'Событие: ' + ev.t; eb.addEventListener('click', () => openEvent(ev, eb)); row.appendChild(eb); });
   pn.insertBefore(row, z);
 });
@@ -1212,7 +1214,7 @@ const gmode = () => {
 if (window.claude && window.claude.use) window.claude.use('sample').then(f => { sampleFn = f; gmode(); }, () => {});
 const WHO = 'Ты — Алдар Косе, находчивый герой казахских сказок. Говори живо, можно с одной лёгкой шуткой, но факты передавай точно: шутка не должна менять их смысл.';
 // dates of this era from the 25-dates list, with their caveats: lets the guide name both variants of a disputed date
-const datesFor = k => { const rows = DATES.filter(d => (typeof d[6] === 'number' ? d[6] : (EVENTS.find(e => e.id === d[6]) || {}).era) === +k); return rows.length ? '\n\nСправка по датам:\n' + rows.map(d => '— ' + d[0] + ': ' + d[2] + '. ' + d[3] + (d[5] ? ' Оговорка: ' + d[5] : '')).join('\n') : ''; };
+const datesFor = k => { const rows = DATES.filter(d => eraOf(d) === +k), pe = PEOPLE.filter(x => x[0] === +k); return (rows.length ? '\n\nСправка по датам:\n' + rows.map(d => '— ' + d[0] + ': ' + d[2] + '. ' + d[3] + (d[5] ? ' Оговорка: ' + d[5] : '')).join('\n') : '') + (pe.length ? '\n\nСправка по людям эпохи (помечай [Факт]):\n' + pe.map(x => '— ' + x[1] + ' (' + x[2] + '): ' + x[3] + (x[5] ? ' Оговорка: ' + x[5] : '')).join('\n') : ''); };
 const canned = idx => say(FINDS[idx].s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join('\n'));
 async function ask(text, idx) {
   if (gctl) gctl.abort();
@@ -1327,21 +1329,74 @@ const DATES = [
 const DPH = { 0: '3-era', 3: 'd-aisha', 4: 'ev-otrar', 7: 'd-yasawi', 18: 'd-ablai', 20: 'd-kenesary', 21: 'd-alash', 23: 'd-alzhir', 24: 'd-polygon' }, QIMG = [7, 21, 23, 24];
 const elm = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; return x; };
 const srcA = url => { const a = elm('a', '', 'Источник: ' + new URL(url).hostname.replace('www.', '') + ' ↗'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; return a; };
-const sheet = (eyebrow, title) => { evBack = q('#datesBtn'); const b = q('#eb'); b.textContent = ''; q('#ey').textContent = eyebrow; q('#et').textContent = title; q('#event').hidden = false; q('#event').scrollTop = 0; document.documentElement.style.overflow = 'hidden'; q('#ex').focus({ preventScroll: true }); return b; };
+const sheet = (eyebrow, title, back = q('#datesBtn')) => { evBack = back; const b = q('#eb'); b.textContent = ''; q('#ey').textContent = eyebrow; q('#et').textContent = title; q('#event').hidden = false; q('#event').scrollTop = 0; document.documentElement.style.overflow = 'hidden'; q('#ex').focus({ preventScroll: true }); return b; };
+const eraOf = d => typeof d[6] === 'number' ? d[6] : (EVENTS.find(e => e.id === d[6]) || {}).era;
+// lines: plain strings, or [tag key, text] pairs as in the scene finds
+const card = (no, head, title, lines, note, phKey, acts) => {
+  const m = elm('article', 'mo'), row = elm('div', 'acts'); row.append(...acts);
+  m.append(elm('span', 'no', String(no).padStart(2, '0')), elm('h4', '', head), elm('p', 'mt', title));
+  lines.forEach(l => { const pp = elm('p'); if (Array.isArray(l)) pp.append(elm('span', 'tag ' + l[0], TAGN[l[0]]), ' ' + l[1]); else pp.textContent = l; m.appendChild(pp); });
+  if (note) m.appendChild(elm('p', 'mn', 'Оговорка: ' + note));
+  if (PHOTOS[phKey]) m.appendChild(photo(phKey, title));
+  if (acts.length) m.appendChild(row);
+  return m;
+};
+const dateCard = (i, no, inEra) => {
+  const [year, rub, title, text, url, note, to] = DATES[i], acts = [srcA(url)], ev = EVENTS.find(e => e.id === to), back = evBack;
+  if (ev) { const go = elm('button', 'evb', 'Страница события'); go.type = 'button'; go.addEventListener('click', () => openEvent(ev, back)); acts.push(go); }
+  else if (to && !inEra) { const go = elm('button', 'evb', 'К эпохе «' + ERAS[to][0] + '»'); go.type = 'button'; go.addEventListener('click', () => { closeEvent(); jump(to); }); acts.push(go); }
+  return card(no, year + ' · ' + rub, title, [text], note, DPH[i], acts);
+};
 function openDates() {
   const b = sheet('От каганата до 1991 года', '25 дат'), top = elm('div', 'acts'), tb = elm('button', 'evb', 'Проверить себя: 10 вопросов');
   tb.type = 'button'; tb.addEventListener('click', openTest); top.appendChild(tb);
   b.append(elm('p', 'lead', 'Двадцать пять дат, которые стоит знать. У каждой — ссылка на источник.'), elm('p', '', 'Даты и ссылки взяты из сводки источников команды: портал e-history.kz, спецификация ЕНТ 2026, Britannica, ЮНЕСКО. Текст карточки — краткий пересказ. Сверяйте его по ссылке.'), top);
-  DATES.forEach(([year, rub, title, text, url, note, to], i) => {
-    const m = elm('article', 'mo'), acts = elm('div', 'acts'), ev = EVENTS.find(e => e.id === to);
-    acts.appendChild(srcA(url));
-    if (ev) { const go = elm('button', 'evb', 'Страница события'); go.type = 'button'; go.addEventListener('click', () => openEvent(ev, q('#datesBtn'))); acts.appendChild(go); }
-    else if (to) { const go = elm('button', 'evb', 'К эпохе «' + ERAS[to][0] + '»'); go.type = 'button'; go.addEventListener('click', () => { closeEvent(); jump(to); }); acts.appendChild(go); }
-    m.append(elm('span', 'no', String(i + 1).padStart(2, '0')), elm('h4', '', year + ' · ' + rub), elm('p', 'mt', title), elm('p', '', text));
-    if (note) m.appendChild(elm('p', 'mn', 'Оговорка: ' + note));
-    if (PHOTOS[DPH[i]]) m.appendChild(photo(DPH[i], title));
-    m.appendChild(acts); b.appendChild(m);
-  });
+  DATES.forEach((d, i) => b.appendChild(dateCard(i, i + 1)));
+  [...b.children].forEach((c, i) => { c.style.animationDelay = Math.min(i, 8) * 60 + 'ms'; });
+}
+
+// ---- deeper into one era: its dates, people, events, the scene's finds and the literature on one long page.
+// Row: [era, name, role and years, text, source URL, caveat, photo slot]. Texts retell the linked e-history.kz pages and the team's source summary.
+const PF = EH + 'ru/prominent-figures/show/', ENT = 'https://testcenter.kz/wp-content/uploads/2025/10/23_%D0%98%D1%81%D1%82%D0%BE%D1%80%D0%B8%D1%8F-%D0%9A%D0%B0%D0%B7%D0%B0%D1%85%D1%81%D1%82%D0%B0%D0%BD%D0%B0.pdf';
+const NOSRC = 'Отдельной открытой страницы об этом хане мы не нашли. Он назван в темах 13–15 спецификации ЕНТ; подробности — в учебнике 7 класса.';
+const PEOPLE = [
+  [3, 'Бумын', 'Каган · 552', 'Разгромил жужаней и принял титул кагана. В том же году умер.', EH + 'ru/history-of-kazakhstan/show/9136', ''],
+  [3, 'Сулу', 'Каган тюргешей · 715–738', 'При нём Тюргешский каганат окреп.', EH + 'ru/history-of-kazakhstan/show/9136', ''],
+  [4, 'Сатук Богра-хан', 'Основатель династии Караханидов', 'Первым из Караханидов лично принял ислам.', 'https://iie.kz/?p=26014', 'Год его обращения в источниках разный: 910, 915, 920 или 932.'],
+  [4, 'Муса', 'Хан Караханидов · 960', 'Сын Сатук Богра-хана. При нём ислам объявлен государственной религией.', EH + 'ru/chronology/event/57', ''],
+  [4, 'Кайыр-хан', 'Наместник Отрара', 'Он же Гаир-хан Иналчик. В 1218 году обвинил купцов монгольского каравана в шпионаже и перебил их. После падения Отрара его казнили.', EH + 'ru/history-of-kazakhstan/show/9147', ''],
+  [5, 'Джучи', 'Старший сын Чингисхана', 'Степь вошла в его улус. Мавзолей, носящий его имя, стоит в Улытау.', PF + '12808', '', '5-4'],
+  [5, 'Пуладчи', 'Эмир из племени дулат · 1347–1348', 'Возглавил создание Могулистана.', EH + 'ru/history-of-kazakhstan/show/9150', ''],
+  [5, 'Тимур', 'Эмир', 'По его приказу в 1389–1405 годах строили мавзолей Ходжи Ахмеда Ясави. Его войска вторгались в Ак Орду.', 'https://whc.unesco.org/en/list/1103/', '', 'd-yasawi'],
+  [5, 'Абулхаир', 'Хан из Шибанидов · 1428–1468', 'Провозглашён ханом в 17 лет. После поражения от ойратов в 1457 году его авторитет упал. Умер в походе на Жетысу.', EH + 'ru/history-of-kazakhstan/show/9156', 'Это не Абулхаир, хан Младшего жуза: тот жил в XVIII веке.'],
+  [6, 'Керей', 'Первый хан · умер около 1473/74', 'Один из основателей Казахского ханства, правнук Урус-хана.', PF + '12623', ''],
+  [6, 'Жанибек', 'Хан · предположительно 1474–1480', 'Один из основателей ханства. Вместе с Кереем увёл свои племена от Абулхаира.', PF + '12638', ''],
+  [6, 'Бурундук', 'Хан · предположительно 1480–1511', 'Сын Керея, третий хан.', PF + '12639', ''],
+  [6, 'Касым', 'Хан · 1511–1521', 'Сын Жанибека. При нём территория ханства раздвинулась почти до современных границ Казахстана.', PF + '12640', 'Годы правления в источниках расходятся: встречаются также 1511–1518 и 1513–1524.'],
+  [6, 'Мамаш', 'Хан · предположительно 1518–1523', 'Сын Касыма, пятый хан.', PF + '12643', ''],
+  [6, 'Тахир', 'Хан · 1520-е годы', 'Племянник Касыма, шестой хан. Не смог остановить междоусобицы, и подданные стали откочёвывать от него.', PF + '12658', 'Годы правления называют по-разному: начало — 1521–1523, конец — 1529–1533.'],
+  [6, 'Хакназар', 'Хан · 1538–1580', 'Сын Касыма. Заново объединил ханство; с его именем связывают усиление государства с 1540-х годов.', PF + '12654', 'На портале e-history.kz он записан как Акназар.'],
+  [6, 'Тауекел', 'Хан', 'Взял Ташкент.', ENT, NOSRC],
+  [6, 'Есим', 'Хан', 'Известен сводом права «Есім ханның ескі жолы». Дед хана Тауке.', ENT, NOSRC],
+  [6, 'Жангир', 'Хан · битва 1643 года', 'Он же Салкам Жангир, отец Тауке. У Орбулака с отрядом около 600 воинов и с помощью Жалантос-бахадура выстоял против войска Батура-хунтайджи.', EH + 'ru/educational-materials/show/12473', 'Численность войск оспаривается.'],
+  [6, 'Тауке', 'Хан · умер в 1718 году', 'Автор свода законов «Жеты жаргы» — вместе с биями Толе, Казыбеком и Айтеке. Опирался на биев, создал ханский совет и совет биев.', PF + '12646', ''],
+  [6, 'Абулхаир', 'Хан Младшего жуза', 'В 1731 году принял российское подданство. Был среди командующих в Анракайской битве.', PF + '12613', 'Это не хан Абулхаир из Шибанидов: тот жил в XV веке.'],
+  [6, 'Аблай', 'Хан трёх жузов с 1771 года', 'Лавировал между Россией и империей Цин.', PF + '12614', 'Прижизненных портретов хана не сохранилось.', 'd-ablai'],
+  [6, 'Кенесары', 'Последний хан · 1841–1847', 'Внук Аблая, родился в 1802 году. С 1837 по 1847 год вёл восстание против Российской империи.', PF + '12622', '', 'd-kenesary']
+];
+function openDeep(k, btn) {
+  const b = sheet('Эпоха 0' + k + ' · ' + ERAS[k][1], ERAS[k][0], btn), toc = elm('div', 'acts'), lede = panels[k].querySelector('.lede'), R = ROOMS[k];
+  const part = (name, n) => { const label = name + (n ? ' · ' + n : ''), h = elm('h3', 'dh', label), tb = elm('button', 'evb', label); tb.type = 'button'; tb.addEventListener('click', () => h.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })); toc.appendChild(tb); b.appendChild(h); };
+  b.append(elm('p', 'lead', lede ? lede.lastChild.textContent.trim() : ''), toc);
+  const di = DATES.map((d, i) => i).filter(i => eraOf(DATES[i]) === k), pe = PEOPLE.filter(x => x[0] === k), evs = EVENTS.filter(e => e.era === k);
+  if (di.length) { part('Даты', di.length); di.forEach((i, n) => b.appendChild(dateCard(i, n + 1, true))); }
+  if (pe.length) { part(k === 6 ? 'Ханы' : 'Люди', pe.length); pe.forEach(([, name, role, text, url, note, ph], n) => b.appendChild(card(n + 1, role, name, [text], note, ph, [srcA(url)]))); }
+  if (evs.length) { part('События', evs.length); const row = elm('div', 'acts'); evs.forEach(ev => { const go = elm('button', 'evb', ev.d + ' · ' + ev.t); go.type = 'button'; go.addEventListener('click', () => openEvent(ev, btn)); row.appendChild(go); }); b.appendChild(row); }
+  if (R) {
+    part('Находки', R.finds.length); const row = elm('div', 'acts'), go = elm('button', 'evb', 'Искать находки в сцене'); go.type = 'button'; go.addEventListener('click', () => { closeEvent(); enter(k, btn); }); row.appendChild(go);
+    b.append(elm('p', '', R.about), row); R.finds.forEach((f, i) => b.appendChild(card(i + 1, R.name, f.t, f.s, '', k + '-' + i, [])));
+  }
+  part('Литература'); const sb = srcBox(SRC[k]); sb.open = true; b.appendChild(sb);
   [...b.children].forEach((c, i) => { c.style.animationDelay = Math.min(i, 8) * 60 + 'ms'; });
 }
 q('#datesBtn').addEventListener('click', openDates);
