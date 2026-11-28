@@ -527,6 +527,24 @@ html:has(#stage.in) .akfab,html:has(#stage.deep) .akfab,html:has(#event:not([hid
 .langs button:hover{transform:translateY(-2px)}
 .langs button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#0A0F22}
 @media (min-width:1900px){.langs{gap:.5vw}.langs button{min-height:2.6vw;padding-inline:1.1vw;font-size:.8vw}}
+/* --- phones: no counter in the bar, a compact guide button, tighter era screen on short displays */
+@media (max-width:520px){
+  .tools .seals,.seals{display:none}
+  .akfab{min-height:0;padding:3px;bottom:12px;right:10px}
+  .akfab span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .akfab .ak{width:46px;height:46px}
+}
+@media (max-width:520px) and (max-height:760px){
+  .panel{gap:9px;padding-top:106px}
+  .title{font-size:clamp(34px,12.5vw,96px)}
+  .lede{font-size:14px}
+  .ways{gap:8px}
+  .way{padding:10px 12px}
+  .way .wd{display:none}
+  .way .wc{margin-top:4px;padding:6px 14px}
+  .chap{gap:2px 22px}
+  .cue{display:none}
+}
 </style>
 
 <main id="feed"></main>
