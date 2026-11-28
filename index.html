@@ -548,6 +548,26 @@ html:has(#stage.in) .akfab,html:has(#stage.deep) .akfab,html:has(#event:not([hid
   .chap{gap:2px 22px}
   .cue{display:none}
 }
+
+/* achievement banner in the manner of Dark Souls: a dark band across the screen, a gold serif title that settles in with a ghost echo */
+#ach{position:fixed;inset:0;z-index:95;display:grid;place-items:center;pointer-events:none;background:rgba(0,0,0,0)}
+#ach.on{animation:achDim 6s ease forwards}
+#ach[hidden]{display:none}
+#ach .achb{box-sizing:border-box;width:100%;padding:7vh 24px 7.4vh;text-align:center;opacity:0;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.93) 20%,rgba(0,0,0,.95) 50%,rgba(0,0,0,.93) 80%,rgba(0,0,0,0))}
+#ach .achk{margin:0 0 .9em;font:500 clamp(11px,1vw,14px)/1 'JetBrains Mono',monospace;letter-spacing:.38em;text-transform:uppercase;color:rgba(233,215,159,.75)}
+#ach .acht{position:relative;display:inline-block;margin:0;max-width:94vw;font:500 clamp(26px,4.2vw,66px)/1.05 var(--display);letter-spacing:.08em;text-transform:uppercase;color:#ead9a2;text-shadow:0 0 22px rgba(234,196,112,.5),0 2px 2px rgba(0,0,0,.9)}
+#ach .acht::after{content:attr(data-t);position:absolute;inset:0;color:transparent;text-shadow:0 0 1px rgba(234,214,160,.55);opacity:0}
+#ach .achs{margin:.7em 0 0;font:italic 500 clamp(17px,1.8vw,26px)/1.2 var(--display);color:#cbbd96}
+#ach.on .achb{animation:achBand 6s ease forwards}
+#ach.on .acht{animation:achIn 6s cubic-bezier(.2,.7,.2,1) forwards}
+#ach.on .acht::after{animation:achEcho 2.4s .5s ease-out forwards}
+#ach.on .achk,#ach.on .achs{animation:achSub 6s ease forwards}
+@keyframes achBand{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+@keyframes achDim{0%{background:rgba(0,0,0,0)}12%,80%{background:rgba(0,0,0,.5)}100%{background:rgba(0,0,0,0)}}
+@keyframes achIn{0%{opacity:0;transform:scale(1.12);filter:blur(12px)}22%,80%{opacity:1;transform:scale(1);filter:blur(0)}100%{opacity:0;transform:scale(1);filter:blur(4px)}}
+@keyframes achEcho{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.22)}}
+@keyframes achSub{0%,18%{opacity:0;transform:translateY(6px)}32%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){#ach.on .achb,#ach.on .acht,#ach.on .achk,#ach.on .achs{animation:achFade 3.6s linear forwards}#ach.on .acht::after{animation:none}@keyframes achFade{0%{opacity:0}10%,85%{opacity:1}100%{opacity:0}}}
 </style>
 
 <main id="feed"></main>
@@ -731,6 +751,7 @@ html:has(#stage.in) .akfab,html:has(#stage.deep) .akfab,html:has(#event:not([hid
 </div>
 </div>
 
+<div id="ach" role="status" aria-live="polite" hidden><div class="achb"><p class="achk">Казахское ханство</p><p class="acht">Новое достижение открыто</p><p class="achs">Вы дошли до последней эпохи</p></div></div>
 <script>
 (() => {
 const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
@@ -904,6 +925,56 @@ panels.forEach((pn, k) => {
 });
 addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; });
 
+// ---- achievements: a Dark Souls-style banner with a synthesized sound when a chapter is reached for the first time.
+// Keyed by era; add an entry here to give another chapter its own achievement. Shown once per browser; "Сбросить прогресс" clears it.
+const ACH = { 6: { k: 'Казахское ханство', t: 'Новое достижение открыто', s: 'Вы дошли до последней эпохи' } };
+let AC = null, achT = 0;
+const actx = () => {   // browsers start audio only after a click or a key, so the context is created on the first gesture
+  if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); } catch (e) { return null; } }
+  if (AC.state === 'suspended') AC.resume().catch(() => {});
+  return AC;
+};
+['pointerdown', 'keydown', 'touchend'].forEach(n => addEventListener(n, actx, { once: true, passive: true }));
+function achSound(a) {
+  const t0 = a.currentTime + .04, sr = a.sampleRate, out = a.createGain(), rv = a.createConvolver(), wet = a.createGain();
+  const ir = a.createBuffer(2, sr * 3.4, sr);   // generated hall reverb, no audio files
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3.2; }
+  rv.buffer = ir; out.gain.value = .42; wet.gain.value = .6; out.connect(a.destination); out.connect(rv); rv.connect(wet); wet.connect(a.destination);
+  const env = (g, at, peak, dec) => { g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(peak, t0 + at + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + at + dec); };
+  // 1. a rising breath of filtered noise
+  const nb = a.createBuffer(1, sr * 1.6, sr), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+  const ns = a.createBufferSource(), lp = a.createBiquadFilter(), ng = a.createGain(); ns.buffer = nb; lp.type = 'lowpass'; lp.Q.value = 4;
+  lp.frequency.setValueAtTime(180, t0); lp.frequency.exponentialRampToValueAtTime(2400, t0 + 1.1);
+  ng.gain.setValueAtTime(0, t0); ng.gain.linearRampToValueAtTime(.16, t0 + .9); ng.gain.linearRampToValueAtTime(0, t0 + 1.5);
+  ns.connect(lp); lp.connect(ng); ng.connect(out); ns.start(t0); ns.stop(t0 + 1.6);
+  // 2. a low gong: inharmonic partials of G1
+  [[1, .5, 5], [2.01, .22, 3.6], [2.76, .16, 3], [4.07, .09, 2.2], [5.43, .05, 1.6]].forEach(([r, v, dec]) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 49 * r * 2; o.connect(g); g.connect(out); env(g, .95, v, dec); o.start(t0 + .95); o.stop(t0 + .95 + dec); });
+  // 3. a dark choir chord, G minor, swelling under the title
+  [196, 233.08, 293.66, 392].forEach((f, i) => [-6, 6].forEach(dt => {
+    const o = a.createOscillator(), f2 = a.createBiquadFilter(), g = a.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = dt;
+    f2.type = 'lowpass'; f2.frequency.value = 1100; o.connect(f2); f2.connect(g); g.connect(out);
+    g.gain.setValueAtTime(0, t0 + .95); g.gain.linearRampToValueAtTime(.028 - i * .004, t0 + 1.6); g.gain.setValueAtTime(.028 - i * .004, t0 + 3.4); g.gain.exponentialRampToValueAtTime(.0001, t0 + 5.6);
+    o.start(t0 + .95); o.stop(t0 + 5.7);
+  }));
+  // 4. a bright bell on top
+  [[784, .07, 2.6], [1176, .04, 2], [1568, .025, 1.4]].forEach(([f, v, dec]) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; o.connect(g); g.connect(out); env(g, 1.05, v, dec); o.start(t0 + 1.05); o.stop(t0 + 1.05 + dec); });
+}
+function achShow(A) {
+  const el = q('#ach'); el.querySelector('.achk').textContent = A.k; el.querySelector('.acht').textContent = A.t; el.querySelector('.achs').textContent = A.s;
+  el.hidden = false; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  requestAnimationFrame(() => { const t = el.querySelector('.acht'); t.dataset.t = t.textContent; });   // the echo copies the translated title
+  const a = voiceOn && AC && AC.state === 'running' ? AC : null; if (a) achSound(a);
+  clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('on'); el.hidden = true; }, reduce ? 3800 : 6200);
+}
+function achieve(k) {
+  let done = {}; try { done = JSON.parse(localStorage.getItem('daur-ach')) || {}; } catch (e) {}
+  if (done[k]) return; done[k] = 1; try { localStorage.setItem('daur-ach', JSON.stringify(done)); } catch (e) {}
+  achShow(ACH[k]);
+}
+// the era must hold for a moment: passing through it on a fast scroll does not count
+const achWatch = k => { clearTimeout(achT); if (ACH[k]) achT = setTimeout(() => { if (cur === k && !zt && !deepOn) achieve(k); }, 900); };
+window.daurAchieve = k => achShow(ACH[k] || ACH[6]);   // for the demo: replay from the console
+
 function ridge(lay, base, amp, rg, off, period, color) {
   ctx.beginPath(); ctx.moveTo(0, H);
   for (let x = 0; x <= W + 6; x += 6) ctx.lineTo(x, base - amp * hgt(lay, (x + off) / period, rg));
@@ -1018,7 +1089,7 @@ function frame(t) {
   fillEl.style.height = 'calc(' + p / (N - 1) * 100 + '% + 10px)';
   stage.style.setProperty('--acc', css(acc)); stage.style.setProperty('--bg', css(c(0)));
   const act = Math.round(p);
-  if (act !== cur) { cur = act; ticks.forEach((b, k) => b.classList.toggle('on', k === act)); }
+  if (act !== cur) { cur = act; ticks.forEach((b, k) => b.classList.toggle('on', k === act)); achWatch(act); }
   const y = Math.round(YEARS[i] + (YEARS[i + 1] - YEARS[i]) * lf), ytxt = Math.abs(y) + (y < 0 ? 'b' : 'a');
   if (ytxt !== lastYear) { lastYear = ytxt; yb.textContent = Math.abs(y); ys.textContent = y < 0 ? 'до н. э.' : 'н. э.'; }
 
@@ -1446,8 +1517,8 @@ fetch('photos.json').then(r => r.ok ? r.json() : {}).then(d => { PHOTOS = d || {
 
 // ---- sources of each scene, shown in every card and given to the guide
 const SRC = {
-  1: ['Максимова А. Г., Ермолаева А. С., Марьяшев А. Н. Наскальные изображения урочища Тамгалы. — Алма-Ата: Өнер, 1985.', 'Рогожинский А. Е. Петроглифы археологического ландшафта Тамгалы. — Алматы, 2011.', 'Список всемирного наследия ЮНЕСКО, № 1145.'],
-  2: ['Акишев К. А. Курган Иссык. Искусство саков Казахстана. — М.: Искусство, 1978.', 'Акишев А. К. Искусство и мифология саков. — Алма-Ата: Наука, 1984.'],
+  1: ['Максимова А. Г., Ермолаева А. С., Марьяшев А. Н. Наскальные изображения урочища Тамгалы. — Алма-Ата: Өнер, 1985.', 'Рогожинский А. Е. Петроглифы археологического ландшафта Тамгалы. — Алматы, 2011.', 'Список всемирного наследия ЮНЕСКО, № 1145.', 'Маргулан А. Х. Бегазы-дандыбаевская культура Центрального Казахстана. — Алма-Ата: Наука, 1979.', 'Outram A. K. et al. The Earliest Horse Harnessing and Milking // Science. 2009. Vol. 323.', 'Gaunitz C. et al. Ancient genomes revisit the ancestry of domestic and Przewalski’s horses // Science. 2018. Vol. 360.'],
+  2: ['Акишев К. А. Курган Иссык. Искусство саков Казахстана. — М.: Искусство, 1978.', 'Акишев А. К. Искусство и мифология саков. — Алма-Ата: Наука, 1984.', 'Геродот. История. Кн. I, 201–214.', 'Диодор Сицилийский. Историческая библиотека. Кн. II, 34.', 'Schmitt R. Zarinaia // Encyclopædia Iranica. 2011.'],
   3: ['Шер Я. А. Каменные изваяния Семиречья. — М.; Л.: Наука, 1966.', 'Кляшторный С. Г. Древнетюркские рунические памятники как источник по истории Средней Азии. — М.: Наука, 1964.', 'Ермоленко Л. Н. Средневековые каменные изваяния казахстанских степей. — Новосибирск, 2004.'],
   4: ['Акишев К. А., Байпаков К. М., Ерзакович Л. Б. Древний Отрар. — Алма-Ата: Наука, 1972.', 'Байпаков К. М. Средневековая городская культура Южного Казахстана и Семиречья. — Алма-Ата: Наука, 1986.'],
   5: ['Маргулан А. Х., Акишев К. А., Кадырбаев М. К., Оразбаев А. М. Древняя культура Центрального Казахстана. — Алма-Ата: Наука, 1966.', 'Рашид ад-Дин. Сборник летописей. Т. 2. — М.; Л.: Изд-во АН СССР, 1960.'],
@@ -1482,7 +1553,7 @@ const gmode = () => {
 if (window.claude && window.claude.use) window.claude.use('sample').then(f => { sampleFn = f; gmode(); }, () => {});
 const WHO = 'Ты — Алдар Косе, находчивый герой казахских сказок. Говори живо, можно с одной лёгкой шуткой, но факты передавай точно: шутка не должна менять их смысл.';
 // dates of this era from the 25-dates list, with their caveats: lets the guide name both variants of a disputed date
-const datesFor = k => { const rows = DATES.filter(d => eraOf(d) === +k), pe = PEOPLE.filter(x => x[0] === +k); return (rows.length ? '\n\nСправка по датам:\n' + rows.map(d => '— ' + d[0] + ': ' + d[2] + '. ' + d[3] + (d[5] ? ' Оговорка: ' + d[5] : '')).join('\n') : '') + (pe.length ? '\n\nСправка по людям эпохи (помечай [Факт]):\n' + pe.map(x => '— ' + x[1] + ' (' + x[2] + '): ' + x[3] + (x[5] ? ' Оговорка: ' + x[5] : '')).join('\n') : ''); };
+const datesFor = k => { const rows = DATES.filter(d => eraOf(d) === +k), pe = PEOPLE.filter(x => x[0] === +k); return (rows.length ? '\n\nСправка по датам:\n' + rows.map(d => '— ' + d[0] + ': ' + d[2] + '. ' + d[3] + (d[5] ? ' Оговорка: ' + d[5] : '')).join('\n') : '') + (pe.length ? '\n\nСправка по людям и культурам эпохи (строки без метки помечай [Факт], у остальных сохраняй метку):\n' + pe.map(x => '— ' + x[1] + ' (' + x[2] + '): ' + pflat(x) + (x[5] ? ' Оговорка: ' + x[5] : '')).join('\n') : ''); };
 const canned = idx => { say(FINDS[idx].s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join('\n')); speakAnswer(); };
 async function ask(text, idx) {
   if (gctl) gctl.abort();
@@ -1665,8 +1736,15 @@ function openDates() {
 // ---- deeper into one era: its dates, people, events, the scene's finds and the literature on one long page.
 // Row: [era, name, role and years, text, source URL, caveat, photo slot]. Texts retell the linked e-history.kz pages and the team's source summary.
 const PF = EH + 'ru/prominent-figures/show/', ENT = 'https://testcenter.kz/wp-content/uploads/2025/10/23_%D0%98%D1%81%D1%82%D0%BE%D1%80%D0%B8%D1%8F-%D0%9A%D0%B0%D0%B7%D0%B0%D1%85%D1%81%D1%82%D0%B0%D0%BD%D0%B0.pdf';
+const plines = x => (Array.isArray(x[3]) ? x[3] : [x[3]]), pflat = x => plines(x).map(l => (Array.isArray(l) ? '[' + TAGN[l[0]] + '] ' + l[1] : l)).join(' ');
 const NOSRC = 'Отдельной открытой страницы об этом хане мы не нашли. Он назван в темах 13–15 спецификации ЕНТ; подробности — в учебнике 7 класса.';
 const PEOPLE = [
+  [1, 'Ботайская культура', 'Энеолит · около 3700–3100 гг. до н. э.', [['f', 'Поселение медно-каменного века в Северо-Казахстанской области. Это пролог к эпохе бронзы: Ботай старше андроновцев больше чем на тысячу лет.'], ['f', 'Ботайцы охотились и держали лошадей. На их посуде нашли следы кобыльего молока, на зубах лошадей — следы удил. Это одни из самых ранних свидетельств приручения лошади.'], ['v', 'В 2018 году генетики показали, что ботайские лошади — предки лошади Пржевальского, а не современных домашних лошадей. Насколько ботайцы одомашнили лошадь, учёные спорят.']], 'https://cnrs.fr/fr/node/2636', '', '', 'Культура'],
+  [1, 'Виктор Зайберт', 'Археолог · 1947–2022', [['f', 'Казахстанский археолог, родился в Северо-Казахстанской области. Открыл ботайскую культуру и всю жизнь раскапывал поселение Ботай: в Северо-Казахстанском музее хранится более двухсот тысяч находок оттуда.'], ['f', 'Доктор исторических наук, член-корреспондент Германского археологического института. Читал лекции об археологии степи в Кембридже и Оксфорде.']], 'https://www.zakon.kz/nauka/6012370-skonchalsia-kazakhstanskii-arkheolog-viktor-zaibert.html', '', '', 'Исследователь'],
+  [1, 'Андроновская культура', 'Бронза · II тыс. до н. э.', [['f', 'Племена бронзового века, жившие от Южного Урала и Приаралья до Енисея — почти на всей территории нынешнего Казахстана. Разводили скот, у рек сеяли зерно, добывали медь и олово и выплавляли бронзу.'], ['f', 'Названа по селу Андроново под Ачинском, где первые погребения нашли в 1914 году. Отдельной культурой её выделил археолог Сергей Теплоухов в 1927 году.']], 'https://e-history.kz/en/history-of-kazakhstan/show/9502', 'Сегодня чаще говорят об андроновской общности — семье родственных культур. Периоды внутри неё датируют по-разному.', '', 'Культура'],
+  [1, 'Бегазы-Дандыбаевская культура', 'Поздняя бронза · Сарыарка', [['f', 'Культура поздней бронзы Центрального Казахстана. Самые известные её памятники — каменные мавзолеи в могильниках Бегазы и Дандыбай в Карагандинской области.'], ['f', 'Первые раскопки в 1930–1940-х годах провёл Михаил Грязнов и принял находки за местный вариант карасукской культуры. Самостоятельной культурой её подробно описал Алькей Маргулан в монографии 1979 года.']], 'https://e-history.kz/storage/upload/library_ru_files/iblock/50e/50e8926d2d90b6c972626864e1907fdb.pdf', 'Датировки расходятся: от XIII–X до XII–VIII вв. до н. э. Новые радиоуглеродные даты мавзолеев — около 1350–1150 гг. до н. э.', '', 'Культура'],
+  [2, 'Зарина', 'Царица саков · VII в. до н. э.', [['v', 'Сакская царица из рассказа Ктесия, греческого врача при персидском дворе. По нему, Зарина водила войско против мидийцев, а после мира основала несколько городов. Когда она умерла, саки будто бы воздвигли ей гробницу-пирамиду с золотой статуей.'], ['f', 'Имя, по мнению лингвистов, восходит к древнеиранскому слову «золотой».']], 'https://www.iranicaonline.org/articles/zarinaia', 'Рассказ Ктесия дошёл только в пересказах, прежде всего у Диодора Сицилийского. Иранист Рюдигер Шмитт считает Зарину легендарной фигурой.', ''],
+  [2, 'Томирис', 'Царица массагетов · VI в. до н. э.', [['f', 'Массагеты — кочевой народ, родственный сакам. Персидский царь Кир II погиб в 530 году до н. э. в походе против кочевников Средней Азии.'], ['v', 'По Геродоту, Кир хитростью разбил часть войска массагетов и взял в плен сына царицы Спаргаписа; тот покончил с собой. Тогда Томирис дала новый бой, персы были разбиты, а голову Кира она велела опустить в мех с кровью.']], 'https://iie.kz/?p=25974', 'Геродот писал примерно через сто лет после событий. У Ктесия Кир гибнет в войне с дербиками, у Ксенофонта умирает своей смертью. Массагеты жили к востоку от Каспия и в Приаралье; насколько их земли совпадали с нынешним Казахстаном — вопрос версий.', ''],
   [3, 'Бумын', 'Каган · 552', 'Разгромил жужаней и принял титул кагана. В том же году умер.', EH + 'ru/history-of-kazakhstan/show/9136', ''],
   [3, 'Сулу', 'Каган тюргешей · 715–738', 'При нём Тюргешский каганат окреп.', EH + 'ru/history-of-kazakhstan/show/9136', ''],
   [4, 'Сатук Богра-хан', 'Основатель династии Караханидов', 'Первым из Караханидов лично принял ислам.', 'https://iie.kz/?p=26014', 'Год его обращения в источниках разный: 910, 915, 920 или 932.'],
@@ -1697,7 +1775,7 @@ function openDeep(k, btn) {
   b.append(elm('p', 'lead', lede ? lede.lastChild.textContent.trim() : ''), toc);
   const di = DORD.filter(i => eraOf(DATES[i]) === k), pe = PEOPLE.filter(x => x[0] === k), evs = EVENTS.filter(e => e.era === k);
   if (di.length) { part('Даты', di.length); di.forEach((i, n) => b.appendChild(dateCard(i, n + 1, true))); }
-  if (pe.length) { part(k === 6 ? 'Ханы' : 'Люди', pe.length); pe.forEach(([, name, role, text, url, note, ph], n) => b.appendChild(card(n + 1, role, name, [text], note, ph, [srcA(url)]))); }
+  if (pe.length) { part(k === 6 ? 'Ханы' : pe.some(x => x[7] === 'Культура') ? 'Культуры и люди' : 'Люди', pe.length); pe.forEach((x, n) => b.appendChild(card(n + 1, x[2], x[1], plines(x), x[5], x[6], [srcA(x[4])]))); }
   if (evs.length) { part('События', evs.length); const row = elm('div', 'acts'); evs.forEach(ev => { const go = elm('button', 'evb', ev.d + ' · ' + ev.t); go.type = 'button'; go.addEventListener('click', () => openEvent(ev, btn)); row.appendChild(go); }); b.appendChild(row); }
   if (R) {
     part('Находки', R.finds.length); const row = elm('div', 'acts'), go = elm('button', 'evb', 'Искать находки в сцене'); go.type = 'button'; go.addEventListener('click', () => { closeEvent(); const pb = deepOn ? dBack : btn; if (deepOn) rise(); enter(k, pb); }); row.appendChild(go);
@@ -1750,8 +1828,8 @@ function openTest() {
 // A find node stays locked until the item is found in the scene: the scene is the search, the tree is the journal.
 // A card that only repeats its neighbour (a date and the same khan) is left out here; it stays in "Всё списком".
 const BR = {
-  1: [['Образы', 'f0', 'f1'], ['Звери и охота', 'f2', 'f3', 'f4', 'f5'], ['Памятник', 'f6', 'f7']],
-  2: [['Золотой костюм', 'f0', 'f1', 'f2', 'f3'], ['Что лежало рядом', 'f4', 'f5', 'f6', 'f7']],
+  1: [['Пролог: Ботай', 'Ботайская культура', 'Виктор Зайберт'], ['Культуры бронзы', 'Андроновская культура', 'Бегазы-Дандыбаевская культура'], ['Образы', 'f0', 'f1'], ['Звери и охота', 'f2', 'f3', 'f4', 'f5'], ['Памятник', 'f6', 'f7']],
+  2: [['Царицы саков', 'Зарина', 'Томирис'], ['Золотой костюм', 'f0', 'f1', 'f2', 'f3'], ['Что лежало рядом', 'f4', 'f5', 'f6', 'f7']],
   3: [['Каганаты', 0, 'Бумын', 1, 'Сулу', 2], ['Изваяние', 'f0', 'f1', 'f2', 'f5'], ['Комплекс и письмо', 'f3', 'f4', 'f6', 'f7']],
   4: [['Караханиды', 'Сатук Богра-хан', 3], ['Отрарская катастрофа', 4, 'Кайыр-хан', 5, 'e:otrar'], ['Город', 'f0', 'f1', 'f2', 'f3', 'f4'], ['Отрар в истории', 'f5', 'f6', 'f7']],
   5: [['Улус Джучи', 'Джучи', 6], ['Тимур и Ясави', 'Тимур', 7], ['Ханство Абулхаира', 8, 'Абулхаир'], ['Мавзолей', 'f0', 'f1', 'f2', 'f3'], ['Джучи: факты и версии', 'f4', 'f5', 'f6', 'f7']],
@@ -1769,7 +1847,7 @@ function stopOf(k, ref) {
   if (isFind(ref)) { const R = ROOMS[k], i = +ref[1], f = R.finds[i]; return { key, ref, kind: 'Находка', rk: 'f', head: R.name, title: f.t, lines: f.s, note: '', ph: k + '-' + i, find: true }; }
   if (ref.startsWith('e:')) { const ev = EVENTS.find(e => e.id === ref.slice(2)); return { key, ref, kind: 'Событие', rk: 'e', head: ev.d + ' · событие эпохи', title: ev.t, label: 'Подробно: ' + ev.t, lines: [ev.lead], note: '', ph: 'ev-' + ev.id, ev }; }
   const x = PEOPLE.find(pp => pp[0] === k && pp[1] === ref);
-  return { key, ref, kind: k === 6 ? 'Хан' : 'Человек эпохи', rk: 'p', head: x[2], title: x[1], lines: [x[3]], note: x[5], ph: x[6], url: x[4] };
+  return { key, ref, kind: x[7] || (k === 6 ? 'Хан' : 'Человек эпохи'), rk: 'p', head: x[2], title: x[1], lines: plines(x), note: x[5], ph: x[6], url: x[4] };
 }
 const toScene = () => { const k = dEra, pb = dBack; rise(); enter(k, pb); };
 const swap = (node, dir) => {
@@ -1851,12 +1929,12 @@ function paintProg() {
     let found = 0; try { const v = JSON.parse(localStorage.getItem('daur-room-' + k)); if (Array.isArray(v)) found = v.filter(Boolean).length; } catch (e) {}
     sum += seen; ticks[k].dataset.s = seen === all ? 'ok' : '';
     w.scene.t.textContent = R.name; w.scene.d.textContent = 'В сцене темно, у вас лампа. Отыщите ' + plural(R.finds.length, 'находку', 'находки', 'находок') + ' — каждая откроет узел в ветвях.'; w.scene.m.textContent = 'Найдено ' + found + ' из ' + R.finds.length;
-    w.deep.t.textContent = kinds.has('d') ? (k === 6 ? 'Даты, ханы, события' : 'Даты, люди, события') : 'Находки по темам';
-    w.deep.d.textContent = plural(BR[k].length, 'ветвь', 'ветви', 'ветвей') + ' на выбор. ' + (kinds.has('d') ? 'Даты и люди открыты сразу, находки — после сцены.' : 'Журнал находок: узлы открываются после сцены.'); w.deep.m.textContent = 'Открыто ' + seen + ' из ' + all;
+    w.deep.t.textContent = kinds.has('d') ? (k === 6 ? 'Даты, ханы, события' : 'Даты, люди, события') : kinds.has('p') ? (k === 1 ? 'Культуры, люди, находки' : 'Люди и находки') : 'Находки по темам';
+    w.deep.d.textContent = plural(BR[k].length, 'ветвь', 'ветви', 'ветвей') + ' на выбор. ' + (kinds.has('d') ? 'Даты и люди открыты сразу, находки — после сцены.' : kinds.has('p') ? 'Люди и культуры открыты сразу, находки — после сцены.' : 'Журнал находок: узлы открываются после сцены.'); w.deep.m.textContent = 'Открыто ' + seen + ' из ' + all;
   }
   q('#cnt').textContent = sum + ' / ' + TOTAL; q('#sc').textContent = sum + '/' + TOTAL; q('#rk').textContent = sum >= TOTAL * 2 / 3 ? 'Хранитель эпох' : sum >= TOTAL / 3 ? 'Следопыт' : 'Путник';
 }
-q('#again').addEventListener('click', () => { SEEN = {}; try { localStorage.removeItem('daur-deep'); for (let k = 1; k <= 6; k++) localStorage.removeItem('daur-room-' + k); } catch (e) {} paintProg(); jump(0); });
+q('#again').addEventListener('click', () => { SEEN = {}; try { localStorage.removeItem('daur-deep'); localStorage.removeItem('daur-ach'); for (let k = 1; k <= 6; k++) localStorage.removeItem('daur-room-' + k); } catch (e) {} paintProg(); jump(0); });
 paintProg();
 const deepBack = () => (dView === 'stop' ? toMap(-1) : rise());
 q('#dup').addEventListener('click', deepBack);
@@ -1890,7 +1968,7 @@ function buildFeed() {
     if (PHOTOS[DPH[i]]) a.appendChild(photo(DPH[i], d[2]));
     a.appendChild(fold('Подробнее', ex)); return a;
   };
-  const person = x => { const a = elm('div', 'fper'), sp = elm('p'); sp.appendChild(srcA(x[4])); a.append(elm('h4', '', x[2]), elm('h3', '', x[1]), elm('p', '', x[3])); if (x[5]) a.appendChild(elm('p', 'mn', 'Оговорка: ' + x[5])); a.appendChild(sp); return a; };
+  const person = x => { const a = elm('div', 'fper'), sp = elm('p'); sp.appendChild(srcA(x[4])); a.append(elm('h4', '', x[2]), elm('h3', '', x[1]), ...plines(x).map(para)); if (x[5]) a.appendChild(elm('p', 'mn', 'Оговорка: ' + x[5])); a.appendChild(sp); return a; };
   const hero = elm('header', 'fhero'), chap = elm('ol', 'chap'), cue = elm('p', 'cue'); cue.append(elm('i'), 'Листайте, чтобы начать путь');
   ['I', 'II', 'III', 'IV', 'V', 'VI'].forEach((r, i) => { const li = elm('li'), b = btn('', '', () => jump(i + 1)); b.append(elm('i', '', r), elm('span', '', ERAS[i + 1][0])); li.appendChild(b); chap.appendChild(li); });
   hero.append(elm('p', 'eyebrow', PN[0][0]), elm('h1', 'ftitle', 'Дәуір'), elm('p', 'lede', PN[0][1]), langRow(), chap, cue); root.appendChild(hero); markLang();
@@ -1972,7 +2050,7 @@ q('#credBtn').addEventListener('click', () => {
 // ---- languages: Russian is the source text; i18n.json maps each Russian string to Kazakh and English.
 // The page is translated at the DOM level: every text node and label is looked up as it appears, so anything without a translation stays Russian.
 const LNAME = { ru: 'по-русски', kk: 'по-казахски', en: 'по-английски' }, LETTERS = { kk: 'АӘБВ', en: 'ABCD' }, CYR = /[А-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүІі]/;
-const PRE = new Set(['Открыто', 'Открыть фото целиком', 'Оговорка', 'Источник', 'Событие', 'Подробно', 'Фото', 'Дата', 'Находка', 'Хан', 'Человек эпохи', 'Результат']);
+const PRE = new Set(['Открыто', 'Открыть фото целиком', 'Оговорка', 'Источник', 'Событие', 'Подробно', 'Фото', 'Дата', 'Находка', 'Хан', 'Человек эпохи', 'Культура', 'Исследователь', 'Результат']);
 const QT = new Set(['К какой дате относится «{}»?', 'К эпохе «{}»', 'ветвь «{}»']);
 let LANG = 'ru', DICT = {}, MISS = null;
 // ponytail: Russian unless the visitor chose otherwise; no browser-language guess, many local browsers report en-US
