@@ -1675,8 +1675,8 @@ const SRCRULE = 'В конце ответа обязательно добавь 
 const LSTOP = new Set(('и в во на с со к ко о об от до по за из у а но что чем как кто где когда куда откуда почему зачем ли же это этот эта эти тот был была были было быть есть его её ее их он она они оно то так там тут какой какая какое какие каким какую каков такой такая такое такие значит означает называют называется случилось произошло чего кого кому сколько ты вы мы я мне нам вам меня расскажи скажи объясни знаешь можно ещё уже очень всё все весь про при над под для или либо бы не ни да нет '
   + 'the a an of in on at to is was were are be been and or what who whom when where why how did does do tell about me which that this these those with from for by it its his her their there '
   + 'және мен бен пен да де та те ма ме ба бе па пе ғой қандай кім кімдер не неге қалай қашан қайда қай туралы деген дегеніміз бұл ол олар осы сол бар жоқ еді болды айтып айтшы').split(' '));
-// spellings that differ inside the stem: «Анракайская» is the same battle as «Аныракайская»
-const LSYN = [[/анрак/g, 'анырак']];
+// spellings that differ inside the stem: «Анракайская» is the same battle as «Аныракайская», «Батый» is «Бату»
+const LSYN = [[/анрак/g, 'анырак'], [/баты(й|я|ю|ем|е)(?![а-яё])/g, 'бату']];
 // a word becomes its first four letters: enough to match «Битва» and «Битве», «Отрар» and «Отраре» without a real stemmer
 const lkeys = (t, n = 4) => { let s = String(t).toLowerCase().replace(/ё/g, 'е'); LSYN.forEach(([a, b]) => { s = s.replace(a, b); }); const out = new Set(); (s.match(/[\p{L}\d]+/gu) || []).forEach(w => { if (/^\d+$/.test(w)) { if (w.length >= 3) out.add(w); return; } if (w.length < 3 || LSTOP.has(w)) return; out.add(w.slice(0, n)); }); return out; };
 // a query word matches a word it begins (хан → ханы); the reverse only for full four-letter stems (жили ≠ жил)
@@ -1684,13 +1684,17 @@ const lmatch = (w, set) => { for (const x of set) if (x.startsWith(w) || (x.leng
 // the same word in another form: a shared stem and a short ending on each side («битве» ~ «битва», «хан» ~ «ханы»), or a noun
 // and its adjective («Атлахе» ~ «Атлахская»). «Казань» is not «Казахская», and one differing last consonant is another
 // word («Батый» is not «батыр»). ponytail: a rule of thumb, not a stemmer; a real one if the guide outgrows the site's own lines
-const LEND = /^[аеёиоуыэюяйьәіөүұнңм]$/, LADJ = /^ск.{1,3}$/;
+const LEND = /^[аеёиоуыэюяйьәіөүұнңм]$/, LADJ = /^ск.{1,3}$/, LVOW = /^[аеёиоуыэюяйь]*$/, LSOFT = /^(я|ю|и|е|ей|ем|ём|ью|ям|ях|ями)$/;
 const lnear = (a, b) => {
   let c = 0; while (c < a.length && c < b.length && a[c] === b[c]) c++;
-  const ta = a.slice(c), tb = b.slice(c);
+  const ta = a.slice(c), tb = b.slice(c), r = c * 10 / Math.max(a.length, b.length);
   if (c < 3 || c < Math.min(4, a.length - 1, b.length - 1)) return false;
+  // a soft stem takes soft endings only: «Казань» is not «казаном», «конь» is not «кон»
+  if ((ta === 'ь' && !LSOFT.test(tb)) || (tb === 'ь' && !LSOFT.test(ta))) return false;
   if ((LADJ.test(ta) && tb.length <= 2) || (LADJ.test(tb) && ta.length <= 2)) return true;
-  if (ta.length > 3 || tb.length > 3 || c * 10 < 7 * Math.max(a.length, b.length)) return false;
+  if (ta.length > 3 || tb.length > 3) return false;
+  // endings made of vowels only may take a larger share of the word («жёлтая» ~ «жёлтый»)
+  if (r < 7 && !(r >= 6 && LVOW.test(ta) && LVOW.test(tb))) return false;
   return !(ta.length === 1 && tb.length === 1 && !(LEND.test(ta) && LEND.test(tb)));
 };
 const lhit = (qk, set) => { let n = 0; qk.forEach(w => { if (lmatch(w, set)) n++; }); return n; };
@@ -1762,17 +1766,26 @@ function lpack(docs, qk) {
   });
   return out.concat(lfoot(docs)).join('\n');
 }
+// a ready-made question typed by hand gets the card its button opens
+const lready = question => {
+  const qw = [...lkeys(question, 99)];
+  for (let k = 1; qw.length && k <= NE; k++) for (const [i, t] of QS[k] || []) for (const v of [t, trIn('kk', t), trIn('en', t)]) {
+    const rw = [...lkeys(v, 99)]; if (rw.length === qw.length && rw.every(x => qw.some(y => lnear(x, y)))) return ldocs().find(d => d.kind === 'find' && d.k === k && d.idx === i);
+  }
+  return null;
+};
 function localAnswer(question, k0) {
   const qk = lkeys(question), docs = ldocs();
   if (qk.size) {
-    // rare words weigh more (IDF): «Отрар» decides, «год» does not. Words found nowhere (df = 0) are left out of the threshold,
-    // so an odd word form does not sink a good match; but a question that is half unknown words is not in the materials.
+    const rd = lready(question); if (rd) return { hit: true, text: lpack([dkeys(rd)], qk) };
+    // rare words weigh more (IDF): «Отрар» decides, «год» does not. A four-letter stem alone is too loose («Казань» is not
+    // «Казахская», «жёлтая» is not «Желтоксан»), so a word counts as known only when the site has it in some form (lnear).
+    // Unknown words are left out of the threshold; a question that is half unknown words is not in the materials.
     docs.forEach(dkeys); const W = {}; let tot = 0, unknown = 0;
-    qk.forEach(w => { const df = docs.filter(d => lmatch(w, d._all)).length; W[w] = df ? Math.log(1 + docs.length / (1 + df)) : 0; if (df) tot += W[w]; else unknown++; });
+    const q5 = [...lkeys(question, 5)], qw = [...lkeys(question, 99)], strong = (w, d) => qw.some(v => v.startsWith(w) && [...d._allw].some(x => lnear(v, x)));
+    qk.forEach(w => { const df = docs.filter(d => strong(w, d)).length; W[w] = df ? Math.log(1 + docs.length / (1 + df)) : 0; if (df) tot += W[w]; else unknown++; });
     if (tot > 0 && unknown * 2 < qk.size) {
-      // a four-letter stem alone is too loose («Казань» is not «Казахская»): half of the question's weight must also be found
-      // as the same word in another form (lnear)
-      const q5 = [...lkeys(question, 5)], qw = [...lkeys(question, 99)], strong = (w, d) => qw.some(v => v.startsWith(w) && [...d._allw].some(x => lnear(v, x)));
+      // and half of the question's weight must be found in the card in that way
       const hits = docs.map(d => { const all = lw(qk, d._all, W); let a5 = 0; qk.forEach(w => { if (strong(w, d)) a5 += W[w]; }); return { d, all, a5, s: all * 3 + q5.filter(w => lmatch(w, d._all5)).length * 2 + lw(qk, d._t, W) * 2 + Math.max(0, ...d._ls.map(x => lw(qk, x, W))) + (d.k === k0 ? 1.5 : 0) - (d.kind === 'about' ? 1 : 0) }; })
         .filter(h => h.all > 0 && h.all >= tot * .5 && h.a5 >= tot * .5).sort((a, b) => b.s - a.s);
       if (hits.length) { const top = hits[0]; return { hit: true, text: lpack(hits.filter(h => h.s >= top.s * (h.d.k === top.d.k ? .6 : .85)).slice(0, 3).map(h => h.d), qk) }; }
@@ -1794,7 +1807,7 @@ async function extSample(prompt, o = {}) {
   try {
     let r, j, text = '';
     if (c.p === 'gemini') {
-      r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: .3, maxOutputTokens: 800 } }) });
+      r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: Object.assign({ temperature: .3, maxOutputTokens: 2048 }, /^gemini-2\.5-flash/.test(model) ? { thinkingConfig: { thinkingBudget: 0 } } : {}) }) });
       j = await r.json(); const parts = ((((j.candidates || [])[0] || {}).content) || {}).parts || []; text = parts.map(x => x.text || '').join('');
     } else {
       r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + c.key }, body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], temperature: .3, max_tokens: 800 }) });
@@ -2001,7 +2014,7 @@ const DATES = [
   ['1992', 'Государство', 'Государственные символы', '4 июня 1992 года Верховный Совет утвердил государственные флаг и герб. Автор флага — художник Шакен Ниязбеков. 2 марта 1992 года Казахстан стал членом ООН.', OK9, '', 8],
   ['1993', 'Государство', 'Конституция и тенге', '28 января 1993 года принята первая Конституция независимого Казахстана, 15 ноября введена национальная валюта — тенге.', OK9, '', 8],
   ['603–704', 'Государство', 'Западно-Тюркский каганат', 'После распада Тюркского каганата его западная часть стала отдельным государством — от Восточного Туркестана до Амударьи и степей Северного Кавказа. Ядро — союз десяти племён «он ок будун». Столица — Суяб, летняя ставка — Мынбулак. В 704 году власть в Семиречье перешла к тюргешам.', EH + 'ru/history-of-kazakhstan/show/9136', '', 3],
-  ['756–940', 'Государство', 'Карлукский каганат', 'Карлуки свергли тюргешского кагана, а к 766 году заняли всё Жетысу с Таразом и Суябом. Их правитель носил титул джабгу. В 940 году Баласагун взяло войско из Кашгара, и государство пало. Его продолжением стало государство Караханидов.', EH + 'ru/history-of-kazakhstan/show/9125', 'На портале e-history.kz — «Карлукское государство».', 4]
+  ['756–940', 'Государство', 'Карлукский каганат', 'Карлуки свергли тюргешского кагана, а к 766 году заняли всё Жетысу с Таразом и Суябом. Их правитель носил титул джабгу. В 940 году Баласагун взяло войско из Кашгара, и государство пало. Его продолжением стало государство Караханидов.', EH + 'ru/history-of-kazakhstan/show/9125', 'На портале e-history.kz — «Карлукское государство».', 3]
 ];
 // which textbook a card was checked against (the team's check; index in DATES), and the reading order by year
 const TS = 'Сверено со школьным учебником.', TE = 'Тема из спецификации ЕНТ.';
@@ -2150,8 +2163,8 @@ function openTest() {
 const BR = {
   1: [['Пролог: Ботай', 'Ботайская культура', 'Виктор Зайберт'], ['Культуры бронзы', 'Андроновская культура', 'Бегазы-Дандыбаевская культура'], ['Образы', 'f0', 'f1'], ['Звери и охота', 'f2', 'f3', 'f4', 'f5'], ['Памятник', 'f6', 'f7']],
   2: [['Царицы саков', 'Зарина', 'Томирис'], ['Золотой костюм', 'f0', 'f1', 'f2', 'f3'], ['Что лежало рядом', 'f4', 'f5', 'f6', 'f7']],
-  3: [['Каганаты', 0, 'Бумын', 41, 1, 'Сулу', 2], ['Изваяние', 'f0', 'f1', 'f2', 'f5'], ['Комплекс и письмо', 'f3', 'f4', 'f6', 'f7']],
-  4: [['Карлуки, огузы, кимаки', 42, 'Огузское государство', 'Кимакский каганат'], ['Караханиды', 'Сатук Богра-хан', 3], ['Отрарская катастрофа', 4, 'Кайыр-хан', 5, 'e:otrar'], ['Город', 'f0', 'f1', 'f2', 'f3', 'f4'], ['Отрар в истории', 'f5', 'f6', 'f7']],
+  3: [['Каганаты', 0, 'Бумын', 41, 1, 'Сулу', 2, 42], ['Изваяние', 'f0', 'f1', 'f2', 'f5'], ['Комплекс и письмо', 'f3', 'f4', 'f6', 'f7']],
+  4: [['Огузы и кимаки', 'Огузское государство', 'Кимакский каганат'], ['Караханиды', 'Сатук Богра-хан', 3], ['Отрарская катастрофа', 4, 'Кайыр-хан', 5, 'e:otrar'], ['Город', 'f0', 'f1', 'f2', 'f3', 'f4'], ['Отрар в истории', 'f5', 'f6', 'f7']],
   5: [['Улус Джучи', 'Джучи', 6], ['Тимур и Ясави', 'Тимур', 7], ['Ханство Абулхаира', 8, 'Абулхаир'], ['Мавзолей', 'f0', 'f1', 'f2', 'f3'], ['Джучи: факты и версии', 'f4', 'f5', 'f6', 'f7']],
   6: [['Основание', 9, 10, 'e:khanate', 'Керей', 'Жанибек', 'Бурундук'], ['Расцвет', 'Касым', 'Мамаш', 'Тахир', 'Хакназар'], ['XVII век', 'Тауекел', 'Есим', 12, 'e:orbulak', 'Жангир', 'Тауке'], ['Устройство юрты', 'f0', 'f1', 'f2', 'f3'], ['Вещи в юрте', 'f4', 'f5', 'f6', 'f7']],
   7: [['Великое бедствие', 13, 'e:aktaban', 'f1', 14], ['Победы над джунгарами', 15, 16, 'Богенбай', 'Кабанбай', 'f2'], ['Жузы и империя', 17, 'Абулхаир', 'f0', 18, 'Аблай', 34, 'f7'], ['Реформы', 19, 'f3', 27, 'f4', 33], ['Сырым, Исатай, Махамбет', 25, 'Сырым Датулы', 26, 'Исатай Тайманулы', 'Махамбет Утемисулы', 'f5'], ['Кенесары', 20, 'Кенесары', 'f6']],
@@ -2160,6 +2173,7 @@ const BR = {
 let deepOn = false, dView = 'map', DS = [], di = 0, dEra = 0, dBr = 0, dBack = null, dwAcc = 0, dwT = 0, dty = null, SEEN = {};
 try { SEEN = JSON.parse(localStorage.getItem('daur-deep')) || {}; } catch (e) {}
 ['13', '14', '15', '16', '17', '19', 'Абулхаир', 'Аблай', 'Кенесары'].forEach(r => { if (SEEN['6:' + r]) SEEN['7:' + r] = 1; });   // these stops moved from the khanate to the modern period
+if (SEEN['4:42']) SEEN['3:42'] = 1;   // the Karluk khaganate moved to the khaganates
 const deepEl = q('#deep');
 const isFind = ref => /^f\d$/.test(ref);
 const gotOf = k => { try { const v = JSON.parse(localStorage.getItem('daur-room-' + k)); if (Array.isArray(v)) return v; } catch (e) {} return []; };
@@ -2374,6 +2388,7 @@ q('#credBtn').addEventListener('click', () => {
   for (let k = 1; k <= NE; k++) sec('Литература · ' + ERAS[k][0], SRC[k]);
   EVENTS.forEach(ev => sec('Событие · ' + ev.t, ev.src));
   sec('Изображения', Object.keys(PHOTOS).filter(key => !PHOTOS[key].stub).sort().map(key => { const ph = PHOTOS[key], out = []; if (ph.kind) out.push(elm('span', '', ph.kind), '. '); out.push(elm('span', '', ph.note || key), ' — ' + ph.by + '. '); if (ph.file) out.push(srcLink(ph)); return out; }));
+  sec('Звук', ['Звук достижений — файл achievement-sound.wav, его добавила команда. Автор и лицензия звука уточняются.']);
   sec('ИИ-инструменты', ['Claude (Anthropic): код сайта, отрисовка сцен эпох, черновики текстов и ответы проводника по материалам сцены.', 'Алдар Косе — образ проводника из казахских сказок. Его реплики составляет Claude.', 'Образ Алдара Косе нарисован для этого сайта. Его голос — синтезатор речи вашего браузера.', 'Фотографии сняты людьми и взяты с Wikimedia Commons. Сгенерированных ИИ фотографий на сайте нет.']);
   [...b.children].forEach((c, i) => { c.style.animationDelay = Math.min(i, 8) * 60 + 'ms'; });
   q('#event').hidden = false; q('#event').scrollTop = 0; document.documentElement.style.overflow = 'hidden'; q('#ex').focus({ preventScroll: true });
