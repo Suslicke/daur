@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+<style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}
+</style>
 </head>
 <body>
 <title>Дәуір</title>
@@ -576,6 +577,21 @@ html:has(#stage.in) .akfab,html:has(#stage.deep) .akfab,html:has(#event:not([hid
 #deep .ph.pt img,#eb .mo .ph.pt img{object-position:center 30%}
 #eb .mo .ph.pt{aspect-ratio:4/5;max-width:360px}
 @media (max-width:860px){.dcard:has(.ph.pt){padding-top:0}#deep .ph.pt{position:absolute;top:0;right:0;width:92px;height:auto;max-height:none;aspect-ratio:4/5;padding:0;border-radius:10px}#deep .ph.pt .pk,#deep .ph.pt figcaption{display:none}.dcard:has(.ph.pt) .dtx>.eyebrow,.dcard:has(.ph.pt) .dtx>.dhead,.dcard:has(.ph.pt) .dtx>.dtitle{padding-right:104px}}
+/* ---- phone: a card covers the scene, so it becomes the only thing to act on; long texts scroll inside their card */
+@media (max-width:860px){
+  #room:has(.rcard:not([hidden])) .rfoot,#room:has(.rcard:not([hidden])) .rsub,#room:has(.rcard:not([hidden])) #rout{display:none}
+  #room:has(.rcard:not([hidden])) #rcv,#room:has(.rcard:not([hidden])) #finds{pointer-events:none}
+  #room:has(.rcard:not([hidden])) #rcv{filter:brightness(.45)}
+  .rcard{bottom:max(16px,env(safe-area-inset-bottom,0px));max-height:calc(100% - 112px);overscroll-behavior:contain}
+  .rcard .inav{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:10px 16px 16px;background:#070a15;border-radius:0 0 20px 20px}
+  .rcard .akhead .ak{width:56px;height:56px}
+  .rcard .ph:not(.has){display:none}
+  .rcard .ph.has{aspect-ratio:auto;display:block}
+  .rcard .ph.has img{height:auto;aspect-ratio:2/1}
+  .rcard .ph.has figcaption{position:static;background:none;padding:6px 10px 8px;color:var(--dim)}
+  .dcard{overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;padding-bottom:28px;box-sizing:border-box;-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
+  .dcard::-webkit-scrollbar{display:none}
+}
 </style>
 
 <main id="feed"></main>
@@ -2286,10 +2302,13 @@ q('#dprev').addEventListener('click', () => dstep(-1));
 q('#dnext').addEventListener('click', () => dstep(1));
 q('#dlist').addEventListener('click', () => openDeep(dEra, q('#dlist')));
 // ponytail: one step per gesture with a fixed cooldown; a long trackpad fling can still step twice
-deepEl.addEventListener('wheel', e => { if (dView === 'map') return; e.preventDefault(); const now = performance.now(); if (now - dwT < 650) { dwAcc = 0; return; } dwAcc += e.deltaY; if (Math.abs(dwAcc) > 50) { dstep(dwAcc > 0 ? 1 : -1); dwAcc = 0; dwT = now; } }, { passive: false });
-deepEl.addEventListener('touchstart', e => { dty = e.touches[0].clientY; }, { passive: true });
-deepEl.addEventListener('touchmove', e => { if (dView !== 'map') e.preventDefault(); }, { passive: false });
-deepEl.addEventListener('touchend', e => { if (dty == null) return; const dy = dty - e.changedTouches[0].clientY; dty = null; if (Math.abs(dy) > 44) dstep(dy > 0 ? 1 : -1); }, { passive: true });
+// on a phone a long stop scrolls inside its card: a swipe or the wheel turns the stop only when the card has nothing left to scroll that way
+let dsc = null;
+const dscard = t => { const c = (t && t.closest && t.closest('.dcard')) || q('#dstop .dcard:last-child'); return c && getComputedStyle(c).overflowY === 'auto' && c.scrollHeight > c.clientHeight + 2 ? c : null; };
+deepEl.addEventListener('wheel', e => { if (dView === 'map') return; const c = dscard(e.target); if (c && (e.deltaY > 0 ? c.scrollTop < c.scrollHeight - c.clientHeight - 2 : c.scrollTop > 2)) return; e.preventDefault(); const now = performance.now(); if (now - dwT < 650) { dwAcc = 0; return; } dwAcc += e.deltaY; if (Math.abs(dwAcc) > 50) { dstep(dwAcc > 0 ? 1 : -1); dwAcc = 0; dwT = now; } }, { passive: false });
+deepEl.addEventListener('touchstart', e => { dty = e.touches[0].clientY; const c = dscard(e.target); dsc = c ? [c.scrollTop, c.scrollHeight - c.clientHeight] : null; }, { passive: true });
+deepEl.addEventListener('touchmove', e => { if (dView !== 'map' && !dsc) e.preventDefault(); }, { passive: false });
+deepEl.addEventListener('touchend', e => { if (dty == null) return; const dy = dty - e.changedTouches[0].clientY; dty = null; if (Math.abs(dy) > 44 && !(dsc && (dy > 0 ? dsc[0] < dsc[1] - 2 : dsc[0] > 2))) dstep(dy > 0 ? 1 : -1); }, { passive: true });
 addEventListener('keydown', e => {
   if (!deepOn || dView !== 'stop' || !q('#event').hidden || !q('#zoom').hidden || !q('#atlas').hidden) return;
   const d = { ArrowDown: 1, PageDown: 1, ArrowRight: 1, ArrowUp: -1, PageUp: -1, ArrowLeft: -1 }[e.key];
