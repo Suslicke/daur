@@ -521,6 +521,7 @@ html.feed #feed{max-width:min(92vw,max(760px,58vw))}
 .akfab .ak{width:44px;height:44px}
 html:has(#stage.in) .akfab,html:has(#stage.deep) .akfab,html:has(#event:not([hidden])) .akfab,html:has(#atlas:not([hidden])) .akfab,html:has(#zoom:not([hidden])) .akfab{display:none}
 #eb .akhead .ak{width:96px;height:96px}
+.keyb select,.keyb .akin{display:block;width:100%;margin:8px 0}
 .akin{flex:1;min-width:180px;min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:99px;background:rgba(246,241,228,.06);color:var(--ink);font:inherit}
 @media (min-width:861px){.fcap{right:210px}}
 /* --- language choice on the first screen */
@@ -980,63 +981,63 @@ panels.forEach((pn, k) => {
 });
 addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; });
 
-// ---- achievements: a Dark Souls-style banner with a synthesized sound when a chapter is reached for the first time.
+// ---- achievements: a Dark Souls-style banner with a sound (achievement-sound.wav) when a chapter is reached for the first time.
 // Keyed by era; add an entry here to give another chapter its own achievement. Shown once per browser; "Сбросить прогресс" clears it.
 const ACH = { 6: { k: 'Казахское ханство', t: 'Новое достижение открыто', s: 'Вы дошли до эпохи ханов' }, 8: { k: 'Новейшее время', t: 'Новое достижение открыто', s: 'Вы дошли до последней эпохи' } };
-let AC = null, achT = 0, achSnd = null, achPend = null;
-// Browsers let a page play sound only after a click, a tap or a key; scrolling with a wheel or a trackpad does not count.
-// So the audio context is unlocked on every such gesture, in the capture phase: buttons that stop propagation cannot swallow it.
+const ACH_URL = 'achievement-sound.wav';
+let AC = null, achT = 0, achPend = 0, achBytes = null, achDec = null, achBuf = null, achNoBuf = false, achEl = null, achTap = 0;
+// The file is fetched once and decoded into an AudioBuffer: it then starts with no delay. Where fetch is not allowed
+// (the page opened as a file), an <audio> element plays the same file.
+const achFetch = () => achBytes || (achBytes = fetch(ACH_URL).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => null));
+const achDecode = a => achDec || (achDec = achFetch()
+  .then(ab => ab ? new Promise(ok => { try { const pr = a.decodeAudioData(ab, ok, () => ok(null)); if (pr && pr.catch) pr.catch(() => ok(null)); } catch (e) { ok(null); } }) : null)
+  .then(b => { achBuf = b; achNoBuf = !b; achTry(); }));
+const achElm = () => achEl || (achEl = Object.assign(new Audio(ACH_URL), { preload: 'auto' }));
+// Browsers start sound only after a click, a tap or a key. A wheel or a scroll does not unlock audio by itself, but once the
+// visitor has clicked anywhere the page keeps that permission, and then any later gesture, a scroll included, can resume a
+// context the browser has paused (a background tab, a phone call on iOS).
 const actx = () => {
-  if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); } catch (e) { return null; } }
-  if (AC.state === 'suspended') AC.resume().catch(() => {});
+  if (!AC) {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    try { AC = new C(); } catch (e) { return null; }
+    AC.onstatechange = achTry; achDecode(AC);
+  }
+  if (AC.state !== 'running' && AC.state !== 'closed') AC.resume().then(achTry, () => {});
   return AC;
 };
-const UNLOCK = ['pointerdown', 'pointerup', 'click', 'keydown', 'touchstart', 'touchend'];
-const unlock = () => {
-  const a = actx(); if (!a) return;
-  const go = () => { if (achPend && performance.now() < achPend) { achPend = null; achSnd = achSound(a); } };   // a banner shown before any gesture: its sound plays on the first click
-  if (a.state === 'running') { go(); UNLOCK.forEach(n => removeEventListener(n, unlock, true)); } else a.resume().then(go, () => {});
-};
-UNLOCK.forEach(n => addEventListener(n, unlock, { capture: true, passive: true }));
-function achSound(a) {
-  const t0 = a.currentTime + .04, sr = a.sampleRate, master = a.createGain(), out = a.createGain(), rv = a.createConvolver(), wet = a.createGain(); master.connect(a.destination);
-  const ir = a.createBuffer(2, sr * 3.4, sr);   // generated hall reverb, no audio files
-  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3.2; }
-  rv.buffer = ir; out.gain.value = .42; wet.gain.value = .6; out.connect(master); out.connect(rv); rv.connect(wet); wet.connect(master);
-  const env = (g, at, peak, dec) => { g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(peak, t0 + at + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + at + dec); };
-  // 1. a rising breath of filtered noise
-  const nb = a.createBuffer(1, sr * 1.6, sr), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-  const ns = a.createBufferSource(), lp = a.createBiquadFilter(), ng = a.createGain(); ns.buffer = nb; lp.type = 'lowpass'; lp.Q.value = 4;
-  lp.frequency.setValueAtTime(180, t0); lp.frequency.exponentialRampToValueAtTime(2400, t0 + 1.1);
-  ng.gain.setValueAtTime(0, t0); ng.gain.linearRampToValueAtTime(.16, t0 + .9); ng.gain.linearRampToValueAtTime(0, t0 + 1.5);
-  ns.connect(lp); lp.connect(ng); ng.connect(out); ns.start(t0); ns.stop(t0 + 1.6);
-  // 2. a low gong: inharmonic partials of G1
-  [[1, .5, 5], [2.01, .22, 3.6], [2.76, .16, 3], [4.07, .09, 2.2], [5.43, .05, 1.6]].forEach(([r, v, dec]) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 49 * r * 2; o.connect(g); g.connect(out); env(g, .95, v, dec); o.start(t0 + .95); o.stop(t0 + .95 + dec); });
-  // 3. a dark choir chord, G minor, swelling under the title
-  [196, 233.08, 293.66, 392].forEach((f, i) => [-6, 6].forEach(dt => {
-    const o = a.createOscillator(), f2 = a.createBiquadFilter(), g = a.createGain(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = dt;
-    f2.type = 'lowpass'; f2.frequency.value = 1100; o.connect(f2); f2.connect(g); g.connect(out);
-    g.gain.setValueAtTime(0, t0 + .95); g.gain.linearRampToValueAtTime(.028 - i * .004, t0 + 1.6); g.gain.setValueAtTime(.028 - i * .004, t0 + 3.4); g.gain.exponentialRampToValueAtTime(.0001, t0 + 5.6);
-    o.start(t0 + .95); o.stop(t0 + 5.7);
-  }));
-  // 4. a bright bell on top
-  [[784, .07, 2.6], [1176, .04, 2], [1568, .025, 1.4]].forEach(([f, v, dec]) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; o.connect(g); g.connect(out); env(g, 1.05, v, dec); o.start(t0 + 1.05); o.stop(t0 + 1.05 + dec); });
-  return master;
+// a pending sound plays only while its banner is still up, so it never lands on another chapter
+function achTry() {
+  if (!achPend) return;
+  if (performance.now() > achPend) { achPend = 0; return; }
+  if (AC && AC.state === 'running' && achBuf) {
+    achPend = 0; const s = AC.createBufferSource(), g = AC.createGain(); g.gain.value = .9; s.buffer = achBuf; s.connect(g); g.connect(AC.destination); s.start(); return;
+  }
+  if (AC && !achNoBuf) return;   // still loading, or the context is still locked: the next gesture or state change tries again
+  const el = achElm(); if (!el.paused) return;
+  try { el.currentTime = 0; } catch (e) {}
+  const pr = el.play(); if (pr && pr.then) pr.then(() => { achPend = 0; }, () => {}); else achPend = 0;
 }
+const UNLOCK = ['pointerdown', 'pointerup', 'click', 'keydown', 'touchstart', 'touchend', 'wheel', 'scroll', 'touchmove'];
+const unlock = e => {
+  if ((e.type === 'scroll' || e.type === 'wheel' || e.type === 'touchmove') && performance.now() - achTap < 300) return;   // cheap on a fast scroll
+  achTap = performance.now(); actx(); achTry();
+};
+// capture phase: buttons that stop propagation cannot swallow the gesture; the listeners stay, so a paused context is resumed later too
+UNLOCK.forEach(n => addEventListener(n, unlock, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && AC && AC.state !== 'running' && AC.state !== 'closed') AC.resume().then(achTry, () => {}); });
+(window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => achFetch());
 function achShow(A) {
   const el = q('#ach'); el.querySelector('.achk').textContent = A.k; el.querySelector('.acht').textContent = A.t; el.querySelector('.achs').textContent = A.s;
   el.hidden = false; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   requestAnimationFrame(() => { const t = el.querySelector('.acht'); t.dataset.t = t.textContent; });   // the echo copies the translated title
   // the sound is part of the achievement, so it does not depend on the guide's voice switch
-  const a = actx(), life = reduce ? 3800 : 6200;
-  achSnd = null; achPend = null;
-  if (a && a.state === 'running') achSnd = achSound(a); else achPend = performance.now() + life - 2500;
+  const life = reduce ? 3800 : 6200;
+  achPend = performance.now() + life - 600; actx(); achTry();
   clearTimeout(el._t); el._t = setTimeout(achHide, life);
 }
-// leaving the chapter takes the banner and its sound away at once, so it never lands on the next chapter
+// hiding the banner only cancels a sound that has not started yet; a sound already playing is never cut off
 function achHide() {
-  const el = q('#ach'); clearTimeout(el._t); achPend = null;
-  if (achSnd && AC) { try { achSnd.gain.setTargetAtTime(0, AC.currentTime, .12); } catch (e) {} achSnd = null; }
+  const el = q('#ach'); clearTimeout(el._t); achPend = 0;
   el.classList.remove('on'); el.hidden = true;
 }
 function achieve(k) {
@@ -1582,7 +1583,7 @@ function buildHeroes() {
   heroBox.textContent = ''; heroBox.removeAttribute('aria-hidden');
   for (let k = 1; k <= NE; k++) {
     heroEls[k] = null;
-    const keys = [HERO[k], k + '-era', ...Array.from({ length: 8 }, (_, i) => k + '-' + i)].filter((key, i, arr) => PHOTOS[key] && arr.indexOf(key) === i).slice(0, 6);
+    const keys = [HERO[k], k + '-era', ...Array.from({ length: 8 }, (_, i) => k + '-' + i)].filter((key, i, arr) => PHOTOS[key] && arr.findIndex(x => PHOTOS[x] && PHOTOS[x].src === PHOTOS[key].src) === i).slice(0, 6);
     if (!keys.length) continue;
     const set = document.createElement('div'), cap = document.createElement('p'); set.className = 'fset'; cap.className = 'fcap';
     keys.forEach((key, i) => {
@@ -1629,12 +1630,12 @@ fetch('photos.json').then(r => r.ok ? r.json() : {}).then(d => { PHOTOS = d || {
 
 // ---- sources of each scene, shown in every card and given to the guide
 const SRC = {
-  1: ['Максимова А. Г., Ермолаева А. С., Марьяшев А. Н. Наскальные изображения урочища Тамгалы. — Алма-Ата: Өнер, 1985.', 'Рогожинский А. Е. Петроглифы археологического ландшафта Тамгалы. — Алматы, 2011.', 'Список всемирного наследия ЮНЕСКО, № 1145.', 'Маргулан А. Х. Бегазы-дандыбаевская культура Центрального Казахстана. — Алма-Ата: Наука, 1979.', 'Outram A. K. et al. The Earliest Horse Harnessing and Milking // Science. 2009. Vol. 323.', 'Gaunitz C. et al. Ancient genomes revisit the ancestry of domestic and Przewalski’s horses // Science. 2018. Vol. 360.'],
-  2: ['Акишев К. А. Курган Иссык. Искусство саков Казахстана. — М.: Искусство, 1978.', 'Акишев А. К. Искусство и мифология саков. — Алма-Ата: Наука, 1984.', 'Геродот. История. Кн. I, 201–214.', 'Диодор Сицилийский. Историческая библиотека. Кн. II, 34.', 'Schmitt R. Zarinaia // Encyclopædia Iranica. 2011.'],
-  3: ['Шер Я. А. Каменные изваяния Семиречья. — М.; Л.: Наука, 1966.', 'Кляшторный С. Г. Древнетюркские рунические памятники как источник по истории Средней Азии. — М.: Наука, 1964.', 'Ермоленко Л. Н. Средневековые каменные изваяния казахстанских степей. — Новосибирск, 2004.'],
-  4: ['Акишев К. А., Байпаков К. М., Ерзакович Л. Б. Древний Отрар. — Алма-Ата: Наука, 1972.', 'Байпаков К. М. Средневековая городская культура Южного Казахстана и Семиречья. — Алма-Ата: Наука, 1986.'],
-  5: ['Маргулан А. Х., Акишев К. А., Кадырбаев М. К., Оразбаев А. М. Древняя культура Центрального Казахстана. — Алма-Ата: Наука, 1966.', 'Рашид ад-Дин. Сборник летописей. Т. 2. — М.; Л.: Изд-во АН СССР, 1960.'],
-  6: ['Маргулан А. Х. Казахская юрта и её убранство. — М.: Наука, 1964.', 'Муканов М. С. Казахская юрта. — Алма-Ата: Кайнар, 1981.', 'История Казахстана с древнейших времён до наших дней: в 5 т. Т. 2. — Алматы: Атамұра, 1997.'],
+  1: ['Кумеков Б., Жумаганбетов Т., Игликова К. История Казахстана: учебник для 5 класса. — Алматы: Атамұра, 2017 (okulyk.kz).', 'Максимова А. Г., Ермолаева А. С., Марьяшев А. Н. Наскальные изображения урочища Тамгалы. — Алма-Ата: Өнер, 1985.', 'Рогожинский А. Е. Петроглифы археологического ландшафта Тамгалы. — Алматы, 2011.', 'Список всемирного наследия ЮНЕСКО, № 1145.', 'Маргулан А. Х. Бегазы-дандыбаевская культура Центрального Казахстана. — Алма-Ата: Наука, 1979.', 'Outram A. K. et al. The Earliest Horse Harnessing and Milking // Science. 2009. Vol. 323.', 'Gaunitz C. et al. Ancient genomes revisit the ancestry of domestic and Przewalski’s horses // Science. 2018. Vol. 360.'],
+  2: ['Кумеков Б., Жумаганбетов Т., Игликова К. История Казахстана: учебник для 5 класса. — Алматы: Атамұра, 2017 (okulyk.kz).', 'Акишев К. А. Курган Иссык. Искусство саков Казахстана. — М.: Искусство, 1978.', 'Акишев А. К. Искусство и мифология саков. — Алма-Ата: Наука, 1984.', 'Геродот. История. Кн. I, 201–214.', 'Диодор Сицилийский. Историческая библиотека. Кн. II, 34.', 'Schmitt R. Zarinaia // Encyclopædia Iranica. 2011.'],
+  3: ['Бакина Н., Жанакова Н., Сулейменова К. История Казахстана: учебник для 6 класса. — Алматы: Атамұра, 2018 (okulyk.kz).', 'Шер Я. А. Каменные изваяния Семиречья. — М.; Л.: Наука, 1966.', 'Кляшторный С. Г. Древнетюркские рунические памятники как источник по истории Средней Азии. — М.: Наука, 1964.', 'Ермоленко Л. Н. Средневековые каменные изваяния казахстанских степей. — Новосибирск, 2004.'],
+  4: ['Бакина Н., Жанакова Н., Сулейменова К. История Казахстана: учебник для 6 класса. — Алматы: Атамұра, 2018 (okulyk.kz).', 'Акишев К. А., Байпаков К. М., Ерзакович Л. Б. Древний Отрар. — Алма-Ата: Наука, 1972.', 'Байпаков К. М. Средневековая городская культура Южного Казахстана и Семиречья. — Алма-Ата: Наука, 1986.'],
+  5: ['Бакина Н., Жанакова Н. История Казахстана: учебник для 7 класса. — Алматы: Атамұра, 2017 (okulyk.kz).', 'Маргулан А. Х., Акишев К. А., Кадырбаев М. К., Оразбаев А. М. Древняя культура Центрального Казахстана. — Алма-Ата: Наука, 1966.', 'Рашид ад-Дин. Сборник летописей. Т. 2. — М.; Л.: Изд-во АН СССР, 1960.'],
+  6: ['Бакина Н., Жанакова Н. История Казахстана: учебник для 7 класса. — Алматы: Атамұра, 2017 (okulyk.kz).', 'Маргулан А. Х. Казахская юрта и её убранство. — М.: Наука, 1964.', 'Муканов М. С. Казахская юрта. — Алма-Ата: Кайнар, 1981.', 'История Казахстана с древнейших времён до наших дней: в 5 т. Т. 2. — Алматы: Атамұра, 1997.'],
   7: ['Кабульдинов З. Е., Калиев Ж. Н., Бейсембаева А. Т. История Казахстана: учебник для 7 класса. — Алматы: Атамұра, 2025 (okulyk.kz).', 'Вяткин М. П. Батыр Сырым. — Алматы, 1998.', 'Кабульдинов З. Е. Абылай хан и Россия. — Алматы, 2023.', 'Златкин И. Я. История Джунгарского ханства. — М.: Наука, 1964.'],
   8: ['Кабульдинов З. Е., Шаймерденова М. Д., Куркеев Е. М. История Казахстана: учебник для 8 класса. — Алматы: Атамұра, 2025 (okulyk.kz).', 'Аяган Б. Г. и др. История Казахстана (с 1946 года по настоящее время): учебник для 9 класса. — Алматы: Атамұра, 2024 (okulyk.kz).', 'Восстание 1916 года в Средней Азии и Казахстане: сборник документов. — М.: Изд-во АН СССР, 1960.']
 };
@@ -1658,22 +1659,135 @@ const say = (text, out = q('#ga')) => {
   String(text).split('\n').map(s => s.trim()).filter(Boolean).forEach(line => {
     const mm = /^\[(Факт|Реконструкция|Версия|Без источника)\]\s*/.exec(line), pp = document.createElement('p');
     if (mm) { const tg = document.createElement('span'); tg.className = 'tag ' + TAGK[mm[1]]; tg.textContent = mm[1]; pp.append(tg, ' ' + line.slice(mm[0].length)); } else pp.textContent = line;
+    if (/^(Источник|Дереккөз|Source)\s*:/i.test(line)) pp.className = 'mn';
     out.appendChild(pp);
   });
 };
+// every model answer ends with one named source: a book from the era's literature (SRC) or the school textbook
+const SRCRULE = 'Последней строкой ответа обязательно напиши «Источник: » и затем один конкретный источник из списка источников ниже — дословно, как он записан в списке (книга из литературы эпохи или школьный учебник). Выбери тот, к которому относится ответ; если ответа в материалах нет — тот, где эту тему стоит искать. Слово «Источник» и название источника не переводи и не ставь перед этой строкой метку.';
+
+// ---- the local guide: without a live model the answer is assembled from the site's own lines by a keyword search over
+// every era's finds, dates, people and events. Each line it shows is a line the site already has, so it is translated too,
+// and each answer ends with a source from SRC. Questions in Kazakh or English are matched against the translated lines.
+const LSTOP = new Set(('и в во на с со к ко о об от до по за из у а но что чем как кто где когда куда откуда почему зачем ли же это этот эта эти тот был была были было быть есть его её ее их он она они оно то так там тут какой какая какое какие каким какую каков такой такая такое такие значит означает называют называется случилось произошло чего кого кому сколько ты вы мы я мне нам вам меня расскажи скажи объясни знаешь можно ещё уже очень всё все весь про при над под для или либо бы не ни да нет '
+  + 'the a an of in on at to is was were are be been and or what who whom when where why how did does do tell about me which that this these those with from for by it its his her their there '
+  + 'және мен бен пен да де та те ма ме ба бе па пе ғой қандай кім кімдер не неге қалай қашан қайда қай туралы деген дегеніміз бұл ол олар осы сол бар жоқ еді болды айтып айтшы').split(' '));
+// a word becomes its first five letters: enough to match «Отрар», «Отрара» and «Отраре» without a real stemmer
+const lkeys = t => { const out = new Set(); (String(t).toLowerCase().replace(/ё/g, 'е').match(/[\p{L}\d]+/gu) || []).forEach(w => { if (/^\d+$/.test(w)) { if (w.length >= 3) out.add(w); return; } if (w.length < 3 || LSTOP.has(w)) return; out.add(w.slice(0, 5)); }); return out; };
+// a query word matches a longer word it begins (хан → ханы); the reverse only for words of four letters and more (жили ≠ жил)
+const lmatch = (w, set) => { for (const x of set) if (x.startsWith(w) || (x.length >= 4 && w.startsWith(x))) return true; return false; };
+const lhit = (qk, set) => { let n = 0; qk.forEach(w => { if (lmatch(w, set)) n++; }); return n; };
+const lw = (qk, set, W) => { let n = 0; qk.forEach(w => { if (lmatch(w, set)) n += W[w]; }); return n; };
+let LDOCS = null;
+const ldocs = () => LDOCS || (LDOCS = (() => {
+  const out = [], add = (k, kind, label, lines, extra = {}) => { if (k) out.push({ k, kind, label, lines, ru: label + ' ' + (extra.head || '') + ' ' + lines.map(l => l[1]).join(' ') + ' ' + (extra.note || ''), ...extra }); };
+  for (let k = 1; k <= NE; k++) { const R = ROOMS[k]; if (!R) continue; add(k, 'about', ERAS[k][0], [['f', PN[k][1]], ['f', R.about]]); R.finds.forEach((f, i) => add(k, 'find', f.t, f.s, { idx: i })); }
+  DATES.forEach(d => add(eraOf(d), 'date', d[0] + ' · ' + d[2], [['f', d[3]]], { note: d[5], url: d[4] }));
+  PEOPLE.forEach(x => add(x[0], 'person', x[1], plines(x).map(l => (Array.isArray(l) ? l : ['f', l])), { head: x[2], note: x[5], url: x[4] }));
+  EVENTS.forEach(e => add(e.era, 'event', e.t, [e.lead, e.cause, e.after].filter(Boolean).map(t => ['f', t]), { src: e.src || [] }));
+  return out;
+})());
+// search keys in all three languages, so a question in any of them finds the line whatever the page language
+const trIn = (L, t) => { const D = DICT[L] || {}; if (Object.prototype.hasOwnProperty.call(D, t)) return D[t]; const n = t.replace(/\d+/g, '#'), nums = t.match(/\d+/g); if (nums && Object.prototype.hasOwnProperty.call(D, n)) { let j = 0; return D[n].replace(/#/g, () => nums[j++]); } return ''; };
+const all3 = t => t + ' ' + trIn('kk', t) + ' ' + trIn('en', t);
+const dkeys = d => {
+  const lk = DICT.kk ? 2 : 1; if (d._l === lk) return d;
+  d._t = lkeys(all3(d.label) + ' ' + (d.head ? all3(d.head) : '')); d._ls = d.lines.map(l => lkeys(all3(l[1])));
+  d._all = new Set([...d._t, ...d._ls.flatMap(s => [...s]), ...(d.note ? lkeys(all3(d.note)) : [])]); d._l = lk; return d;
+};
+const lbook = k => (SRC[k] || []).find(s => s.includes('okulyk')) || (SRC[k] || [])[0] || '';
+// the book from SRC that shares most words with the material; the era's textbook when none stands out
+// words every textbook title has do not count as a match
+const LSRCSTOP = new Set(['истор', 'казах', 'учебн', 'класс', 'алмат', 'атаму', 'okuly', 'наука', 'алма', 'изд', 'вос']);
+const lsrc = (k, text, extra = [], url = '') => {
+  // a card whose own link is a textbook on okulyk.kz names that textbook
+  const g = { [OK5]: 5, [OK6]: 6, [OK7]: 7, [OK7B]: 7, [OK8]: 8, [OK9]: 9 }[url], tb = g && (SRC[k] || []).find(x => x.includes('для ' + g + ' класса')); if (tb) return tb;
+  const dk = new Set([...lkeys(text)].filter(w => !LSRCSTOP.has(w))); let best = '', bn = 1; [...(SRC[k] || []), ...extra].forEach(s => { const n = lhit(lkeys(s), dk); if (n > bn) { bn = n; best = s; } }); return best || lbook(k); };
+const LINTRO = ['Слушай, путник, вот что говорят материалы эпохи.', 'Алдар Косе заглянул в сундук с источниками — и вот что нашёл.', 'Хитрить не стану: расскажу только то, что есть в материалах.'];
+function lpack(docs, qk) {
+  const out = [LINTRO[Math.random() * LINTRO.length | 0]], eras = [];
+  docs.forEach((d, n) => {
+    let pick = d._ls.map((s, i) => [lhit(qk, s), i]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, n ? 1 : 2).map(x => x[1]).sort((a, b) => a - b);
+    if (!pick.length) pick = [0];
+    pick.forEach((i, j) => out.push('[' + TAGN[d.lines[i][0]] + '] ' + (j ? '' : d.label + ' · ') + d.lines[i][1]));
+    if (!n && d.note) out.push('[Версия] Оговорка: ' + d.note);
+    if (!eras.some(e => e.k === d.k)) eras.push(d);
+  });
+  eras.slice(0, 2).forEach(d => out.push('Источник: ' + lsrc(d.k, d.ru, d.src, d.url)));
+  return out.join('\n');
+}
+function localAnswer(question, k0) {
+  const qk = lkeys(question), docs = ldocs();
+  if (qk.size) {
+    // rare words weigh more (IDF): «Отрар» decides, «жили» or «год» does not; half the question's weight must be found
+    docs.forEach(dkeys); const W = {}; let tot = 0;
+    qk.forEach(w => { const df = docs.filter(d => lmatch(w, d._all)).length; W[w] = Math.log(1 + docs.length / (1 + df)); tot += W[w]; });
+    const hits = docs.map(d => { const all = lw(qk, d._all, W); return { d, all, s: all * 3 + lw(qk, d._t, W) * 2 + Math.max(0, ...d._ls.map(x => lw(qk, x, W))) + (d.k === k0 ? 1.5 : 0) - (d.kind === 'about' ? 1 : 0) }; })
+      .filter(h => h.all >= tot * .5).sort((a, b) => b.s - a.s);
+    if (hits.length) return { hit: true, text: lpack(hits.filter(h => h.s >= hits[0].s * .6).slice(0, 3).map(h => h.d), qk) };
+  }
+  return { hit: false, text: 'В материалах эпохи этого нет.\nСпросите Алдара Косе о том, что есть в этой сцене, например:' };
+}
+// three ready questions of the era's scene, as buttons under an answer that found nothing
+const suggest = (out, k, fn) => { const qs = QS[k] || []; if (!qs.length) return; const row = elm('div', 'acts'); qs.forEach(([idx, t]) => { const b = elm('button', 'evb', t); b.type = 'button'; b.addEventListener('click', () => fn(t, idx)); row.appendChild(b); }); out.appendChild(row); };
+
+// ---- optional: the visitor's own key for a free model API. It is kept only in this browser and sent only to that provider;
+// any failure falls back at once to the local search above.
+const EXT = { gemini: { name: 'Google Gemini', model: 'gemini-2.5-flash' }, openrouter: { name: 'OpenRouter', model: 'meta-llama/llama-3.3-70b-instruct:free' } };
+const extCfg = () => { try { const c = JSON.parse(localStorage.getItem('daur-llm')); return c && c.key && EXT[c.p] ? c : null; } catch (e) { return null; } };
+async function extSample(prompt, o = {}) {
+  const c = extCfg(); if (!c) throw { code: 'ext_failed' };
+  const ctl = new AbortController(), stop = () => ctl.abort(), tm = setTimeout(stop, 20000), model = c.m || EXT[c.p].model;
+  if (o.signal) o.signal.addEventListener('abort', stop);
+  try {
+    let r, j, text = '';
+    if (c.p === 'gemini') {
+      r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': c.key }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: .3, maxOutputTokens: 800 } }) });
+      j = await r.json(); const parts = ((((j.candidates || [])[0] || {}).content) || {}).parts || []; text = parts.map(x => x.text || '').join('');
+    } else {
+      r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', signal: ctl.signal, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + c.key }, body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], temperature: .3, max_tokens: 800 }) });
+      j = await r.json(); text = ((((j.choices || [])[0] || {}).message) || {}).content || '';
+    }
+    if (!r.ok || !String(text).trim()) throw new Error('empty');
+    return { text: String(text).trim() };
+  } catch (e) { throw { code: o.signal && o.signal.aborted ? 'cancelled' : 'ext_failed' }; } finally { clearTimeout(tm); }
+}
+// which model answers: Claude where the page runs inside Claude, else the visitor's own key, else none (the local search)
+const llm = () => (sampleFn && !guideOff ? sampleFn : extCfg() ? extSample : null);
+const keyBox = () => {
+  const d = elm('details', 'srcs keyb'), c = extCfg() || { p: 'gemini', key: '', m: '' }, sel = elm('select', 'chip'), key = elm('input', 'akin'), mod = elm('input', 'akin'), row = elm('div', 'acts'), save = elm('button', 'evb', 'Сохранить'), del = elm('button', 'evb', 'Удалить ключ'), st = elm('p', 'mn');
+  Object.keys(EXT).forEach(p => { const o = elm('option', '', EXT[p].name); o.value = p; sel.appendChild(o); }); sel.value = c.p; sel.setAttribute('aria-label', 'Сервис ИИ');
+  key.type = 'password'; key.autocomplete = 'off'; key.value = c.key; key.placeholder = 'API-ключ'; key.setAttribute('aria-label', 'API-ключ');
+  mod.type = 'text'; mod.value = c.m || ''; mod.placeholder = EXT[c.p].model; mod.setAttribute('aria-label', 'Модель');
+  sel.addEventListener('change', () => { mod.placeholder = EXT[sel.value].model; });
+  save.type = del.type = 'button';
+  save.addEventListener('click', () => { const v = key.value.trim(); try { if (v) localStorage.setItem('daur-llm', JSON.stringify({ p: sel.value, key: v, m: mod.value.trim() })); else localStorage.removeItem('daur-llm'); } catch (e) {} st.textContent = v ? 'Ключ сохранён в этом браузере.' : 'Ключ удалён.'; gmode(); });
+  del.addEventListener('click', () => { try { localStorage.removeItem('daur-llm'); } catch (e) {} key.value = ''; mod.value = ''; st.textContent = 'Ключ удалён.'; gmode(); });
+  row.append(save, del);
+  d.append(elm('summary', '', 'Свой ключ ИИ (необязательно)'), elm('p', 'mn', 'Без ключа Алдар Косе отвечает сам, по материалам сайта. С ключом бесплатного API (Google Gemini или OpenRouter) отвечает ИИ, а при любой ошибке — снова материалы сайта. Ключ хранится только в этом браузере и отправляется только выбранному сервису.'), sel, key, mod, row, st);
+  return d;
+};
+// the scene guide without a model: a ready question shows its find, a typed one goes to the local search
+function localAsk(text, idx, why) {
+  if (idx != null) canned(idx);
+  else { const a = localAnswer(text, ik); say(a.text); if (!a.hit) suggest(q('#ga'), ik, (t, i) => ask(t, i)); speakAnswer(); }
+  if (why) q('#gn').textContent = why;
+}
 const gmode = () => {
-  const live = !!sampleFn && !guideOff;
-  q('#gf').hidden = !live;
-  q('#gn').textContent = live ? 'Алдар Косе — образ из казахских сказок. Отвечает за него Claude, только по материалам этой сцены. Сверяйте ответ с источниками.' : 'Сейчас показаны заготовленные ответы по материалам сцены. Свои вопросы можно задавать, когда страница открыта в Claude.';
+  const live = !!sampleFn && !guideOff, ext = !live && !!extCfg();
+  q('#gf').hidden = false;   // a typed question works everywhere: without a model the local search answers it
+  q('#gn').textContent = live ? 'Алдар Косе — образ из казахских сказок. Отвечает за него Claude, только по материалам этой сцены. Сверяйте ответ с источниками.'
+    : ext ? 'Отвечает ИИ по вашему ключу, только по материалам этой сцены. Если сервис не ответит, ответ соберётся из материалов сайта. Сверяйте ответ с источниками.'
+    : 'Без ИИ Алдар Косе ищет ответ в материалах сайта по словам вашего вопроса. Каждый ответ заканчивается источником.';
 };
 if (window.claude && window.claude.use) window.claude.use('sample').then(f => { sampleFn = f; gmode(); }, () => {});
 const WHO = 'Ты — Алдар Косе, находчивый герой казахских сказок. Говори живо, можно с одной лёгкой шуткой, но факты передавай точно: шутка не должна менять их смысл.';
 // dates of this era from the 25-dates list, with their caveats: lets the guide name both variants of a disputed date
 const datesFor = k => { const rows = DATES.filter(d => eraOf(d) === +k), pe = PEOPLE.filter(x => x[0] === +k); return (rows.length ? '\n\nСправка по датам:\n' + rows.map(d => '— ' + d[0] + ': ' + d[2] + '. ' + d[3] + (d[5] ? ' Оговорка: ' + d[5] : '')).join('\n') : '') + (pe.length ? '\n\nСправка по людям и культурам эпохи (строки без метки помечай [Факт], у остальных сохраняй метку):\n' + pe.map(x => '— ' + x[1] + ' (' + x[2] + '): ' + pflat(x) + (x[5] ? ' Оговорка: ' + x[5] : '')).join('\n') : ''); };
-const canned = idx => { say(FINDS[idx].s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join('\n')); speakAnswer(); };
+const canned = idx => { const f = FINDS[idx]; say(f.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).concat('Источник: ' + lsrc(ik, f.t + ' ' + f.s.map(x => x[1]).join(' '))).join('\n')); speakAnswer(); };
 async function ask(text, idx) {
   if (gctl) gctl.abort();
-  if (!sampleFn || guideOff) { if (idx != null) canned(idx); return; }
+  const f = llm(); if (!f) { localAsk(text, idx); return; }
   const ctl = gctl = new AbortController(); say('Алдар Косе думает…'); q('#gs').hidden = false;
   const mat = FINDS.map(f => '— ' + f.t + ': ' + f.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join(' ')).join('\n');
   const prompt = WHO + ' Ты ведёшь посетителя по исторической сцене «' + RM.aria + '» на образовательном сайте об истории Казахстана.\n'
@@ -1682,15 +1796,17 @@ async function ask(text, idx) {
     + '3. Не больше пяти коротких предложений, каждое с новой строки.\n'
     + '4. Каждую строку начинай с метки [Факт], [Реконструкция] или [Версия] — такой же, как у использованного материала. Метки всегда пиши по-русски.\n'
     + '5. Отвечай ' + LNAME[LANG] + ', если только вопрос не задан на другом языке: тогда отвечай на языке вопроса. Метки в квадратных скобках всегда пиши по-русски. Без Markdown.\n'
-    + '6. Строки из справки по датам помечай [Факт]. Если у даты есть оговорка о другом варианте, назови оба: основной — с меткой [Факт], другой — с меткой [Версия].\n\n'
+    + '6. Строки из справки по датам помечай [Факт]. Если у даты есть оговорка о другом варианте, назови оба: основной — с меткой [Факт], другой — с меткой [Версия].\n'
+    + '7. ' + SRCRULE + '\n\n'
     + 'Материалы сцены:\n' + RM.about + '\n' + mat + '\n\nИсточники сцены:\n' + SRC[ik].join('\n') + datesFor(ik) + '\n\nВопрос посетителя: ' + text;
   try {
-    const r = await sampleFn(prompt, { signal: ctl.signal, modelTier: 'quick', onText: u => { if (ctl === gctl) say(u.text); } });
+    const r = await f(prompt, { signal: ctl.signal, modelTier: 'quick', onText: u => { if (ctl === gctl) say(u.text); } });
     if (ctl === gctl) { say(r.text + (r.truncated ? '\nОтвет оборван. Спросите короче.' : '')); speakAnswer(); }
   } catch (e) {
     if (ctl !== gctl) return;
     const code = e && e.code;
-    if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(code)) { guideOff = true; gmode(); if (idx != null) canned(idx); else say('Живой проводник здесь недоступен. Выберите один из готовых вопросов.'); }
+    if (f === extSample && code !== 'cancelled') { localAsk(text, idx, 'ИИ-сервис по вашему ключу не ответил. Ответ собран из материалов сайта.'); return; }
+    if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(code)) { guideOff = true; gmode(); localAsk(text, idx); }
     else if (code === 'cancelled') say((e.text ? e.text + '\n' : '') + 'Остановлено.');
     else if (code === 'rate_limited') say('Слишком много вопросов подряд. Попробуйте чуть позже.');
     else if (code === 'refused') say('На этот вопрос проводник не отвечает. Спросите о сцене иначе.');
@@ -1701,7 +1817,7 @@ async function ask(text, idx) {
 async function detail() {
   const out = q('#rmore'), f = FINDS[curFind]; if (!f) return;
   if (gctl) gctl.abort();
-  if (!sampleFn || guideOff) { say('Подробный рассказ составляет ИИ-проводник. Он доступен, когда страница открыта в Claude; пока загляните в источники ниже.', out); return; }
+  const fm = llm(); if (!fm) { say('Подробный рассказ составляет ИИ-проводник. Он доступен, когда страница открыта в Claude; пока загляните в источники ниже.', out); return; }
   const ctl = gctl = new AbortController(), line = x => '— ' + x.t + ': ' + x.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join(' ');
   say('Алдар Косе собирает рассказ…', out); q('#rmoreBtn').disabled = true;
   const prompt = WHO + ' Ты ведёшь посетителя по исторической сцене «' + RM.aria + '» на образовательном сайте об истории Казахстана. Расскажи подробнее о находке «' + f.t + '» для школьника 16 лет.\n'
@@ -1709,16 +1825,18 @@ async function detail() {
     + '2. Сначала перескажи своими словами то, что сказано о находке в материалах. Каждую такую строку начинай с метки из материалов: [Факт], [Реконструкция] или [Версия].\n'
     + '3. Затем можно добавить общеизвестный контекст, которого в материалах нет. Каждую такую строку начинай с метки [Без источника]. В этих строках не приводи точных дат, цифр и имён, если не уверен в них полностью.\n'
     + '4. Ничего не выдумывай. Если добавить нечего, остановись на материалах.\n'
-    + '5. Если в справке по датам у события есть оговорка о другом варианте даты, назови оба варианта.\n\n'
+    + '5. Если в справке по датам у события есть оговорка о другом варианте даты, назови оба варианта.\n'
+    + '6. ' + SRCRULE + '\n\n'
     + 'Материалы о находке:\n' + line(f) + '\n\nОстальные материалы сцены:\n' + RM.about + '\n' + FINDS.filter(x => x !== f).map(line).join('\n') + '\n\nИсточники сцены:\n' + SRC[ik].join('\n') + datesFor(ik);
   try {
-    const r = await sampleFn(prompt, { signal: ctl.signal, modelTier: 'quick', onText: u => { if (ctl === gctl) say(u.text, out); } });
+    const r = await fm(prompt, { signal: ctl.signal, modelTier: 'quick', onText: u => { if (ctl === gctl) say(u.text, out); } });
     if (ctl !== gctl) return;
     say(r.text, out); const nt = document.createElement('p'); nt.className = 'mn'; nt.textContent = 'Строки с меткой «Без источника» добавил ИИ. Их нужно проверить по литературе.'; out.appendChild(nt);
   } catch (e) {
     if (ctl !== gctl) return;
     const code = e && e.code;
-    if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(code)) { guideOff = true; say('Живой проводник здесь недоступен. Загляните в источники ниже.', out); }
+    if (fm === extSample && code !== 'cancelled') say('ИИ-сервис по вашему ключу не ответил. Загляните в источники ниже.', out);
+    else if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(code)) { guideOff = true; say('Живой проводник здесь недоступен. Загляните в источники ниже.', out); }
     else if (code === 'cancelled') out.textContent = '';
     else if (code === 'rate_limited') say('Слишком много запросов подряд. Попробуйте чуть позже.', out);
     else say('Связь с проводником прервалась. Попробуйте ещё раз.', out);
@@ -1780,6 +1898,13 @@ q('#ex').addEventListener('click', closeEvent);
 const EH = 'https://e-history.kz/';
 // textbooks on okulyk.kz the new eras were checked against
 const OK7 = 'https://okulyk.kz/istorija-kazahstana/1525/', OK8 = 'https://okulyk.kz/istorija-kazahstana/1533/', OK9 = 'https://okulyk.kz/istorija-kazahstana/1183/';
+// eras 1–6: the textbook of the school course that covers the era (Russian editions on okulyk.kz). Its line in SRC[k] is the first one.
+// The okulyk pages show no table of contents, so the era → grade match follows the course: 5th grade — antiquity, 6th — VI–XII c., 7th (2017) — XIII–XVIII c.
+const OK5 = 'https://okulyk.kz/istorija-kazahstana/155/', OK6 = 'https://okulyk.kz/istorija-kazahstana/213/', OK7B = 'https://okulyk.kz/istorija-kazahstana/278/';
+const OKE = { 1: [5, OK5], 2: [5, OK5], 3: [6, OK6], 4: [6, OK6], 5: [7, OK7B], 6: [7, OK7B] };
+// a second link on every date and person card of eras 1–6: where the topic is in the school textbook (a pointer, not a claim it was checked there)
+const okA = (k, url) => { const t = OKE[k]; if (!t || (url && url.includes('okulyk.kz'))) return []; const a = elm('a', '', 'Учебник ' + t[0] + ' класса: okulyk.kz ↗'); a.href = t[1]; a.target = '_blank'; a.rel = 'noopener'; return [a]; };
+const okP = (k, url) => okA(k, url).flatMap(a => [' · ', a]);
 const SPEC = 'https://testcenter.kz/wp-content/uploads/2025/10/23_%D0%98%D1%81%D1%82%D0%BE%D1%80%D0%B8%D1%8F-%D0%9A%D0%B0%D0%B7%D0%B0%D1%85%D1%81%D1%82%D0%B0%D0%BD%D0%B0.pdf', THIN = 'Здесь пока только дата и имена из спецификации ЕНТ. Подробности — в школьном учебнике.';
 const DATES = [
   ['552', 'Государство', 'Тюркский каганат', 'Бумын разгромил жужаней и принял титул кагана. В 603 году каганат распался на Западный и Восточный.', EH + 'ru/history-of-kazakhstan/show/9136', 'Часть энциклопедий датирует каганат иначе: 551–745 годы.', 3],
@@ -1847,14 +1972,14 @@ const card = (no, head, title, lines, note, phKey, acts) => {
   return m;
 };
 const dateCard = (i, no, inEra) => {
-  const [year, rub, title, text, url, note, to] = DATES[i], acts = [srcA(url)], ev = EVENTS.find(e => e.id === to), back = evBack;
+  const [year, rub, title, text, url, note, to] = DATES[i], acts = [srcA(url), ...okA(eraOf(DATES[i]), url)], ev = EVENTS.find(e => e.id === to), back = evBack;
   if (ev) { const go = elm('button', 'evb', 'Страница события'); go.type = 'button'; go.addEventListener('click', () => openEvent(ev, back)); acts.push(go); }
   else if (to && !inEra) { const go = elm('button', 'evb', 'К эпохе «' + ERAS[to][0] + '»'); go.type = 'button'; go.addEventListener('click', () => { closeEvent(); jump(to); }); acts.push(go); }
   const c = card(no, year + ' · ' + rub, title, [text], note, DPH[i], acts); if (TB[i]) c.insertBefore(elm('p', 'mn', TB[i]), c.lastChild);
   return c;
 };
 function openDates() {
-  const b = sheet('От каганата до наших дней', DATES.length + ' дат'), top = elm('div', 'acts'), tb = elm('button', 'evb', 'Проверить себя: 10 вопросов');
+  const b = sheet('От каганата до наших дней', datesN(DATES.length)), top = elm('div', 'acts'), tb = elm('button', 'evb', 'Проверить себя: 10 вопросов');
   tb.type = 'button'; tb.addEventListener('click', openTest); top.appendChild(tb);
   b.append(elm('p', 'lead', 'Даты, которые стоит знать. У каждой — источник.'), elm('p', '', 'Даты и ссылки взяты из сводки источников команды: школьные учебники истории Казахстана с okulyk.kz, портал e-history.kz, спецификация ЕНТ 2026, Britannica, ЮНЕСКО. Текст карточки — краткий пересказ. Сверяйте его по ссылке.'), top);
   DORD.forEach((i, n) => b.appendChild(dateCard(i, n + 1)));
@@ -1914,7 +2039,7 @@ function openDeep(k, btn) {
   b.append(elm('p', 'lead', lede ? lede.lastChild.textContent.trim() : ''), toc);
   const di = DORD.filter(i => eraOf(DATES[i]) === k), pe = PEOPLE.filter(x => x[0] === k), evs = EVENTS.filter(e => e.era === k);
   if (di.length) { part('Даты', di.length); di.forEach((i, n) => b.appendChild(dateCard(i, n + 1, true))); }
-  if (pe.length) { part(pe.every(x => x[7] === 'Хан') ? 'Ханы' : pe.some(x => x[7] === 'Культура') ? 'Культуры и люди' : 'Люди', pe.length); pe.forEach((x, n) => b.appendChild(card(n + 1, x[2], x[1], plines(x), x[5], x[6], [srcA(x[4])]))); }
+  if (pe.length) { part(pe.every(x => x[7] === 'Хан') ? 'Ханы' : pe.some(x => x[7] === 'Культура') ? 'Культуры и люди' : 'Люди', pe.length); pe.forEach((x, n) => b.appendChild(card(n + 1, x[2], x[1], plines(x), x[5], x[6], [srcA(x[4]), ...okA(k, x[4])]))); }
   if (evs.length) { part('События', evs.length); const row = elm('div', 'acts'); evs.forEach(ev => { const go = elm('button', 'evb', ev.d + ' · ' + ev.t); go.type = 'button'; go.addEventListener('click', () => openEvent(ev, btn)); row.appendChild(go); }); b.appendChild(row); }
   if (R) {
     part('Находки', R.finds.length); const row = elm('div', 'acts'), go = elm('button', 'evb', 'Искать находки в сцене'); go.type = 'button'; go.addEventListener('click', () => { closeEvent(); const pb = deepOn ? dBack : btn; if (deepOn) rise(); enter(k, pb); }); row.appendChild(go);
@@ -2036,7 +2161,7 @@ function dshow(i, dir) {
   st.lines.forEach(l => { const pp = elm('p'); if (Array.isArray(l)) pp.append(elm('span', 'tag ' + l[0], TAGN[l[0]]), ' ' + l[1]); else pp.textContent = l; tx.appendChild(pp); });
   if (st.note) tx.appendChild(elm('p', 'mn', 'Оговорка: ' + st.note));
   if (st.tb) tx.appendChild(elm('p', 'mn', st.tb));
-  if (st.url) acts.appendChild(srcA(st.url));
+  if (st.url) acts.append(srcA(st.url), ...okA(dEra, st.url));
   if (st.ev) { const go = elm('button', 'evb', 'Открыть страницу события'); go.type = 'button'; go.addEventListener('click', () => openEvent(st.ev, q('#dnext'))); acts.appendChild(go); }
   if (st.find) { const go = elm('button', 'evb', 'Найти в сцене'); go.type = 'button'; go.addEventListener('click', toScene); acts.appendChild(go); }
   tx.appendChild(acts); c.appendChild(tx); if (PHOTOS[st.ph]) c.appendChild(photo(st.ph, st.title));
@@ -2101,7 +2226,7 @@ function buildFeed() {
   const fold = (label, kids) => { const d = elm('details', 'fmore'), sm = elm('summary'), box = elm('div'); sm.append(elm('span', 'more', label), elm('span', 'less', 'Свернуть')); box.append(...kids); d.append(sm, box); return d; };
   const para = l => { const pp = elm('p'); if (Array.isArray(l)) pp.append(elm('span', 'tag ' + l[0], TAGN[l[0]]), ' ' + l[1]); else pp.textContent = l; return pp; };
   const dateEntry = i => {
-    const d = DATES[i], ev = EVENTS.find(e => e.id === d[6]), ex = [], sp = elm('p'), a = elm('article', 'fent rv'); sp.appendChild(srcA(d[4]));
+    const d = DATES[i], ev = EVENTS.find(e => e.id === d[6]), ex = [], sp = elm('p'), a = elm('article', 'fent rv'); sp.append(srcA(d[4]), ...okP(eraOf(d), d[4]));
     if (d[5]) ex.push(elm('p', 'mn', 'Оговорка: ' + d[5]));
     if (TB[i]) ex.push(elm('p', 'mn', TB[i]));
     if (ev) ex.push(elm('p', '', ev.lead), btn('evb', 'Страница события', b => openEvent(ev, b)));
@@ -2110,7 +2235,7 @@ function buildFeed() {
     if (PHOTOS[DPH[i]]) a.appendChild(photo(DPH[i], d[2]));
     a.appendChild(fold('Подробнее', ex)); return a;
   };
-  const person = x => { const a = elm('div', 'fper'), sp = elm('p'); sp.appendChild(srcA(x[4])); a.append(elm('h4', '', x[2]), elm('h3', '', x[1]), ...plines(x).map(para)); if (x[5]) a.appendChild(elm('p', 'mn', 'Оговорка: ' + x[5])); a.appendChild(sp); return a; };
+  const person = x => { const a = elm('div', 'fper'), sp = elm('p'); sp.append(srcA(x[4]), ...okP(x[0], x[4])); a.append(elm('h4', '', x[2]), elm('h3', '', x[1]), ...plines(x).map(para)); if (x[5]) a.appendChild(elm('p', 'mn', 'Оговорка: ' + x[5])); a.appendChild(sp); return a; };
   const hero = elm('header', 'fhero'), chap = elm('ol', 'chap'), cue = elm('p', 'cue'); cue.append(elm('i'), 'Листайте, чтобы начать путь');
   ROMAN.forEach((r, i) => { const li = elm('li'), b = btn('', '', () => jump(i + 1)); b.append(elm('i', '', r), elm('span', '', ERAS[i + 1][0])); li.appendChild(b); chap.appendChild(li); });
   hero.append(elm('p', 'eyebrow', PN[0][0]), elm('h1', 'ftitle', 'Дәуір'), elm('p', 'lede', PN[0][1]), langRow(), chap, cue); root.appendChild(hero); markLang();
@@ -2136,7 +2261,9 @@ addEventListener('scroll', () => { if (!rvTick && rvPend.length) { rvTick = true
 addEventListener('resize', rvShow);
 function setView(on) { feedOn = on; document.documentElement.classList.toggle('feed', on); q('#viewBtn').setAttribute('aria-pressed', on); size(); window.scrollTo(0, 0); rvShow(); }
 q('#viewBtn').addEventListener('click', () => { setView(!feedOn); try { localStorage.setItem('daur-view', feedOn ? 'feed' : 'stage'); } catch (e) {} });
-q('#datesBtn').textContent = DATES.length + ' дат';
+// Russian plural: 1, 21, 31, 41 — «дата»; 2–4 — «даты»; 5–20 — «дат»
+function datesN(n) { const d = n % 10, h = n % 100; return n + (d === 1 && h !== 11 ? ' дата' : d >= 2 && d <= 4 && (h < 12 || h > 14) ? ' даты' : ' дат'); }
+q('#datesBtn').textContent = datesN(DATES.length);
 const FEED_UI = false;
 { let pref = 'stage'; try { pref = localStorage.getItem('daur-view') || 'stage'; } catch (e) {} buildFeed(); setView(FEED_UI && pref === 'feed'); q('#viewBtn').hidden = !FEED_UI; const hm = /^#e(\d)$/.exec(location.hash); if (feedOn && hm) setTimeout(() => jump(+hm[1]), 400); }
 
@@ -2152,25 +2279,30 @@ function openChat(btn) {
   const pick = () => [...eras.children].forEach((x, i) => x.setAttribute('aria-pressed', i + 1 === k));
   for (let i = 1; i <= NE; i++) { const eb = elm('button', 'chip', ERAS[i][0]); eb.type = 'button'; eb.addEventListener('click', () => { k = i; pick(); }); eras.appendChild(eb); }
   pick();
-  const canned = text => { say(eraCanned(k), out); note.textContent = text; speakAnswer(out); };
+  // without a model: a summary from the era's own lines, or the local search for a question; both end with a source
+  const offline = (question, why) => {
+    if (!question) { say(eraCanned(k) + '\nИсточник: ' + lbook(k), out); note.textContent = why || 'Пересказ собран из материалов сайта.'; speakAnswer(out); return; }
+    const a = localAnswer(question, k); say(a.text, out); if (!a.hit) suggest(out, k, t => { inp.value = t; run(t); });
+    note.textContent = why || 'Ответ собран из материалов сайта без ИИ: Алдар Косе нашёл их по словам вашего вопроса.'; speakAnswer(out);
+  };
   const run = async question => {
     if (gctl) gctl.abort(); stopVoice(); note.textContent = '';
-    if (!sampleFn || guideOff) return canned('Живой ответ доступен, когда страница открыта в Claude. Сейчас показан пересказ по материалам сайта.');
+    const f = llm(); if (!f) return offline(question, '');
     const ctl = gctl = new AbortController(); say('Алдар Косе думает…', out);
     const prompt = WHO + ' Ты рассказываешь школьнику об эпохе на образовательном сайте об истории Казахстана.\nПравила:\n1. Используй только материалы ниже. Не добавляй дат, имён и цифр, которых в них нет.\n2. '
       + (question ? 'Ответь на вопрос не больше чем пятью короткими предложениями.' : 'Сделай краткий пересказ эпохи: от пяти до семи коротких предложений, от раннего к позднему.')
-      + ' Каждое предложение — с новой строки.\n3. Каждую строку начинай с метки [Факт], [Реконструкция] или [Версия] — как у использованного материала; строки из справок помечай [Факт]. Метки всегда пиши по-русски.\n4. Если у даты есть оговорка о другом варианте, назови оба.\n5. Если ответа в материалах нет, так и скажи.\n6. Пиши ' + LNAME[LANG] + ', если только вопрос не задан на другом языке. Без Markdown.\n\nМатериалы:\n' + eraMat(k) + (question ? '\n\nВопрос: ' + question : '');
+      + ' Каждое предложение — с новой строки.\n3. Каждую строку начинай с метки [Факт], [Реконструкция] или [Версия] — как у использованного материала; строки из справок помечай [Факт]. Метки всегда пиши по-русски.\n4. Если у даты есть оговорка о другом варианте, назови оба.\n5. Если ответа в материалах нет, так и скажи.\n6. Пиши ' + LNAME[LANG] + ', если только вопрос не задан на другом языке. Без Markdown.\n7. ' + SRCRULE + '\n\nМатериалы:\n' + eraMat(k) + '\n\nИсточники эпохи:\n' + SRC[k].join('\n') + (question ? '\n\nВопрос: ' + question : '');
     try {
-      const r = await sampleFn(prompt, { signal: ctl.signal, modelTier: 'quick', onText: u => { if (ctl === gctl) say(u.text, out); } });
-      if (ctl === gctl) { say(r.text, out); note.textContent = 'Ответ составил Claude по материалам сайта. Сверяйте его с источниками.'; speakAnswer(out); }
+      const r = await f(prompt, { signal: ctl.signal, modelTier: 'quick', onText: u => { if (ctl === gctl) say(u.text, out); } });
+      if (ctl === gctl) { say(r.text, out); note.textContent = f === extSample ? 'Ответ составил ИИ по вашему ключу по материалам сайта. Сверяйте его с источниками.' : 'Ответ составил Claude по материалам сайта. Сверяйте его с источниками.'; speakAnswer(out); }
     } catch (e) {
       if (ctl !== gctl || (e && e.code === 'cancelled')) return;
       if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(e && e.code)) guideOff = true;
-      canned('Живой ответ сейчас недоступен. Показан пересказ по материалам сайта.');
+      offline(question, f === extSample ? 'ИИ-сервис по вашему ключу не ответил. Ответ собран из материалов сайта.' : 'Живой ответ сейчас недоступен. Ответ собран из материалов сайта.');
     }
   };
   sum.addEventListener('click', () => run('')); form.addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim().slice(0, 300); if (v) run(v); });
-  hd.append(akSvg(), elm('p', 'lead', 'Выберите эпоху, попросите краткий пересказ или задайте свой вопрос.')); b.append(hd, eras, sum, form, out, note);
+  hd.append(akSvg(), elm('p', 'lead', 'Выберите эпоху, попросите краткий пересказ или задайте свой вопрос.')); b.append(hd, eras, sum, form, out, note, keyBox());
 }
 { const fab = elm('button', 'akfab'); fab.type = 'button'; fab.append(akSvg(), elm('span', '', 'Алдар Косе')); fab.addEventListener('click', () => openChat(fab)); document.body.appendChild(fab); }
 
@@ -2181,7 +2313,7 @@ q('#credBtn').addEventListener('click', () => {
   sec('Статус текстов', ['Тексты на сайте — черновик. Он написан с помощью ИИ и ещё не сверен командой с источниками, перечисленными ниже.']);
   for (let k = 1; k <= NE; k++) sec('Литература · ' + ERAS[k][0], SRC[k]);
   EVENTS.forEach(ev => sec('Событие · ' + ev.t, ev.src));
-  sec('Изображения', Object.keys(PHOTOS).sort().map(key => { const ph = PHOTOS[key], out = []; if (ph.kind) out.push(elm('span', '', ph.kind), '. '); out.push(elm('span', '', ph.note || key), ' — ' + ph.by + '. '); if (ph.file) out.push(srcLink(ph)); return out; }));
+  sec('Изображения', Object.keys(PHOTOS).filter(key => !PHOTOS[key].stub).sort().map(key => { const ph = PHOTOS[key], out = []; if (ph.kind) out.push(elm('span', '', ph.kind), '. '); out.push(elm('span', '', ph.note || key), ' — ' + ph.by + '. '); if (ph.file) out.push(srcLink(ph)); return out; }));
   sec('ИИ-инструменты', ['Claude (Anthropic): код сайта, отрисовка сцен эпох, черновики текстов и ответы проводника по материалам сцены.', 'Алдар Косе — образ проводника из казахских сказок. Его реплики составляет Claude.', 'Образ Алдара Косе нарисован для этого сайта. Его голос — синтезатор речи вашего браузера.', 'Фотографии сняты людьми и взяты с Wikimedia Commons. Сгенерированных ИИ фотографий на сайте нет.']);
   [...b.children].forEach((c, i) => { c.style.animationDelay = Math.min(i, 8) * 60 + 'ms'; });
   q('#event').hidden = false; q('#event').scrollTop = 0; document.documentElement.style.overflow = 'hidden'; q('#ex').focus({ preventScroll: true });
