@@ -1661,12 +1661,12 @@ const say = (text, out = q('#ga')) => {
     // only links the site itself has become clickable: a model cannot slip in an address of its own
     const um = /^(.*?)\s*(https?:\/\/\S+?)[.,;)]?$/.exec(rest);
     if (um && knownUrl(um[2])) { const a = document.createElement('a'); a.href = um[2]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = new URL(um[2]).hostname.replace('www.', '') + ' ↗'; pp.append(um[1] + ' ', a); } else pp.append(rest);
-    if (/^(Источник|Где почитать|Дереккөз|Қайдан оқуға болады|Source|Further reading)\s*:/i.test(rest)) pp.className = 'mn';
+    if (/^(Источник|Литература эпохи|Где почитать|Дереккөз|Дәуір әдебиеті|Қайдан оқуға болады|Source|Literature of the era|Further reading)\s*:/i.test(rest)) pp.className = 'mn';
     out.appendChild(pp);
   });
 };
 // every model answer ends with two lines: where the facts come from, and which school textbook to read
-const SRCRULE = 'В конце ответа обязательно добавь две строки без меток. Первая — «Источник: » и то, откуда взяты факты ответа: если у использованной строки справки есть ссылка («Ссылка: …»), напиши эту ссылку дословно; иначе — книгу из списка источников ниже, дословно как в списке. Вторая — «Где почитать: » и школьный учебник из списка источников (строка с okulyk.kz), дословно как в списке. Не выдумывай ссылок и книг. Слова «Источник» и «Где почитать», названия книг и ссылки не переводи.';
+const SRCRULE = 'В конце ответа обязательно добавь две строки без меток. Первая — «Источник: » и то, откуда взяты факты ответа: если у использованной строки справки есть ссылка («Ссылка: …»), напиши эту ссылку дословно; если ссылки нет, вместо слова «Источник» напиши «Литература эпохи: » и книгу из списка источников ниже, дословно как в списке. Вторая — «Где почитать: » и школьный учебник из списка источников (строка с okulyk.kz), дословно как в списке. Не выдумывай ссылок и книг. Слова «Источник», «Литература эпохи» и «Где почитать», названия книг и ссылки не переводи.';
 
 // ---- the local guide: without a live model the answer is assembled from the site's own lines by a keyword search over
 // every era's finds, dates, people and events. Each line it shows is a line the site already has, so it is translated too.
@@ -1681,6 +1681,18 @@ const LSYN = [[/анрак/g, 'анырак']];
 const lkeys = (t, n = 4) => { let s = String(t).toLowerCase().replace(/ё/g, 'е'); LSYN.forEach(([a, b]) => { s = s.replace(a, b); }); const out = new Set(); (s.match(/[\p{L}\d]+/gu) || []).forEach(w => { if (/^\d+$/.test(w)) { if (w.length >= 3) out.add(w); return; } if (w.length < 3 || LSTOP.has(w)) return; out.add(w.slice(0, n)); }); return out; };
 // a query word matches a word it begins (хан → ханы); the reverse only for full four-letter stems (жили ≠ жил)
 const lmatch = (w, set) => { for (const x of set) if (x.startsWith(w) || (x.length >= 4 && w.startsWith(x))) return true; return false; };
+// the same word in another form: a shared stem and a short ending on each side («битве» ~ «битва», «хан» ~ «ханы»), or a noun
+// and its adjective («Атлахе» ~ «Атлахская»). «Казань» is not «Казахская», and one differing last consonant is another
+// word («Батый» is not «батыр»). ponytail: a rule of thumb, not a stemmer; a real one if the guide outgrows the site's own lines
+const LEND = /^[аеёиоуыэюяйьәіөүұнңм]$/, LADJ = /^ск.{1,3}$/;
+const lnear = (a, b) => {
+  let c = 0; while (c < a.length && c < b.length && a[c] === b[c]) c++;
+  const ta = a.slice(c), tb = b.slice(c);
+  if (c < 3 || c < Math.min(4, a.length - 1, b.length - 1)) return false;
+  if ((LADJ.test(ta) && tb.length <= 2) || (LADJ.test(tb) && ta.length <= 2)) return true;
+  if (ta.length > 3 || tb.length > 3 || c * 10 < 7 * Math.max(a.length, b.length)) return false;
+  return !(ta.length === 1 && tb.length === 1 && !(LEND.test(ta) && LEND.test(tb)));
+};
 const lhit = (qk, set) => { let n = 0; qk.forEach(w => { if (lmatch(w, set)) n++; }); return n; };
 const lw = (qk, set, W) => { let n = 0; qk.forEach(w => { if (lmatch(w, set)) n += W[w]; }); return n; };
 let LDOCS = null;
@@ -1700,7 +1712,8 @@ const dkeys = d => {
   const lk = DICT.kk ? 2 : 1; if (d._l === lk) return d;
   d._t = lkeys(all3(d.label) + ' ' + (d.head ? all3(d.head) : '')); d._ls = d.lines.map(l => lkeys(all3(l[1])));
   d._all = new Set([...d._t, ...d._ls.flatMap(s => [...s]), ...(d.note ? lkeys(all3(d.note)) : [])]);
-  d._all5 = lkeys(all3(d.label) + ' ' + d.lines.map(l => all3(l[1])).join(' ') + ' ' + (d.note ? all3(d.note) : ''), 5); d._l = lk; return d;
+  const full = all3(d.label) + ' ' + d.lines.map(l => all3(l[1])).join(' ') + ' ' + (d.note ? all3(d.note) : '');
+  d._all5 = lkeys(full, 5); d._allw = lkeys(full, 99); d._l = lk; return d;
 };
 const isBook = s => s.includes('okulyk');
 const lbook = k => (SRC[k] || []).find(isBook) || '';
@@ -1710,13 +1723,20 @@ const ltb = (k, url) => { const g = { [OK5]: 5, [OK6]: 6, [OK7]: 7, [OK7B]: 7, [
 const LSRCSTOP = new Set(['исто', 'каза', 'учеб', 'клас', 'алма', 'атам', 'okul', 'наук', 'изд', 'вос']);
 // a line with no link of its own: the book of the era's literature (or of the event) that shares most words with it.
 // Eras 7–8 were written from the textbooks, so there the textbook is the source; eras 1–6 fall back to the scene's first book.
-const lsrc = (k, text, extra = []) => {
-  const dk = new Set([...lkeys(text)].filter(w => !LSRCSTOP.has(w))), lit = (SRC[k] || []).filter(s => !isBook(s));
+const lsrc = (k, text, extra = [], only = false) => {
+  const dk = new Set([...lkeys(text)].filter(w => !LSRCSTOP.has(w))), lit = only ? [] : (SRC[k] || []).filter(s => !isBook(s));
   let best = '', bn = 1; [...extra, ...lit].forEach(s => { const n = lhit(lkeys(s), dk); if (n > bn) { bn = n; best = s; } });
   return best || extra[0] || '';
 };
-// «Источник»: the card's own link (with the textbook's name when the link is the textbook), else a book from the literature
-const lsrcLine = d => { if (d.url) { const tb = ltb(d.k, d.url); return 'Источник: ' + (tb ? tb + ' ' : '') + d.url; } return 'Источник: ' + (lsrc(d.k, d.ru, d.src) || (d.k >= 7 ? lread(d) : (SRC[d.k] || []).find(x => !isBook(x)) || lread(d))); };
+// «Источник» is only what a card itself names: its link, or an event's own list of sources. Eras 7–8 were written from the
+// textbooks, so there the textbook is the source. A find or an era summary of eras 1–6 names no source of its own: it gets
+// «Литература эпохи» — a book to look into, not a claim that the line was checked against it.
+const lsrcLine = d => {
+  if (d.url) { const tb = ltb(d.k, d.url); return 'Источник: ' + (tb ? tb + ' ' : '') + d.url; }
+  if (d.src && d.src.length) return 'Источник: ' + lsrc(d.k, d.ru, d.src, true);
+  if (d.k >= 7) return 'Источник: ' + lread(d);
+  return 'Литература эпохи: ' + (lsrc(d.k, d.ru) || (SRC[d.k] || []).find(x => !isBook(x)) || lread(d));
+};
 // «Где почитать»: the school textbook of the topic; in the last era, dates from 1946 on are in the 9th-grade book
 const lyear = d => d.year || parseInt((/\b(1[5-9]\d\d|20\d\d)\b/.exec(d.ru) || [])[1], 10) || 0;
 const lread = d => ltb(d.k, d.url) || (d.k === 8 && lyear(d) >= 1946 && (SRC[8] || []).find(x => isBook(x) && x.includes('для 9 класса'))) || lbook(d.k);
@@ -1726,16 +1746,18 @@ function lfoot(docs, max = 3) {
   const bare = x => { const b = x.replace(/\s*https?:\/\/\S+$/, '').split(' — ')[0]; return b === 'Источник:' ? x : b; };
   docs.forEach(d => { const s = lsrcLine(d), j = src.findIndex(x => bare(x) === bare(s)); if (j < 0) src.push(s); else if (s.length > src[j].length) src[j] = s; });
   docs.forEach(d => { const b = lread(d); if (b && !src.slice(0, max).some(s => s.includes(b)) && !read.includes('Где почитать: ' + b)) read.push('Где почитать: ' + b); });
+  src.sort((a, b) => a.startsWith('Литература') - b.startsWith('Литература'));   // named sources first
   return src.slice(0, max).concat(read.slice(0, 2));
 }
 const LINTRO = ['Слушай, путник, вот что говорят материалы эпохи.', 'Алдар Косе заглянул в сундук с источниками — и вот что нашёл.', 'Хитрить не стану: расскажу только то, что есть в материалах.'];
 const lline = ([t, x], label) => (t ? '[' + TAGN[t] + '] ' : '') + (label ? label + ' · ' : '') + x;
 function lpack(docs, qk) {
-  const out = [LINTRO[Math.random() * LINTRO.length | 0]];
+  const out = [LINTRO[Math.random() * LINTRO.length | 0]], seen = [];
   docs.forEach((d, n) => {
     let pick = d._ls.map((s, i) => [lhit(qk, s), i]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, n ? 1 : 2).map(x => x[1]).sort((a, b) => a - b);
     if (!pick.length) pick = [0];
-    pick.forEach((i, j) => out.push(lline(d.lines[i], j ? '' : d.label)));
+    let first = true;
+    pick.forEach(i => { const x = d.lines[i][1]; if (seen.some(t => t.includes(x) || x.includes(t))) return; seen.push(x); out.push(lline(d.lines[i], first ? d.label : '')); first = false; });
     if (!n && d.note) out.push('Оговорка: ' + d.note);
   });
   return out.concat(lfoot(docs)).join('\n');
@@ -1748,9 +1770,11 @@ function localAnswer(question, k0) {
     docs.forEach(dkeys); const W = {}; let tot = 0, unknown = 0;
     qk.forEach(w => { const df = docs.filter(d => lmatch(w, d._all)).length; W[w] = df ? Math.log(1 + docs.length / (1 + df)) : 0; if (df) tot += W[w]; else unknown++; });
     if (tot > 0 && unknown * 2 < qk.size) {
-      const q5 = [...lkeys(question, 5)];
-      const hits = docs.map(d => { const all = lw(qk, d._all, W); return { d, all, s: all * 3 + q5.filter(w => lmatch(w, d._all5)).length * 2 + lw(qk, d._t, W) * 2 + Math.max(0, ...d._ls.map(x => lw(qk, x, W))) + (d.k === k0 ? 1.5 : 0) - (d.kind === 'about' ? 1 : 0) }; })
-        .filter(h => h.all > 0 && h.all >= tot * .5).sort((a, b) => b.s - a.s);
+      // a four-letter stem alone is too loose («Казань» is not «Казахская»): half of the question's weight must also be found
+      // as the same word in another form (lnear)
+      const q5 = [...lkeys(question, 5)], qw = [...lkeys(question, 99)], strong = (w, d) => qw.some(v => v.startsWith(w) && [...d._allw].some(x => lnear(v, x)));
+      const hits = docs.map(d => { const all = lw(qk, d._all, W); let a5 = 0; qk.forEach(w => { if (strong(w, d)) a5 += W[w]; }); return { d, all, a5, s: all * 3 + q5.filter(w => lmatch(w, d._all5)).length * 2 + lw(qk, d._t, W) * 2 + Math.max(0, ...d._ls.map(x => lw(qk, x, W))) + (d.k === k0 ? 1.5 : 0) - (d.kind === 'about' ? 1 : 0) }; })
+        .filter(h => h.all > 0 && h.all >= tot * .5 && h.a5 >= tot * .5).sort((a, b) => b.s - a.s);
       if (hits.length) { const top = hits[0]; return { hit: true, text: lpack(hits.filter(h => h.s >= top.s * (h.d.k === top.d.k ? .6 : .85)).slice(0, 3).map(h => h.d), qk) }; }
     }
   }
@@ -2358,7 +2382,7 @@ q('#credBtn').addEventListener('click', () => {
 // ---- languages: Russian is the source text; i18n.json maps each Russian string to Kazakh and English.
 // The page is translated at the DOM level: every text node and label is looked up as it appears, so anything without a translation stays Russian.
 const LNAME = { ru: 'по-русски', kk: 'по-казахски', en: 'по-английски' }, LETTERS = { kk: 'АӘБВ', en: 'ABCD' }, CYR = /[А-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүІі]/;
-const PRE = new Set(['Открыто', 'Батыр', 'Открыть фото целиком', 'Оговорка', 'Источник', 'Где почитать', 'Событие', 'Подробно', 'Фото', 'Дата', 'Находка', 'Хан', 'Человек эпохи', 'Культура', 'Государство', 'Исследователь', 'Результат']);
+const PRE = new Set(['Открыто', 'Батыр', 'Открыть фото целиком', 'Оговорка', 'Источник', 'Литература эпохи', 'Где почитать', 'Событие', 'Подробно', 'Фото', 'Дата', 'Находка', 'Хан', 'Человек эпохи', 'Культура', 'Государство', 'Исследователь', 'Результат']);
 const QT = new Set(['К какой дате относится «{}»?', 'К эпохе «{}»', 'ветвь «{}»']);
 let LANG = 'ru', DICT = {}, MISS = null;
 // ponytail: Russian unless the visitor chose otherwise; no browser-language guess, many local browsers report en-US
