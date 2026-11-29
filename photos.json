@@ -476,5 +476,37 @@
   "by": "Иллюстрация команды «Дәуір»",
   "kind": "Иллюстрация",
   "portrait": true
+ },
+ "7-0": {
+  "src": "img/k-abulkhair.jpg",
+  "note": "Облик хана неизвестен: прижизненных изображений не сохранилось",
+  "by": "Иллюстрация команды «Дәуір»",
+  "kind": "Иллюстрация эпохи",
+  "portrait": true,
+  "stub": "k-abulkhair"
+ },
+ "7-1": {
+  "src": "img/6-5.jpg",
+  "note": "Домбра",
+  "by": "User:Mizu basyo · CC BY-SA 3.0 · Wikimedia Commons",
+  "file": "Kazakh Dombra2.png",
+  "kind": "Иллюстрация эпохи",
+  "stub": "6-5"
+ },
+ "7-6": {
+  "src": "img/k-kenesary.jpg",
+  "note": "Облик хана неизвестен: прижизненных изображений не сохранилось",
+  "by": "Иллюстрация команды «Дәуір»",
+  "kind": "Иллюстрация эпохи",
+  "portrait": true,
+  "stub": "k-kenesary"
+ },
+ "8-1": {
+  "src": "img/d-alash.jpg",
+  "note": "Алихан Букейханов, 1906 год. Ателье Карла Буллы, Санкт-Петербург",
+  "by": "Karl Bulla · Public domain · Wikimedia Commons",
+  "file": "Alikhan Bukeikhanov in 1906.jpg",
+  "kind": "Иллюстрация эпохи",
+  "stub": "d-alash"
  }
 }
