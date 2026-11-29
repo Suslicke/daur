@@ -985,7 +985,7 @@ addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; });
 // Keyed by era; add an entry here to give another chapter its own achievement. Shown once per browser; "Сбросить прогресс" clears it.
 const ACH = { 6: { k: 'Казахское ханство', t: 'Новое достижение открыто', s: 'Вы дошли до эпохи ханов' }, 8: { k: 'Новейшее время', t: 'Новое достижение открыто', s: 'Вы дошли до последней эпохи' } };
 const ACH_URL = 'achievement-sound.wav';
-let AC = null, achT = 0, achPend = 0, achBytes = null, achDec = null, achBuf = null, achNoBuf = false, achEl = null, achTap = 0;
+let AC = null, achT = 0, achPend = 0, achBytes = null, achDec = null, achBuf = null, achNoBuf = false, achEl = null;
 // The file is fetched once and decoded into an AudioBuffer: it then starts with no delay. Where fetch is not allowed
 // (the page opened as a file), an <audio> element plays the same file.
 const achFetch = () => achBytes || (achBytes = fetch(ACH_URL).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => null));
@@ -993,9 +993,9 @@ const achDecode = a => achDec || (achDec = achFetch()
   .then(ab => ab ? new Promise(ok => { try { const pr = a.decodeAudioData(ab, ok, () => ok(null)); if (pr && pr.catch) pr.catch(() => ok(null)); } catch (e) { ok(null); } }) : null)
   .then(b => { achBuf = b; achNoBuf = !b; achTry(); }));
 const achElm = () => achEl || (achEl = Object.assign(new Audio(ACH_URL), { preload: 'auto' }));
-// Browsers start sound only after a click, a tap or a key. A wheel or a scroll does not unlock audio by itself, but once the
-// visitor has clicked anywhere the page keeps that permission, and then any later gesture, a scroll included, can resume a
-// context the browser has paused (a background tab, a phone call on iOS).
+// Browsers start sound only after a click, a tap or a key, so only those unlock it: a wheel or a scroll would create an
+// AudioContext the browser refuses to start. The listeners stay, so a context the browser has paused later (a background
+// tab, a phone call on iOS) is resumed by the next click, and on return to the tab.
 const actx = () => {
   if (!AC) {
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
@@ -1017,15 +1017,11 @@ function achTry() {
   try { el.currentTime = 0; } catch (e) {}
   const pr = el.play(); if (pr && pr.then) pr.then(() => { achPend = 0; }, () => {}); else achPend = 0;
 }
-const UNLOCK = ['pointerdown', 'pointerup', 'click', 'keydown', 'touchstart', 'touchend', 'wheel', 'scroll', 'touchmove'];
-const unlock = e => {
-  if ((e.type === 'scroll' || e.type === 'wheel' || e.type === 'touchmove') && performance.now() - achTap < 300) return;   // cheap on a fast scroll
-  achTap = performance.now(); actx(); achTry();
-};
+const UNLOCK = ['pointerdown', 'pointerup', 'click', 'keydown', 'touchstart', 'touchend'];
+const unlock = () => { actx(); achTry(); };
 // capture phase: buttons that stop propagation cannot swallow the gesture; the listeners stay, so a paused context is resumed later too
 UNLOCK.forEach(n => addEventListener(n, unlock, { capture: true, passive: true }));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && AC && AC.state !== 'running' && AC.state !== 'closed') AC.resume().then(achTry, () => {}); });
-(window.requestIdleCallback || (f => setTimeout(f, 1500)))(() => achFetch());
 function achShow(A) {
   const el = q('#ach'); el.querySelector('.achk').textContent = A.k; el.querySelector('.acht').textContent = A.t; el.querySelector('.achs').textContent = A.s;
   el.hidden = false; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
@@ -1048,6 +1044,7 @@ function achieve(k) {
 // Fires as soon as the chapter's title is on screen and the reader has stopped on it (a short hold, so a fast scroll
 // through it does not count). Leaving the chapter cancels a pending banner and hides a visible one.
 const achWatch = k => {
+  if (k >= 5) achFetch();   // 1 MB: fetched only on the way to the first achievement (era 6), not on page load
   clearTimeout(achT);
   const el = q('#ach'); if (!el.hidden && !ACH[k]) achHide();
   if (!ACH[k]) return;
@@ -1654,37 +1651,46 @@ const QS = {
 };
 const TAGK = { 'Факт': 'f', 'Реконструкция': 'r', 'Версия': 'v', 'Без источника': 'n' };
 let sampleFn = null, guideOff = false, gctl = null, evBack = null, curFind = -1;
+let KURL = null;
+const knownUrl = u => { if (!KURL) KURL = new Set([...DATES.map(d => d[4]), ...PEOPLE.map(x => x[4]), OK5, OK6, OK7, OK7B, OK8, OK9].filter(Boolean)); return KURL.has(u); };
 const say = (text, out = q('#ga')) => {
   out.textContent = '';
   String(text).split('\n').map(s => s.trim()).filter(Boolean).forEach(line => {
-    const mm = /^\[(Факт|Реконструкция|Версия|Без источника)\]\s*/.exec(line), pp = document.createElement('p');
-    if (mm) { const tg = document.createElement('span'); tg.className = 'tag ' + TAGK[mm[1]]; tg.textContent = mm[1]; pp.append(tg, ' ' + line.slice(mm[0].length)); } else pp.textContent = line;
-    if (/^(Источник|Дереккөз|Source)\s*:/i.test(line)) pp.className = 'mn';
+    const mm = /^\[(Факт|Реконструкция|Версия|Без источника)\]\s*/.exec(line), pp = document.createElement('p'), rest = mm ? line.slice(mm[0].length) : line;
+    if (mm) { const tg = document.createElement('span'); tg.className = 'tag ' + TAGK[mm[1]]; tg.textContent = mm[1]; pp.append(tg, ' '); }
+    // only links the site itself has become clickable: a model cannot slip in an address of its own
+    const um = /^(.*?)\s*(https?:\/\/\S+?)[.,;)]?$/.exec(rest);
+    if (um && knownUrl(um[2])) { const a = document.createElement('a'); a.href = um[2]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = new URL(um[2]).hostname.replace('www.', '') + ' ↗'; pp.append(um[1] + ' ', a); } else pp.append(rest);
+    if (/^(Источник|Где почитать|Дереккөз|Қайдан оқуға болады|Source|Further reading)\s*:/i.test(rest)) pp.className = 'mn';
     out.appendChild(pp);
   });
 };
-// every model answer ends with one named source: a book from the era's literature (SRC) or the school textbook
-const SRCRULE = 'Последней строкой ответа обязательно напиши «Источник: » и затем один конкретный источник из списка источников ниже — дословно, как он записан в списке (книга из литературы эпохи или школьный учебник). Выбери тот, к которому относится ответ; если ответа в материалах нет — тот, где эту тему стоит искать. Слово «Источник» и название источника не переводи и не ставь перед этой строкой метку.';
+// every model answer ends with two lines: where the facts come from, and which school textbook to read
+const SRCRULE = 'В конце ответа обязательно добавь две строки без меток. Первая — «Источник: » и то, откуда взяты факты ответа: если у использованной строки справки есть ссылка («Ссылка: …»), напиши эту ссылку дословно; иначе — книгу из списка источников ниже, дословно как в списке. Вторая — «Где почитать: » и школьный учебник из списка источников (строка с okulyk.kz), дословно как в списке. Не выдумывай ссылок и книг. Слова «Источник» и «Где почитать», названия книг и ссылки не переводи.';
 
 // ---- the local guide: without a live model the answer is assembled from the site's own lines by a keyword search over
-// every era's finds, dates, people and events. Each line it shows is a line the site already has, so it is translated too,
-// and each answer ends with a source from SRC. Questions in Kazakh or English are matched against the translated lines.
+// every era's finds, dates, people and events. Each line it shows is a line the site already has, so it is translated too.
+// A line keeps its certainty label only where the site gives one (the finds); dates, people and events are shown as plain text.
+// Each answer names the card's own source (its link, or a book of the era's literature) and, separately, a textbook to read.
 const LSTOP = new Set(('и в во на с со к ко о об от до по за из у а но что чем как кто где когда куда откуда почему зачем ли же это этот эта эти тот был была были было быть есть его её ее их он она они оно то так там тут какой какая какое какие каким какую каков такой такая такое такие значит означает называют называется случилось произошло чего кого кому сколько ты вы мы я мне нам вам меня расскажи скажи объясни знаешь можно ещё уже очень всё все весь про при над под для или либо бы не ни да нет '
   + 'the a an of in on at to is was were are be been and or what who whom when where why how did does do tell about me which that this these those with from for by it its his her their there '
   + 'және мен бен пен да де та те ма ме ба бе па пе ғой қандай кім кімдер не неге қалай қашан қайда қай туралы деген дегеніміз бұл ол олар осы сол бар жоқ еді болды айтып айтшы').split(' '));
-// a word becomes its first five letters: enough to match «Отрар», «Отрара» and «Отраре» without a real stemmer
-const lkeys = t => { const out = new Set(); (String(t).toLowerCase().replace(/ё/g, 'е').match(/[\p{L}\d]+/gu) || []).forEach(w => { if (/^\d+$/.test(w)) { if (w.length >= 3) out.add(w); return; } if (w.length < 3 || LSTOP.has(w)) return; out.add(w.slice(0, 5)); }); return out; };
-// a query word matches a longer word it begins (хан → ханы); the reverse only for words of four letters and more (жили ≠ жил)
+// spellings that differ inside the stem: «Анракайская» is the same battle as «Аныракайская»
+const LSYN = [[/анрак/g, 'анырак']];
+// a word becomes its first four letters: enough to match «Битва» and «Битве», «Отрар» and «Отраре» without a real stemmer
+const lkeys = (t, n = 4) => { let s = String(t).toLowerCase().replace(/ё/g, 'е'); LSYN.forEach(([a, b]) => { s = s.replace(a, b); }); const out = new Set(); (s.match(/[\p{L}\d]+/gu) || []).forEach(w => { if (/^\d+$/.test(w)) { if (w.length >= 3) out.add(w); return; } if (w.length < 3 || LSTOP.has(w)) return; out.add(w.slice(0, n)); }); return out; };
+// a query word matches a word it begins (хан → ханы); the reverse only for full four-letter stems (жили ≠ жил)
 const lmatch = (w, set) => { for (const x of set) if (x.startsWith(w) || (x.length >= 4 && w.startsWith(x))) return true; return false; };
 const lhit = (qk, set) => { let n = 0; qk.forEach(w => { if (lmatch(w, set)) n++; }); return n; };
 const lw = (qk, set, W) => { let n = 0; qk.forEach(w => { if (lmatch(w, set)) n += W[w]; }); return n; };
 let LDOCS = null;
+// a line is [label key or null, text]: null means the site gives no certainty label for it
 const ldocs = () => LDOCS || (LDOCS = (() => {
   const out = [], add = (k, kind, label, lines, extra = {}) => { if (k) out.push({ k, kind, label, lines, ru: label + ' ' + (extra.head || '') + ' ' + lines.map(l => l[1]).join(' ') + ' ' + (extra.note || ''), ...extra }); };
-  for (let k = 1; k <= NE; k++) { const R = ROOMS[k]; if (!R) continue; add(k, 'about', ERAS[k][0], [['f', PN[k][1]], ['f', R.about]]); R.finds.forEach((f, i) => add(k, 'find', f.t, f.s, { idx: i })); }
-  DATES.forEach(d => add(eraOf(d), 'date', d[0] + ' · ' + d[2], [['f', d[3]]], { note: d[5], url: d[4] }));
-  PEOPLE.forEach(x => add(x[0], 'person', x[1], plines(x).map(l => (Array.isArray(l) ? l : ['f', l])), { head: x[2], note: x[5], url: x[4] }));
-  EVENTS.forEach(e => add(e.era, 'event', e.t, [e.lead, e.cause, e.after].filter(Boolean).map(t => ['f', t]), { src: e.src || [] }));
+  for (let k = 1; k <= NE; k++) { const R = ROOMS[k]; if (!R) continue; add(k, 'about', ERAS[k][0], [[null, PN[k][1]], [null, R.about]]); R.finds.forEach((f, i) => add(k, 'find', f.t, f.s, { idx: i })); }
+  DATES.forEach((d, i) => add(eraOf(d), 'date', d[0] + ' · ' + d[2], [[null, d[3]]], { note: d[5], url: d[4], di: i, year: parseInt(d[0], 10) }));
+  PEOPLE.forEach(x => add(x[0], 'person', x[1], plines(x).map(l => (Array.isArray(l) ? l : [null, l])), { head: x[2], note: x[5], url: x[4] }));
+  EVENTS.forEach(e => add(e.era, 'event', e.t, [e.lead, e.cause, e.after].filter(Boolean).map(t => [null, t]), { src: e.src || [] }));
   return out;
 })());
 // search keys in all three languages, so a question in any of them finds the line whatever the page language
@@ -1693,38 +1699,60 @@ const all3 = t => t + ' ' + trIn('kk', t) + ' ' + trIn('en', t);
 const dkeys = d => {
   const lk = DICT.kk ? 2 : 1; if (d._l === lk) return d;
   d._t = lkeys(all3(d.label) + ' ' + (d.head ? all3(d.head) : '')); d._ls = d.lines.map(l => lkeys(all3(l[1])));
-  d._all = new Set([...d._t, ...d._ls.flatMap(s => [...s]), ...(d.note ? lkeys(all3(d.note)) : [])]); d._l = lk; return d;
+  d._all = new Set([...d._t, ...d._ls.flatMap(s => [...s]), ...(d.note ? lkeys(all3(d.note)) : [])]);
+  d._all5 = lkeys(all3(d.label) + ' ' + d.lines.map(l => all3(l[1])).join(' ') + ' ' + (d.note ? all3(d.note) : ''), 5); d._l = lk; return d;
 };
-const lbook = k => (SRC[k] || []).find(s => s.includes('okulyk')) || (SRC[k] || [])[0] || '';
-// the book from SRC that shares most words with the material; the era's textbook when none stands out
-// words every textbook title has do not count as a match
-const LSRCSTOP = new Set(['истор', 'казах', 'учебн', 'класс', 'алмат', 'атаму', 'okuly', 'наука', 'алма', 'изд', 'вос']);
-const lsrc = (k, text, extra = [], url = '') => {
-  // a card whose own link is a textbook on okulyk.kz names that textbook
-  const g = { [OK5]: 5, [OK6]: 6, [OK7]: 7, [OK7B]: 7, [OK8]: 8, [OK9]: 9 }[url], tb = g && (SRC[k] || []).find(x => x.includes('для ' + g + ' класса')); if (tb) return tb;
-  const dk = new Set([...lkeys(text)].filter(w => !LSRCSTOP.has(w))); let best = '', bn = 1; [...(SRC[k] || []), ...extra].forEach(s => { const n = lhit(lkeys(s), dk); if (n > bn) { bn = n; best = s; } }); return best || lbook(k); };
+const isBook = s => s.includes('okulyk');
+const lbook = k => (SRC[k] || []).find(isBook) || '';
+// the textbook behind an okulyk.kz link of a card
+const ltb = (k, url) => { const g = { [OK5]: 5, [OK6]: 6, [OK7]: 7, [OK7B]: 7, [OK8]: 8, [OK9]: 9 }[url]; return g ? (SRC[k] || []).find(x => isBook(x) && x.includes('для ' + g + ' класса')) || '' : ''; };
+// words every book title has do not count as a match
+const LSRCSTOP = new Set(['исто', 'каза', 'учеб', 'клас', 'алма', 'атам', 'okul', 'наук', 'изд', 'вос']);
+// a line with no link of its own: the book of the era's literature (or of the event) that shares most words with it.
+// Eras 7–8 were written from the textbooks, so there the textbook is the source; eras 1–6 fall back to the scene's first book.
+const lsrc = (k, text, extra = []) => {
+  const dk = new Set([...lkeys(text)].filter(w => !LSRCSTOP.has(w))), lit = (SRC[k] || []).filter(s => !isBook(s));
+  let best = '', bn = 1; [...extra, ...lit].forEach(s => { const n = lhit(lkeys(s), dk); if (n > bn) { bn = n; best = s; } });
+  return best || extra[0] || '';
+};
+// «Источник»: the card's own link (with the textbook's name when the link is the textbook), else a book from the literature
+const lsrcLine = d => { if (d.url) { const tb = ltb(d.k, d.url); return 'Источник: ' + (tb ? tb + ' ' : '') + d.url; } return 'Источник: ' + (lsrc(d.k, d.ru, d.src) || (d.k >= 7 ? lread(d) : (SRC[d.k] || []).find(x => !isBook(x)) || lread(d))); };
+// «Где почитать»: the school textbook of the topic; in the last era, dates from 1946 on are in the 9th-grade book
+const lyear = d => d.year || parseInt((/\b(1[5-9]\d\d|20\d\d)\b/.exec(d.ru) || [])[1], 10) || 0;
+const lread = d => ltb(d.k, d.url) || (d.k === 8 && lyear(d) >= 1946 && (SRC[8] || []).find(x => isBook(x) && x.includes('для 9 класса'))) || lbook(d.k);
+// both kinds of lines, without repeats: a book already named as the source is not offered again as reading
+function lfoot(docs, max = 3) {
+  const src = [], read = [];
+  const bare = x => { const b = x.replace(/\s*https?:\/\/\S+$/, '').split(' — ')[0]; return b === 'Источник:' ? x : b; };
+  docs.forEach(d => { const s = lsrcLine(d), j = src.findIndex(x => bare(x) === bare(s)); if (j < 0) src.push(s); else if (s.length > src[j].length) src[j] = s; });
+  docs.forEach(d => { const b = lread(d); if (b && !src.slice(0, max).some(s => s.includes(b)) && !read.includes('Где почитать: ' + b)) read.push('Где почитать: ' + b); });
+  return src.slice(0, max).concat(read.slice(0, 2));
+}
 const LINTRO = ['Слушай, путник, вот что говорят материалы эпохи.', 'Алдар Косе заглянул в сундук с источниками — и вот что нашёл.', 'Хитрить не стану: расскажу только то, что есть в материалах.'];
+const lline = ([t, x], label) => (t ? '[' + TAGN[t] + '] ' : '') + (label ? label + ' · ' : '') + x;
 function lpack(docs, qk) {
-  const out = [LINTRO[Math.random() * LINTRO.length | 0]], eras = [];
+  const out = [LINTRO[Math.random() * LINTRO.length | 0]];
   docs.forEach((d, n) => {
     let pick = d._ls.map((s, i) => [lhit(qk, s), i]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, n ? 1 : 2).map(x => x[1]).sort((a, b) => a - b);
     if (!pick.length) pick = [0];
-    pick.forEach((i, j) => out.push('[' + TAGN[d.lines[i][0]] + '] ' + (j ? '' : d.label + ' · ') + d.lines[i][1]));
-    if (!n && d.note) out.push('[Версия] Оговорка: ' + d.note);
-    if (!eras.some(e => e.k === d.k)) eras.push(d);
+    pick.forEach((i, j) => out.push(lline(d.lines[i], j ? '' : d.label)));
+    if (!n && d.note) out.push('Оговорка: ' + d.note);
   });
-  eras.slice(0, 2).forEach(d => out.push('Источник: ' + lsrc(d.k, d.ru, d.src, d.url)));
-  return out.join('\n');
+  return out.concat(lfoot(docs)).join('\n');
 }
 function localAnswer(question, k0) {
   const qk = lkeys(question), docs = ldocs();
   if (qk.size) {
-    // rare words weigh more (IDF): «Отрар» decides, «жили» or «год» does not; half the question's weight must be found
-    docs.forEach(dkeys); const W = {}; let tot = 0;
-    qk.forEach(w => { const df = docs.filter(d => lmatch(w, d._all)).length; W[w] = Math.log(1 + docs.length / (1 + df)); tot += W[w]; });
-    const hits = docs.map(d => { const all = lw(qk, d._all, W); return { d, all, s: all * 3 + lw(qk, d._t, W) * 2 + Math.max(0, ...d._ls.map(x => lw(qk, x, W))) + (d.k === k0 ? 1.5 : 0) - (d.kind === 'about' ? 1 : 0) }; })
-      .filter(h => h.all >= tot * .5).sort((a, b) => b.s - a.s);
-    if (hits.length) return { hit: true, text: lpack(hits.filter(h => h.s >= hits[0].s * .6).slice(0, 3).map(h => h.d), qk) };
+    // rare words weigh more (IDF): «Отрар» decides, «год» does not. Words found nowhere (df = 0) are left out of the threshold,
+    // so an odd word form does not sink a good match; but a question that is half unknown words is not in the materials.
+    docs.forEach(dkeys); const W = {}; let tot = 0, unknown = 0;
+    qk.forEach(w => { const df = docs.filter(d => lmatch(w, d._all)).length; W[w] = df ? Math.log(1 + docs.length / (1 + df)) : 0; if (df) tot += W[w]; else unknown++; });
+    if (tot > 0 && unknown * 2 < qk.size) {
+      const q5 = [...lkeys(question, 5)];
+      const hits = docs.map(d => { const all = lw(qk, d._all, W); return { d, all, s: all * 3 + q5.filter(w => lmatch(w, d._all5)).length * 2 + lw(qk, d._t, W) * 2 + Math.max(0, ...d._ls.map(x => lw(qk, x, W))) + (d.k === k0 ? 1.5 : 0) - (d.kind === 'about' ? 1 : 0) }; })
+        .filter(h => h.all > 0 && h.all >= tot * .5).sort((a, b) => b.s - a.s);
+      if (hits.length) { const top = hits[0]; return { hit: true, text: lpack(hits.filter(h => h.s >= top.s * (h.d.k === top.d.k ? .6 : .85)).slice(0, 3).map(h => h.d), qk) }; }
+    }
   }
   return { hit: false, text: 'В материалах эпохи этого нет.\nСпросите Алдара Косе о том, что есть в этой сцене, например:' };
 }
@@ -1733,7 +1761,7 @@ const suggest = (out, k, fn) => { const qs = QS[k] || []; if (!qs.length) return
 
 // ---- optional: the visitor's own key for a free model API. It is kept only in this browser and sent only to that provider;
 // any failure falls back at once to the local search above.
-const EXT = { gemini: { name: 'Google Gemini', model: 'gemini-2.5-flash' }, openrouter: { name: 'OpenRouter', model: 'meta-llama/llama-3.3-70b-instruct:free' } };
+const EXT = { gemini: { name: 'Google Gemini', model: 'gemini-2.5-flash' }, openrouter: { name: 'OpenRouter', model: 'google/gemma-4-31b-it:free' } };
 const extCfg = () => { try { const c = JSON.parse(localStorage.getItem('daur-llm')); return c && c.key && EXT[c.p] ? c : null; } catch (e) { return null; } };
 async function extSample(prompt, o = {}) {
   const c = extCfg(); if (!c) throw { code: 'ext_failed' };
@@ -1783,8 +1811,8 @@ const gmode = () => {
 if (window.claude && window.claude.use) window.claude.use('sample').then(f => { sampleFn = f; gmode(); }, () => {});
 const WHO = 'Ты — Алдар Косе, находчивый герой казахских сказок. Говори живо, можно с одной лёгкой шуткой, но факты передавай точно: шутка не должна менять их смысл.';
 // dates of this era from the 25-dates list, with their caveats: lets the guide name both variants of a disputed date
-const datesFor = k => { const rows = DATES.filter(d => eraOf(d) === +k), pe = PEOPLE.filter(x => x[0] === +k); return (rows.length ? '\n\nСправка по датам:\n' + rows.map(d => '— ' + d[0] + ': ' + d[2] + '. ' + d[3] + (d[5] ? ' Оговорка: ' + d[5] : '')).join('\n') : '') + (pe.length ? '\n\nСправка по людям и культурам эпохи (строки без метки помечай [Факт], у остальных сохраняй метку):\n' + pe.map(x => '— ' + x[1] + ' (' + x[2] + '): ' + pflat(x) + (x[5] ? ' Оговорка: ' + x[5] : '')).join('\n') : ''); };
-const canned = idx => { const f = FINDS[idx]; say(f.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).concat('Источник: ' + lsrc(ik, f.t + ' ' + f.s.map(x => x[1]).join(' '))).join('\n')); speakAnswer(); };
+const datesFor = k => { const rows = DATES.filter(d => eraOf(d) === +k), pe = PEOPLE.filter(x => x[0] === +k); return (rows.length ? '\n\nСправка по датам:\n' + rows.map(d => '— ' + d[0] + ': ' + d[2] + '. ' + d[3] + (d[5] ? ' Оговорка: ' + d[5] : '') + (d[4] ? ' Ссылка: ' + d[4] : '')).join('\n') : '') + (pe.length ? '\n\nСправка по людям и культурам эпохи (строки без метки помечай [Факт], у остальных сохраняй метку):\n' + pe.map(x => '— ' + x[1] + ' (' + x[2] + '): ' + pflat(x) + (x[5] ? ' Оговорка: ' + x[5] : '') + (x[4] ? ' Ссылка: ' + x[4] : '')).join('\n') : ''); };
+const canned = idx => { const f = FINDS[idx], d = ldocs().find(x => x.kind === 'find' && x.k === ik && x.idx === idx); say(f.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).concat(d ? lfoot([d]) : []).join('\n')); speakAnswer(); };
 async function ask(text, idx) {
   if (gctl) gctl.abort();
   const f = llm(); if (!f) { localAsk(text, idx); return; }
@@ -1817,7 +1845,7 @@ async function ask(text, idx) {
 async function detail() {
   const out = q('#rmore'), f = FINDS[curFind]; if (!f) return;
   if (gctl) gctl.abort();
-  const fm = llm(); if (!fm) { say('Подробный рассказ составляет ИИ-проводник. Он доступен, когда страница открыта в Claude; пока загляните в источники ниже.', out); return; }
+  const fm = llm(); if (!fm) { say('Подробный рассказ составляет ИИ-проводник: внутри Claude или по вашему ключу ИИ (окно «Алдар Косе» → «Свой ключ ИИ»). Пока загляните в источники ниже.', out); return; }
   const ctl = gctl = new AbortController(), line = x => '— ' + x.t + ': ' + x.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join(' ');
   say('Алдар Косе собирает рассказ…', out); q('#rmoreBtn').disabled = true;
   const prompt = WHO + ' Ты ведёшь посетителя по исторической сцене «' + RM.aria + '» на образовательном сайте об истории Казахстана. Расскажи подробнее о находке «' + f.t + '» для школьника 16 лет.\n'
@@ -2270,7 +2298,11 @@ const FEED_UI = false;
 // ---- Aldar Kose outside the scenes: a floating button on the stage and in the feed opens a chat about one era; "Кратко об эпохе" asks for a summary
 const eraMat = k => { const R = ROOMS[k]; return 'Эпоха: ' + ERAS[k][0] + ' (' + ERAS[k][1] + ').\n' + PN[k][1] + '\n' + R.about + '\nНаходки сцены:\n' + R.finds.map(f => '— ' + f.t + ': ' + f.s.map(([t, x]) => '[' + TAGN[t] + '] ' + x).join(' ')).join('\n') + EVENTS.filter(e => e.era === k).map(e => '\nСобытие «' + e.t + '»: ' + e.lead + ' ' + e.cause + ' ' + e.after).join('') + datesFor(k); };
 // without the live model: the era's own lines, so every sentence is one the site already shows (and already has a translation)
-const eraCanned = k => { const ds = DORD.filter(i => eraOf(DATES[i]) === k).slice(0, 7), R = ROOMS[k]; return ['[Факт] ' + PN[k][1]].concat(ds.length ? ds.map(i => '[Факт] ' + DATES[i][3]) : R.finds.slice(0, 5).map(f => '[' + TAGN[f.s[0][0]] + '] ' + f.s[0][1])).join('\n'); };
+const eraCanned = k => {
+  const ds = DORD.filter(i => eraOf(DATES[i]) === k).slice(0, 7), R = ROOMS[k], docs = ldocs();
+  const used = ds.length ? ds.map(i => docs.find(d => d.kind === 'date' && d.di === i)) : R.finds.slice(0, 5).map((f, i) => docs.find(d => d.kind === 'find' && d.k === k && d.idx === i));
+  return [PN[k][1]].concat(ds.length ? ds.map(i => DATES[i][3]) : R.finds.slice(0, 5).map(f => '[' + TAGN[f.s[0][0]] + '] ' + f.s[0][1]), lfoot(used.filter(Boolean), 4)).join('\n');
+};
 const nowEra = () => { if (!feedOn) return Math.min(NE, Math.max(1, Math.round(p))); let k = 1; for (let i = 1; i <= NE; i++) { const sec = document.getElementById('fe-' + i); if (sec && sec.getBoundingClientRect().top < innerHeight * .6) k = i; } return k; };
 function openChat(btn) {
   let k = nowEra();
@@ -2281,7 +2313,7 @@ function openChat(btn) {
   pick();
   // without a model: a summary from the era's own lines, or the local search for a question; both end with a source
   const offline = (question, why) => {
-    if (!question) { say(eraCanned(k) + '\nИсточник: ' + lbook(k), out); note.textContent = why || 'Пересказ собран из материалов сайта.'; speakAnswer(out); return; }
+    if (!question) { say(eraCanned(k), out); note.textContent = why || 'Пересказ собран из материалов сайта.'; speakAnswer(out); return; }
     const a = localAnswer(question, k); say(a.text, out); if (!a.hit) suggest(out, k, t => { inp.value = t; run(t); });
     note.textContent = why || 'Ответ собран из материалов сайта без ИИ: Алдар Косе нашёл их по словам вашего вопроса.'; speakAnswer(out);
   };
@@ -2322,7 +2354,7 @@ q('#credBtn').addEventListener('click', () => {
 // ---- languages: Russian is the source text; i18n.json maps each Russian string to Kazakh and English.
 // The page is translated at the DOM level: every text node and label is looked up as it appears, so anything without a translation stays Russian.
 const LNAME = { ru: 'по-русски', kk: 'по-казахски', en: 'по-английски' }, LETTERS = { kk: 'АӘБВ', en: 'ABCD' }, CYR = /[А-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүІі]/;
-const PRE = new Set(['Открыто', 'Батыр', 'Открыть фото целиком', 'Оговорка', 'Источник', 'Событие', 'Подробно', 'Фото', 'Дата', 'Находка', 'Хан', 'Человек эпохи', 'Культура', 'Исследователь', 'Результат']);
+const PRE = new Set(['Открыто', 'Батыр', 'Открыть фото целиком', 'Оговорка', 'Источник', 'Где почитать', 'Событие', 'Подробно', 'Фото', 'Дата', 'Находка', 'Хан', 'Человек эпохи', 'Культура', 'Исследователь', 'Результат']);
 const QT = new Set(['К какой дате относится «{}»?', 'К эпохе «{}»', 'ветвь «{}»']);
 let LANG = 'ru', DICT = {}, MISS = null;
 // ponytail: Russian unless the visitor chose otherwise; no browser-language guess, many local browsers report en-US

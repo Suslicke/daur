@@ -477,14 +477,6 @@
   "kind": "Иллюстрация",
   "portrait": true
  },
- "7-era": {
-  "src": "img/d-yasawi.jpg",
-  "note": "Мавзолей Ходжи Ахмеда Ясави в Туркестане",
-  "by": "Petar Milošević · CC BY-SA 4.0 · Wikimedia Commons",
-  "file": "Mausoleum of Khoja Ahmed Yasawi in Hazrat-e Turkestan, Kazakhstan.jpg",
-  "kind": "Иллюстрация эпохи",
-  "stub": "d-yasawi"
- },
  "7-0": {
   "src": "img/k-abulkhair.jpg",
   "note": "Облик хана неизвестен: прижизненных изображений не сохранилось",
@@ -501,38 +493,6 @@
   "kind": "Иллюстрация эпохи",
   "stub": "6-5"
  },
- "7-2": {
-  "src": "img/6-6.jpg",
-  "note": "Казахское ханство при Тауке, карта",
-  "by": "Azimkhalelmango · CC BY 4.0 · Wikimedia Commons",
-  "file": "Kazakh Khanate under Tauke Khan (1680–1718).png",
-  "kind": "Иллюстрация эпохи",
-  "stub": "6-6"
- },
- "7-3": {
-  "src": "img/d-ablai.jpg",
-  "note": "Памятник Абылай-хану в Алматы. Прижизненных портретов хана не сохранилось",
-  "by": "Matti Blume · CC BY-SA 4.0 · Wikimedia Commons",
-  "file": "Abylai Khan monument, Almaty (P1180153).jpg",
-  "kind": "Иллюстрация эпохи",
-  "stub": "d-ablai"
- },
- "7-4": {
-  "src": "img/6-3.jpg",
-  "note": "Н. Хлудов. В казахской юрте, 1914",
-  "by": "Nikolay Khludov · Public domain · Wikimedia Commons",
-  "file": "Nikolay Khludov — Interior of a Kazakh Yurt (1914).jpg",
-  "kind": "Иллюстрация эпохи",
-  "stub": "6-3"
- },
- "7-5": {
-  "src": "img/k-zhangir.jpg",
-  "note": "Облик хана неизвестен: прижизненных изображений не сохранилось",
-  "by": "Иллюстрация команды «Дәуір»",
-  "kind": "Иллюстрация эпохи",
-  "portrait": true,
-  "stub": "k-zhangir"
- },
  "7-6": {
   "src": "img/k-kenesary.jpg",
   "note": "Облик хана неизвестен: прижизненных изображений не сохранилось",
@@ -541,30 +501,6 @@
   "portrait": true,
   "stub": "k-kenesary"
  },
- "7-7": {
-  "src": "img/d-kenesary.jpg",
-  "note": "Памятник Кенесары в Астане",
-  "by": "Nikolamikovic82 · CC0 · Wikimedia Commons",
-  "file": "Kenesary monument, Astana.jpg",
-  "kind": "Иллюстрация эпохи",
-  "stub": "d-kenesary"
- },
- "8-era": {
-  "src": "img/d-alzhir.jpg",
-  "note": "Памятная стена с картой лагерей у музея «АЛЖИР»",
-  "by": "Ninaras · CC BY 4.0 · Wikimedia Commons",
-  "file": "Gulag ALZHIR in Astana, Kazakhstan, Monument to the victims 03.jpg",
-  "kind": "Иллюстрация эпохи",
-  "stub": "d-alzhir"
- },
- "8-0": {
-  "src": "img/6-3.jpg",
-  "note": "Н. Хлудов. В казахской юрте, 1914",
-  "by": "Nikolay Khludov · Public domain · Wikimedia Commons",
-  "file": "Nikolay Khludov — Interior of a Kazakh Yurt (1914).jpg",
-  "kind": "Иллюстрация эпохи",
-  "stub": "6-3"
- },
  "8-1": {
   "src": "img/d-alash.jpg",
   "note": "Алихан Букейханов, 1906 год. Ателье Карла Буллы, Санкт-Петербург",
@@ -572,53 +508,5 @@
   "file": "Alikhan Bukeikhanov in 1906.jpg",
   "kind": "Иллюстрация эпохи",
   "stub": "d-alash"
- },
- "8-2": {
-  "src": "img/d-alzhir.jpg",
-  "note": "Памятная стена с картой лагерей у музея «АЛЖИР»",
-  "by": "Ninaras · CC BY 4.0 · Wikimedia Commons",
-  "file": "Gulag ALZHIR in Astana, Kazakhstan, Monument to the victims 03.jpg",
-  "kind": "Иллюстрация эпохи",
-  "stub": "d-alzhir"
- },
- "8-3": {
-  "src": "img/d-alzhir.jpg",
-  "note": "Памятная стена с картой лагерей у музея «АЛЖИР»",
-  "by": "Ninaras · CC BY 4.0 · Wikimedia Commons",
-  "file": "Gulag ALZHIR in Astana, Kazakhstan, Monument to the victims 03.jpg",
-  "kind": "Иллюстрация эпохи",
-  "stub": "d-alzhir"
- },
- "8-4": {
-  "src": "img/d-alzhir.jpg",
-  "note": "Памятная стена с картой лагерей у музея «АЛЖИР»",
-  "by": "Ninaras · CC BY 4.0 · Wikimedia Commons",
-  "file": "Gulag ALZHIR in Astana, Kazakhstan, Monument to the victims 03.jpg",
-  "kind": "Иллюстрация эпохи",
-  "stub": "d-alzhir"
- },
- "8-5": {
-  "src": "img/d-polygon.jpg",
-  "note": "Воронка на бывшем Семипалатинском полигоне",
-  "by": "The Official CTBTO Photostream · CC BY 2.0 · Wikimedia Commons",
-  "file": "Semipalatinsk crater and lake.jpg",
-  "kind": "Иллюстрация эпохи",
-  "stub": "d-polygon"
- },
- "8-6": {
-  "src": "img/d-polygon.jpg",
-  "note": "Воронка на бывшем Семипалатинском полигоне",
-  "by": "The Official CTBTO Photostream · CC BY 2.0 · Wikimedia Commons",
-  "file": "Semipalatinsk crater and lake.jpg",
-  "kind": "Иллюстрация эпохи",
-  "stub": "d-polygon"
- },
- "8-7": {
-  "src": "img/d-kenesary.jpg",
-  "note": "Памятник Кенесары в Астане",
-  "by": "Nikolamikovic82 · CC0 · Wikimedia Commons",
-  "file": "Kenesary monument, Astana.jpg",
-  "kind": "Иллюстрация эпохи",
-  "stub": "d-kenesary"
  }
 }
