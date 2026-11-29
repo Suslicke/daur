@@ -568,6 +568,11 @@ html:has(#stage.in) .akfab,html:has(#stage.deep) .akfab,html:has(#event:not([hid
 @keyframes achEcho{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(1.22)}}
 @keyframes achSub{0%,18%{opacity:0;transform:translateY(6px)}32%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion:reduce){#ach.on .achb,#ach.on .acht,#ach.on .achk,#ach.on .achs{animation:achFade 3.6s linear forwards}#ach.on .acht::after{animation:none}@keyframes achFade{0%{opacity:0}10%,85%{opacity:1}100%{opacity:0}}}
+/* khan portraits are illustrations, 4:5 */
+#deep .ph.pt{width:min(30vw,400px);aspect-ratio:4/5}
+#deep .ph.pt img,#eb .mo .ph.pt img{object-position:center 30%}
+#eb .mo .ph.pt{aspect-ratio:4/5;max-width:360px}
+@media (max-width:860px){.dcard:has(.ph.pt){padding-top:0}#deep .ph.pt{position:absolute;top:0;right:0;width:92px;height:auto;max-height:none;aspect-ratio:4/5;padding:0;border-radius:10px}#deep .ph.pt .pk,#deep .ph.pt figcaption{display:none}.dcard:has(.ph.pt) .dtx>.eyebrow,.dcard:has(.ph.pt) .dtx>.dhead,.dcard:has(.ph.pt) .dtx>.dtitle{padding-right:104px}}
 </style>
 
 <main id="feed"></main>
@@ -928,18 +933,26 @@ addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; });
 // ---- achievements: a Dark Souls-style banner with a synthesized sound when a chapter is reached for the first time.
 // Keyed by era; add an entry here to give another chapter its own achievement. Shown once per browser; "Сбросить прогресс" clears it.
 const ACH = { 6: { k: 'Казахское ханство', t: 'Новое достижение открыто', s: 'Вы дошли до последней эпохи' } };
-let AC = null, achT = 0;
-const actx = () => {   // browsers start audio only after a click or a key, so the context is created on the first gesture
+let AC = null, achT = 0, achSnd = null, achPend = null;
+// Browsers let a page play sound only after a click, a tap or a key; scrolling with a wheel or a trackpad does not count.
+// So the audio context is unlocked on every such gesture, in the capture phase: buttons that stop propagation cannot swallow it.
+const actx = () => {
   if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; try { AC = new C(); } catch (e) { return null; } }
   if (AC.state === 'suspended') AC.resume().catch(() => {});
   return AC;
 };
-['pointerdown', 'keydown', 'touchend'].forEach(n => addEventListener(n, actx, { once: true, passive: true }));
+const UNLOCK = ['pointerdown', 'pointerup', 'click', 'keydown', 'touchstart', 'touchend'];
+const unlock = () => {
+  const a = actx(); if (!a) return;
+  const go = () => { if (achPend && performance.now() < achPend) { achPend = null; achSnd = achSound(a); } };   // a banner shown before any gesture: its sound plays on the first click
+  if (a.state === 'running') { go(); UNLOCK.forEach(n => removeEventListener(n, unlock, true)); } else a.resume().then(go, () => {});
+};
+UNLOCK.forEach(n => addEventListener(n, unlock, { capture: true, passive: true }));
 function achSound(a) {
-  const t0 = a.currentTime + .04, sr = a.sampleRate, out = a.createGain(), rv = a.createConvolver(), wet = a.createGain();
+  const t0 = a.currentTime + .04, sr = a.sampleRate, master = a.createGain(), out = a.createGain(), rv = a.createConvolver(), wet = a.createGain(); master.connect(a.destination);
   const ir = a.createBuffer(2, sr * 3.4, sr);   // generated hall reverb, no audio files
   for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length) ** 3.2; }
-  rv.buffer = ir; out.gain.value = .42; wet.gain.value = .6; out.connect(a.destination); out.connect(rv); rv.connect(wet); wet.connect(a.destination);
+  rv.buffer = ir; out.gain.value = .42; wet.gain.value = .6; out.connect(master); out.connect(rv); rv.connect(wet); wet.connect(master);
   const env = (g, at, peak, dec) => { g.gain.setValueAtTime(0, t0 + at); g.gain.linearRampToValueAtTime(peak, t0 + at + .02); g.gain.exponentialRampToValueAtTime(.0001, t0 + at + dec); };
   // 1. a rising breath of filtered noise
   const nb = a.createBuffer(1, sr * 1.6, sr), nd = nb.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
@@ -958,21 +971,42 @@ function achSound(a) {
   }));
   // 4. a bright bell on top
   [[784, .07, 2.6], [1176, .04, 2], [1568, .025, 1.4]].forEach(([f, v, dec]) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; o.connect(g); g.connect(out); env(g, 1.05, v, dec); o.start(t0 + 1.05); o.stop(t0 + 1.05 + dec); });
+  return master;
 }
 function achShow(A) {
   const el = q('#ach'); el.querySelector('.achk').textContent = A.k; el.querySelector('.acht').textContent = A.t; el.querySelector('.achs').textContent = A.s;
   el.hidden = false; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
   requestAnimationFrame(() => { const t = el.querySelector('.acht'); t.dataset.t = t.textContent; });   // the echo copies the translated title
-  const a = voiceOn && AC && AC.state === 'running' ? AC : null; if (a) achSound(a);
-  clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('on'); el.hidden = true; }, reduce ? 3800 : 6200);
+  // the sound is part of the achievement, so it does not depend on the guide's voice switch
+  const a = actx(), life = reduce ? 3800 : 6200;
+  achSnd = null; achPend = null;
+  if (a && a.state === 'running') achSnd = achSound(a); else achPend = performance.now() + life - 2500;
+  clearTimeout(el._t); el._t = setTimeout(achHide, life);
+}
+// leaving the chapter takes the banner and its sound away at once, so it never lands on the next chapter
+function achHide() {
+  const el = q('#ach'); clearTimeout(el._t); achPend = null;
+  if (achSnd && AC) { try { achSnd.gain.setTargetAtTime(0, AC.currentTime, .12); } catch (e) {} achSnd = null; }
+  el.classList.remove('on'); el.hidden = true;
 }
 function achieve(k) {
   let done = {}; try { done = JSON.parse(localStorage.getItem('daur-ach')) || {}; } catch (e) {}
   if (done[k]) return; done[k] = 1; try { localStorage.setItem('daur-ach', JSON.stringify(done)); } catch (e) {}
   achShow(ACH[k]);
 }
-// the era must hold for a moment: passing through it on a fast scroll does not count
-const achWatch = k => { clearTimeout(achT); if (ACH[k]) achT = setTimeout(() => { if (cur === k && !zt && !deepOn) achieve(k); }, 900); };
+// Fires as soon as the chapter's title is on screen and the reader has stopped on it (a short hold, so a fast scroll
+// through it does not count). Leaving the chapter cancels a pending banner and hides a visible one.
+const achWatch = k => {
+  clearTimeout(achT);
+  const el = q('#ach'); if (!el.hidden && !ACH[k]) achHide();
+  if (!ACH[k]) return;
+  const t0 = performance.now(), tick = () => {
+    if (cur !== k || zt || deepOn) return;
+    if (panels[k].classList.contains('live') && Math.abs(p - k) < .2) { achieve(k); return; }
+    if (performance.now() - t0 < 8000) achT = setTimeout(tick, 120);
+  };
+  achT = setTimeout(tick, 250);
+};
 window.daurAchieve = k => achShow(ACH[k] || ACH[6]);   // for the demo: replay from the console
 
 function ridge(lay, base, amp, rg, off, period, color) {
@@ -1204,7 +1238,7 @@ function closeZoom() { q('#zoom').hidden = true; if (zoomBack) zoomBack.focus({ 
 q('#zx').addEventListener('click', closeZoom);
 q('#zoom').addEventListener('click', e => { if (e.target === q('#zoom')) closeZoom(); });
 const photo = (key, what) => {
-  const ph = PHOTOS[key], fig = document.createElement('figure'); fig.className = 'ph' + (ph ? ' has' : '');
+  const ph = PHOTOS[key], fig = document.createElement('figure'); fig.className = 'ph' + (ph ? ' has' : '') + (ph && ph.portrait ? ' pt' : '');
   if (ph) { const im = document.createElement('img'); im.src = ph.src; im.alt = ph.note || what; const zb = document.createElement('button'); zb.type = 'button'; zb.className = 'zb'; zb.setAttribute('aria-label', 'Открыть фото целиком: ' + (ph.note || what)); zb.appendChild(im); zb.addEventListener('click', () => openZoom(ph, what, zb)); fig.appendChild(zb); if (ph.kind) { const kd = document.createElement('span'); kd.className = 'pk'; kd.textContent = ph.kind; fig.appendChild(kd); } const c = document.createElement('figcaption'); c.textContent = [ph.note, ph.by].filter(Boolean).join(' · ') + ' '; if (ph.file) c.appendChild(srcLink(ph)); fig.appendChild(c); }
   else { const b = document.createElement('b'), sp = document.createElement('span'); b.textContent = 'Место для фото · ' + key; sp.textContent = what; fig.append(b, sp); }
   return fig;
@@ -1754,20 +1788,20 @@ const PEOPLE = [
   [5, 'Пуладчи', 'Эмир из племени дулат · 1347–1348', 'Возглавил создание Могулистана.', EH + 'ru/history-of-kazakhstan/show/9150', ''],
   [5, 'Тимур', 'Эмир', 'По его приказу в 1389–1405 годах строили мавзолей Ходжи Ахмеда Ясави. Его войска вторгались в Ак Орду.', 'https://whc.unesco.org/en/list/1103/', '', 'd-yasawi'],
   [5, 'Абулхаир', 'Хан из Шибанидов · 1428–1468', 'Провозглашён ханом в 17 лет. После поражения от ойратов в 1457 году его авторитет упал. Умер в походе на Жетысу.', EH + 'ru/history-of-kazakhstan/show/9156', 'Это не Абулхаир, хан Младшего жуза: тот жил в XVIII веке.'],
-  [6, 'Керей', 'Первый хан · умер около 1473/74', 'Один из основателей Казахского ханства, правнук Урус-хана.', PF + '12623', ''],
-  [6, 'Жанибек', 'Хан · предположительно 1474–1480', 'Один из основателей ханства. Вместе с Кереем увёл свои племена от Абулхаира.', PF + '12638', ''],
-  [6, 'Бурундук', 'Хан · предположительно 1480–1511', 'Сын Керея, третий хан.', PF + '12639', ''],
-  [6, 'Касым', 'Хан · 1511–1518', 'Сын Жанибека. При нём территория ханства раздвинулась почти до современных границ Казахстана.', PF + '12640', 'Годы даны по учебнику 7 класса. В других источниках встречаются 1511–1521 и 1513–1524.'],
-  [6, 'Мамаш', 'Хан · предположительно 1518–1523', 'Сын Касыма, пятый хан.', PF + '12643', ''],
-  [6, 'Тахир', 'Хан · 1520-е годы', 'Племянник Касыма, шестой хан. Не смог остановить междоусобицы, и подданные стали откочёвывать от него.', PF + '12658', 'Годы правления называют по-разному: начало — 1521–1523, конец — 1529–1533.'],
-  [6, 'Хакназар', 'Хан · 1538–1580', 'Сын Касыма. Заново объединил ханство; с его именем связывают усиление государства с 1540-х годов.', PF + '12654', 'На портале e-history.kz он записан как Акназар.'],
-  [6, 'Тауекел', 'Хан', 'Взял Ташкент.', ENT, NOSRC],
-  [6, 'Есим', 'Хан', 'Известен сводом права «Есім ханның ескі жолы». Дед хана Тауке.', ENT, NOSRC],
-  [6, 'Жангир', 'Хан · битва 1643 года', 'Он же Салкам Жангир, отец Тауке. У Орбулака с отрядом около 600 воинов и с помощью Жалантос-бахадура выстоял против войска Батура-хунтайджи.', EH + 'ru/educational-materials/show/12473', 'Численность войск оспаривается.'],
-  [6, 'Тауке', 'Хан · умер в 1718 году', 'Автор свода законов «Жеты жаргы» — вместе с биями Толе, Казыбеком и Айтеке. Опирался на биев, создал ханский совет и совет биев.', PF + '12646', ''],
-  [6, 'Абулхаир', 'Хан Младшего жуза', 'В 1731 году принял российское подданство. Был среди командующих в Анракайской битве.', PF + '12613', 'Это не хан Абулхаир из Шибанидов: тот жил в XV веке.'],
-  [6, 'Аблай', 'Хан трёх жузов с 1771 года', 'Лавировал между Россией и империей Цин.', PF + '12614', 'Прижизненных портретов хана не сохранилось.', 'd-ablai'],
-  [6, 'Кенесары', 'Последний хан · 1841–1847', 'Внук Аблая, родился в 1802 году. С 1837 по 1847 год вёл восстание против Российской империи. В 1841 году его провозгласили ханом.', PF + '12622', '', 'd-kenesary']
+  [6, 'Керей', 'Первый хан · умер около 1473/74', [['f', 'Один из основателей Казахского ханства, правнук Урус-хана — правителя Ак Орды.'], ['f', 'В конце 1450-х годов вместе с Жанибеком увёл часть племён из улуса Абулхаира на запад Жетысу, в долины Чу и Козыбасы. Их принял моголистанский хан Есен-Буга.'], ['f', 'Мухаммед Хайдар Дулати в «Тарих-и Рашиди» начинает власть казахских султанов с 870 года хиджры — 1465/66 года. После смерти Абулхаира в 1468 году к Керею и Жанибеку откочевала большая часть его подданных.']], PF + '12623', 'Год откочёвки называют по-разному: от 1456 до 1465.', 'k-kerey'],
+  [6, 'Жанибек', 'Хан · предположительно 1474–1480', [['f', 'Сын Барак-хана, соратник и преемник Керея. Вместе они считаются основателями ханства.'], ['f', 'Один из основателей ханства. Вместе с Кереем увёл свои племена от Абулхаира.'], ['f', 'Почти все позднейшие казахские ханы — от Касыма до Аблая и Кенесары — его потомки.']], PF + '12638', '', 'k-zhanibek'],
+  [6, 'Бурундук', 'Хан · предположительно 1480–1511', [['f', 'Сын Керея, третий хан. Правил около тридцати лет.'], ['f', 'Долго воевал с Мухаммедом Шейбани, внуком Абулхаира, за города и пастбища по Сырдарье.'], ['f', 'Реальная сила постепенно перешла к Касыму, сыну Жанибека: за ним шло гораздо больше людей.'], ['v', 'По предположению историков, в конце жизни Бурундук ушёл в Самарканд, к дочери, выданной за шибанида, и умер там около 1511 года.']], PF + '12639', '', 'k-burunduk'],
+  [6, 'Касым', 'Хан · 1511–1518', [['f', 'Сын Жанибека. При нём территория ханства раздвинулась почти до современных границ Казахстана.'], ['f', 'Мухаммед Хайдар Дулати писал, что подданных у Касыма было больше миллиона и что после Джучи никто в Дешт-и Кипчаке не имел такой силы.'], ['f', 'Отбил походы Мухаммеда Шейбани и подчинил Сайрам.'], ['v', 'С его именем связывают свод обычного права «Қасым ханның қасқа жолы» — «Светлый путь Касым-хана». Сам текст не сохранился.']], PF + '12640', 'Годы даны по учебнику 7 класса. В других источниках встречаются 1511–1521 и 1513–1524.', 'k-kasym'],
+  [6, 'Мамаш', 'Хан · предположительно 1518–1523', [['f', 'Мухаммед, по прозвищу Мамаш, — старший сын Касыма и пятый хан.'], ['f', 'Правил всего несколько лет. После его смерти около 1523 года в ханстве начались усобицы.']], PF + '12643', 'Годы правления называют по-разному: 1518–1523 или 1521–1523.', 'k-mamash'],
+  [6, 'Тахир', 'Хан · 1520-е годы', [['f', 'Сын Адик-султана, племянник Касыма, шестой хан.'], ['f', 'Не смог остановить усобицы и войны с ногаями и моголами; подданные стали откочёвывать от него.'], ['v', 'Последние годы, по источникам, провёл среди киргизов и там умер.']], PF + '12658', 'Годы правления называют по-разному: начало — 1521–1523, конец — 1529–1533.', 'k-tahir'],
+  [6, 'Хакназар', 'Хан · 1538–1580', [['f', 'Сын Касыма. Ханом стал в 1538 году и заново собрал ханство после пятнадцати лет усобиц.'], ['f', 'Вытеснил моголов из Жетысу, воевал с ногаями и сибирским ханом Кучумом. Присоединил земли по левому берегу Яика.'], ['v', 'Погиб в 1580 году. По одной из версий, его убил на переговорах союзник — шибанид Баба-султан.']], PF + '12654', 'На портале e-history.kz он записан как Акназар.', 'k-khaknazar'],
+  [6, 'Тауекел', 'Хан · 1582–1598', [['f', 'Сын Шигай-хана, старший брат Есима.'], ['f', 'В 1598 году разбил бухарское войско между Ташкентом и Самаркандом, занял оба города и двинулся на Бухару.'], ['f', 'Искал союза с Москвой: в 1594 году его посол Кул-Мухаммед ездил к царю Фёдору Ивановичу.'], ['v', 'Под Бухарой хан был ранен и вскоре умер в Ташкенте.']], 'https://e-history.kz/storage/upload/library_en_files/iblock/ac6/ac631c553c3596c526190f2f28fda9e7.pdf', 'Начало правления относят к 1582 или к 1586 году.', 'k-tauekel'],
+  [6, 'Есим', 'Хан · 1598–1628', [['f', 'Сын Шигая, младший брат и преемник Тауекела. Ханом стал осенью 1598 года.'], ['f', 'В народе его называли «Еңсегей бойлы ер Есім» — «рослый и отважный Есим».'], ['f', 'Сделал Туркестан столицей ханства. Долго соперничал с правителем Ташкента Турсун-Мухаммедом.'], ['f', 'Умер в 1628 году и похоронен в Туркестане, рядом с мавзолеем Ходжи Ахмеда Ясави. Дед хана Тауке.'], ['v', 'Ему приписывают свод обычного права «Есім ханның ескі жолы» — «Древний путь Есим-хана».']], 'https://e-history.kz/en/contents/view/509', '', 'k-esim'],
+  [6, 'Жангир', 'Хан · битва 1643 года', [['f', 'Он же Салкам Жангир, отец Тауке. У Орбулака с отрядом около 600 воинов и с помощью Жалантос-бахадура выстоял против войска Батура-хунтайджи.'], ['f', 'Сын Есима. Погиб в 1652 году в новой войне с джунгарами.']], EH + 'ru/educational-materials/show/12473', 'Численность войск оспаривается.', 'k-zhangir'],
+  [6, 'Тауке', 'Хан · умер в 1718 году', [['f', 'Автор свода законов «Жеты жаргы» — вместе с биями Толе, Казыбеком и Айтеке. Опирался на биев, создал ханский совет и совет биев.'], ['f', 'Сын Жангира. Столицей при нём оставался Туркестан.'], ['v', 'По преданию, бии трёх жузов собирались с ханом на холме Культобе под Туркестаном: там решали споры и обсуждали законы.']], PF + '12646', '', 'k-tauke'],
+  [6, 'Абулхаир', 'Хан Младшего жуза', [['f', 'Родился в 1693 году, ханом Младшего жуза стал в 1710-х годах.'], ['f', 'В 1731 году принял российское подданство. Был среди командующих в Анракайской битве.'], ['f', 'Убит в 1748 году султаном Бараком из Среднего жуза.']], PF + '12613', 'Это не хан Абулхаир из Шибанидов: тот жил в XV веке.', 'k-abulkhair'],
+  [6, 'Аблай', 'Хан трёх жузов с 1771 года', [['f', 'Родился в 1711 году, настоящее имя — Абулмансур. В молодости воевал с джунгарами и в начале 1740-х годов около двух лет провёл у них в плену.'], ['f', 'Лавировал между Россией и империей Цин.'], ['f', 'В 1771 году в Туркестане его провозгласили ханом. Умер в 1781 году.']], PF + '12614', 'Прижизненных портретов хана не сохранилось.', 'k-ablai'],
+  [6, 'Кенесары', 'Последний хан · 1841–1847', [['f', 'Внук Аблая, родился в 1802 году. С 1837 по 1847 год вёл восстание против Российской империи. В 1841 году его провозгласили ханом.'], ['f', 'Как хан восстановил власть биев и ввёл в судах нормы шариата.'], ['v', 'В 1847 году в походе против киргизских манапов попал в окружение у Майтобе, был взят в плен и казнён.']], PF + '12622', 'Обстоятельства его гибели в источниках описаны по-разному.', 'k-kenesary']
 ];
 function openDeep(k, btn) {
   const b = sheet('Эпоха 0' + k + ' · ' + ERAS[k][1], ERAS[k][0], btn), toc = elm('div', 'acts'), lede = panels[k].querySelector('.lede'), R = ROOMS[k];
