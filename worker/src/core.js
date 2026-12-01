@@ -13,6 +13,12 @@ const count = (s, re) => (s.match(re) || []).length;
 export const langOk = (lang, t) => lang === 'en' ? count(t, LAT) > count(t, CYR) : lang === 'kk' ? count(t, KK) >= 0.03 * count(t, CYR) : count(t, CYR) > count(t, LAT);
 const ALL = Object.values(corpus).flat();
 // texts the server puts in itself, so they never depend on the model
+const NONE_ALL = { ru: 'В материалах сайта этого нет.', kk: 'Сайт материалдарында бұл жоқ.', en: "The site's materials don't cover that." };
+const OFFTOPIC_ALL = {
+  ru: 'Я рассказываю только об истории Казахстана и только по материалам сайта. Спроси, например, о ханах, битвах или датах.',
+  kk: 'Мен тек Қазақстан тарихы туралы, сайт материалдары бойынша ғана айтамын. Мысалы, хандар, шайқастар немесе даталар туралы сұра.',
+  en: 'I only talk about the history of Kazakhstan, and only from the site\'s materials. Ask me about the khans, battles or dates.'
+};
 const NONE = { ru: 'В материалах этой эпохи этого нет.', kk: 'Бұл дәуірдің материалдарында бұл жоқ.', en: "This era's materials don't cover that." };
 const OFFTOPIC = {
   ru: 'Я рассказываю только об истории этой эпохи и только по её материалам. Спроси, например, о находках сцены или о датах эпохи.',
@@ -35,17 +41,19 @@ const RULES = `Ты — Алдар Косе, находчивый герой к�
 [Факт] По датировке Мухаммеда Хайдара Дулати ханство образовано в 1465 году, первым ханом стал Керей. [[d10]]
 [Версия] Встречается и запись «1465–1466». [[d10]]`;
 
+const line = x => `[[${x.id}]] ${x.label}: ` + x.lines.map(([t, s]) => (t ? '[' + TAGN[t] + '] ' : '') + s).join(' ') + (x.note ? ' Оговорка: ' + x.note : '');
+// era 0 is "the whole history": every era's materials, each block under its era's name (about 50k tokens, cached like any era)
 export function materials(era) {
-  return ALL.filter(x => x.era === era).map(x =>
-    `[[${x.id}]] ${x.label}: ` + x.lines.map(([t, s]) => (t ? '[' + TAGN[t] + '] ' : '') + s).join(' ') + (x.note ? ' Оговорка: ' + x.note : '')
-  ).join('\n');
+  if (era) return ALL.filter(x => x.era === era).map(line).join('\n');
+  return [1, 2, 3, 4, 5, 6, 7, 8].map(k => `Эпоха ${k}: ${(ALL.find(x => x.id === 'a' + k) || {}).label || ''}\n` + materials(k)).join('\n\n');
 }
+const inEra = (x, era) => !era || x.era === era;
 
 export function validate(b) {
   // angle brackets are stripped so pupil text cannot close the <ученик> tag
   const s = v => typeof v === 'string' ? v.replace(/[<>]/g, '').trim().slice(0, 300) : '';
-  const era = Number(b?.era);
-  if (!(era >= 1 && era <= 8) || !MODES.includes(b.mode) || !LANGS[b.lang]) throw new Error('bad request');
+  const era = b?.era;   // a real integer only: Number(null) and Number('') are 0, which would silently mean the whole history
+  if (!Number.isInteger(era) || era < 0 || era > 8 || !MODES.includes(b.mode) || !LANGS[b.lang] || (era === 0 && b.mode !== 'ask')) throw new Error('bad request');   // the whole history: questions only
   const history = (Array.isArray(b.history) ? b.history : []).slice(-4)
     .map(h => ({ who: h?.role === 'aldar' ? 'Алдар' : 'Ученик', text: s(h?.text) })).filter(h => h.text);
   return { era, mode: b.mode, lang: b.lang, q: s(b.q), aldar: s(b.aldar), student: s(b.student), history };
@@ -53,6 +61,7 @@ export function validate(b) {
 
 function task(b) {
   const pupil = t => '<ученик>' + t + '</ученик>';
+  if (b.mode === 'ask' && !b.era) return 'Вопрос ученика по всей истории на сайте: ' + pupil(b.q) + '\nИщи ответ во всех эпохах по смыслу: названия пишутся по-разному (Атлах — Атлахская или Таласская битва, хандар — ханы). В первой строке скажи, к какой эпохе это относится. Если вопрос общий, например «когда были ханы», кратко ответь по материалам: кто, в какой эпохе, с какими датами. [[нет]] пиши, только если в материалах сайта ответа нет совсем.';
   if (b.mode === 'ask') return 'Вопрос ученика: ' + pupil(b.q);
   if (b.mode === 'find' && !b.student) return `Ученик нашёл находку «${b.q}». Задай ему один короткий вопрос, который начинается словами «Как думаешь», и на который можно ответить по материалам. Только вопрос, без меток и номеров.`;
   if (b.mode === 'find') return `Ты спросил ученика: «${b.aldar}». Ответ ученика: ${pupil(b.student)}. Начни с короткой оценки ответа, потом разбери его по материалам: что подтверждается, что относится к реконструкции или версии, чего в материалах нет. Если ученик ошибся, поправь его по-доброму.`;
@@ -64,7 +73,7 @@ function task(b) {
 export function buildPrompt(b) {
   const talk = b.history.length ? '<разговор>\n' + b.history.map(h => h.who + ': ' + h.text).join('\n') + '\n</разговор>\n' : '';
   return [
-    { role: 'system', content: [{ type: 'text', text: RULES }, { type: 'text', text: 'Материалы эпохи:\n' + materials(b.era), cache_control: { type: 'ephemeral' } }] },
+    { role: 'system', content: [{ type: 'text', text: RULES }, { type: 'text', text: (b.era ? 'Материалы эпохи:\n' : 'Материалы всех эпох сайта:\n') + materials(b.era), cache_control: { type: 'ephemeral' } }] },
     { role: 'user', content: talk + task(b) + '\n' + LANGS[b.lang] + (b.nudge ? '\n' + NUDGE[b.lang] : '') }
   ];
 }
@@ -72,7 +81,8 @@ export function buildPrompt(b) {
 // the guide reasons only where it grades a pupil (modes B and C); plain questions go without reasoning: cheaper and faster.
 // A hard token budget, not an effort level: some models (Qwen) ignore effort and reason until max_tokens runs out.
 // ponytail: max_tokens mostly caps reasoning; on Anthropic models it must stay above the 1024-token reasoning minimum
-export function request(b, model = MODEL, provider = { data_collection: 'deny' }, think = b.mode !== 'ask') {
+// the whole history (era 0) reasons too: the answer has to be found among all eight eras
+export function request(b, model = MODEL, provider = { data_collection: 'deny' }, think = b.mode !== 'ask' || !b.era) {
   const reasoning = think ? { max_tokens: 1024, exclude: true } : { effort: 'none', exclude: true };
   return { model, messages: buildPrompt(b), max_tokens: 2000, reasoning, provider, usage: { include: true } };
 }
@@ -81,7 +91,7 @@ export function request(b, model = MODEL, provider = { data_collection: 'deny' }
 const ID = /^(?:[dpe]\d+|a\d|f\d\.\d+)$/;   // what a material id looks like; other bracket noise is ignored, not counted as invented
 // the [[нет]] marker is matched with Latin look-alikes too: English answers wrote it as [[nет]]
 export function parseAnswer(text, era) {
-  const known = new Set(ALL.filter(x => x.era === era).map(x => x.id)), dropped = [];
+  const known = new Set(ALL.filter(x => inEra(x, era)).map(x => x.id)), dropped = [];
   let none = false;
   const lines = text.split('\n').map(l => {
     const cite = [];
@@ -105,15 +115,17 @@ export function strayNumbers(text, known) {
 export function finalize(text, b) {
   const p = parseAnswer(text, b.era), known = materials(b.era) + ' ' + [b.q, b.aldar, b.student].join(' '), removed = [];
   let lines = p.lines.filter(l => { const s = strayNumbers(l.text, known); removed.push(...s); return !s.length; });
-  if (p.none) lines = [{ tag: null, text: NONE[b.lang], cite: [] }, ...lines];
+  if (p.none) lines = [{ tag: null, text: (b.era ? NONE : NONE_ALL)[b.lang], cite: [] }, ...lines];
   // mode A: an answer that leans on no material is replaced, even if the prompt was talked around
   const blocked = b.mode === 'ask' && !p.none && !lines.some(l => l.cite.length);
-  if (blocked) lines = [{ tag: null, text: OFFTOPIC[b.lang], cite: [] }];
+  if (blocked) lines = [{ tag: null, text: (b.era ? OFFTOPIC : OFFTOPIC_ALL)[b.lang], cite: [] }];
   return { lines, dropped: p.dropped, removed, blocked, none: p.none };
 }
 
 // at most this many paid calls one request can make; the Worker charges its rate limits this much up front
 export const callsFor = b => b.mode === 'ask' && b.lang !== 'ru' ? 2 : 1;
+// what a request spends of the rate limits: a whole-history question carries every era and reasons, so it weighs double
+export const weightFor = b => callsFor(b) * (b.era === 0 ? 2 : 1);
 
 // one answer as the pupil sees it; send(body) returns { text, cost } or throws.
 // Materials are Russian, so in mode A (no reasoning) a Kazakh or English question sometimes comes back in Russian.
