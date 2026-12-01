@@ -1,7 +1,7 @@
 // usage: OPENROUTER_API_KEY=$(cat ~/.openrouter_key) [ZDR=1] [ONLY=1,13] [NOTHINK=1] [LABEL=name] node eval/run.mjs <model> <model> ...
 // Same prompt, parser and server guards as the live guide (worker/src/core.js): it measures what a pupil actually sees.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { validate, answer, langOk } from '../worker/src/core.js';
+import { validate, answer, langOk, costOf } from '../worker/src/core.js';
 
 const MODELS = process.argv.slice(2);
 if (!MODELS.length || !process.env.OPENROUTER_API_KEY) { console.error('usage: OPENROUTER_API_KEY=... node eval/run.mjs <model> ...'); process.exit(1); }
@@ -36,7 +36,7 @@ async function call(m, q) {
     const u = d.usage || {};
     use.prompt += u.prompt_tokens || 0; use.cached += u.prompt_tokens_details?.cached_tokens || 0; use.out += u.completion_tokens || 0;
     raw = d.choices[0].message.content || ''; truncated = d.choices[0].finish_reason === 'length' || !raw.trim();
-    return { text: raw, cost: u.cost ?? 0 };
+    return { text: raw, cost: costOf(u) };
   };
   let f;
   try { f = await answer(b, send, m, provider, NOTHINK ? false : undefined); }

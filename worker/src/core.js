@@ -135,6 +135,9 @@ export function finalize(text, b) {
 }
 
 // at most this many paid calls one request can make; the Worker charges its rate limits this much up front
+// what a request really cost: with our own Anthropic key in OpenRouter (BYOK) its `cost` is only OpenRouter's fee, the model is billed upstream
+export const costOf = u => (u?.cost || 0) + (u?.is_byok ? u?.cost_details?.upstream_inference_cost || 0 : 0);
+
 export const callsFor = b => (b.mode === 'ask' || b.mode === 'riddle') && b.lang !== 'ru' ? 2 : 1;   // a riddle reply can come back in Russian too
 // what a request spends of the rate limits: a whole-history question carries every era and reasons, so it weighs double
 export const weightFor = b => callsFor(b) * (b.era === 0 ? 2 : 1);

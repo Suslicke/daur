@@ -2,6 +2,10 @@ name = "daur-aldar"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 
+# Workers Logs: the one-line summary each answer logs (no pupil text) and errors, in the Cloudflare dashboard or `npx wrangler tail`
+[observability]
+enabled = true
+
 # a class of 25 behind one school IP asks about 2 questions a minute each
 [[ratelimits]]
 name = "PER_IP"

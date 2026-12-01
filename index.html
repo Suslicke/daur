@@ -1949,7 +1949,7 @@ const ldocs = () => LDOCS || (LDOCS = (() => {
 window.daurCorpus = () => {
   const L = l => Array.isArray(l) ? l : [null, l];
   return JSON.stringify({
-    about: Object.keys(ROOMS).map(k => ({ id: 'a' + k, era: +k, label: ERAS[k][0], lines: [[null, PN[k][1]], [null, ROOMS[k].about]] })),
+    about: Object.keys(ROOMS).map(k => ({ id: 'a' + k, era: +k, label: ERAS[k][0], lines: [[null, ERAS[k][0] + ' — ' + ERAS[k][1] + '.'], [null, PN[k][1]], [null, ROOMS[k].about]] })),   // the era's period too: «когда были саки?» needs it
     finds: Object.keys(ROOMS).flatMap(k => ROOMS[k].finds.map((f, i) => ({ id: 'f' + k + '.' + i, era: +k, label: f.t, lines: f.s }))),
     dates: DATES.map((d, i) => ({ id: 'd' + i, era: eraOf(d), label: d[0] + ' · ' + d[2], lines: [['f', d[3]]], note: d[5] || '', url: d[4] })),
     people: PEOPLE.map((x, i) => ({ id: 'p' + i, era: x[0], label: x[1] + ' — ' + x[2], lines: plines(x).map(L), note: x[5] || '', url: x[4] })),
@@ -2755,16 +2755,20 @@ function openChat(btn, whole) {
     const a = localAnswer(question, k); say(a.text, out); if (!a.hit) suggest(out, k, t => { inp.value = t; run(t); });
     note.textContent = why || 'Ответ собран из материалов сайта без ИИ: Алдар Косе нашёл их по словам вашего вопроса.'; speakAnswer(out);
   };
-  // the whole history (era 0): only the server can search all eight eras; no local fallback here
-  const runAll = async question => {
-    if (gctl) gctl.abort(); stopVoice(); note.textContent = '';
-    const ctl = gctl = new AbortController(); say('Алдар Косе думает…', out); HIST.push({ role: 'pupil', text: question });
-    try { const res = await workerAsk({ era: 0, mode: 'ask', q: question }, ctl.signal); if (ctl === gctl) workerShow(res, 0, out); }
-    catch (e) { if (ctl === gctl) say('Алдар сейчас не отвечает. Попробуйте ещё раз или откройте нужную эпоху.', out); }
-  };
   const run = async question => {
-    if (!k) return runAll(question);
     if (gctl) gctl.abort(); stopVoice(); note.textContent = '';
+    // the server answers about an era and about the whole history; the local search only when it fails (an era has one, the whole history not)
+    if (WORKER && !guideOff) {
+      const ctl = gctl = new AbortController(), text = question || 'Кратко перескажи эту эпоху: главное, от раннего к позднему.';
+      say('Алдар Косе думает…', out); HIST.push({ role: 'pupil', text });
+      try { const res = await workerAsk({ era: k, mode: 'ask', q: text }, ctl.signal); if (ctl === gctl) workerShow(res, k, out); }
+      catch (e) {
+        if (ctl !== gctl || ctl.signal.aborted) return;
+        if (k) offline(question, 'Сервер проводника не ответил. Ответ собран из материалов сайта.');
+        else say('Алдар сейчас не отвечает. Попробуйте ещё раз или откройте нужную эпоху.', out);
+      }
+      return;
+    }
     const f = llm(); if (!f) return offline(question, '');
     const ctl = gctl = new AbortController(); say('Алдар Косе думает…', out);
     const prompt = WHO + ' Ты рассказываешь школьнику об эпохе на образовательном сайте об истории Казахстана.\nПравила:\n1. Используй только материалы ниже. Не добавляй дат, имён и цифр, которых в них нет.\n2. '
