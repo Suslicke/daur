@@ -917,6 +917,7 @@ button,select,.zb{touch-action:manipulation}
       <label for="gi">Свой вопрос — на казахском, русском или английском</label>
       <input id="gi" type="text" maxlength="300" autocomplete="off">
       <button type="submit" class="rbtn gold">Спросить</button>
+      <button type="button" class="rbtn" id="gskip" hidden>Пропустить</button>
     </form>
     <div id="ga" aria-live="polite"></div>
     <p id="gn"></p>
@@ -1102,7 +1103,7 @@ const enter = (k, btn) => {
   document.documentElement.style.overflow = 'hidden';
   zt = 1; stage.classList.add('in'); show(0); bursts.push({ t0: performance.now() }); q('#inext').focus({ preventScroll: true });
 };
-const leave = () => { if (!zt) return; zt = 0; paintProg(); stopVoice(); roomOpen = false; if (gctl) gctl.abort(); stage.classList.remove('in', 'room'); document.documentElement.style.overflow = ''; if (back) back.focus({ preventScroll: true }); };
+const leave = () => { if (!zt) return; zt = 0; PENDING = null; ASKQ = ''; paintProg(); stopVoice(); roomOpen = false; if (gctl) gctl.abort(); stage.classList.remove('in', 'room'); document.documentElement.style.overflow = ''; if (back) back.focus({ preventScroll: true }); };
 hs.forEach((b, j) => b.addEventListener('click', () => show(j)));
 q('#inext').addEventListener('click', () => show((ip + 1) % 3));
 q('#iout').addEventListener('click', leave);
@@ -1534,14 +1535,16 @@ function hud() {
 }
 function take(i) {
   if (fin) return;
-  if (!got[i]) { got[i] = true; try { localStorage.setItem('daur-room-' + ik, JSON.stringify(got)); } catch (e) {} const [x, y] = S2(FINDS[i].x, FINDS[i].y); rings.push({ x, y, t0: performance.now() }); }
+  const isNew = !got[i];
+  if (isNew) { got[i] = true; try { localStorage.setItem('daur-room-' + ik, JSON.stringify(got)); } catch (e) {} const [x, y] = S2(FINDS[i].x, FINDS[i].y); rings.push({ x, y, t0: performance.now() }); }
   const f = FINDS[i];
   q('#rce').textContent = 'Находка ' + (i + 1) + ' из ' + FINDS.length; q('#rch').textContent = f.t; q('#rcx').textContent = 'Искать дальше'; if (gctl) gctl.abort(); curFind = i; q('#rmore').textContent = ''; q('#rmoreBtn').hidden = false;
   const body = q('#rcb'); body.textContent = ''; body.appendChild(photo(ik + '-' + i, f.t));
   f.s.forEach(([k, txt]) => { const pp = document.createElement('p'), tg = document.createElement('span'); tg.className = 'tag ' + k; tg.textContent = TAGN[k]; pp.append(tg, ' ' + txt); body.appendChild(pp); });
   body.appendChild(srcBox(SRC[ik])); q('#guide').hidden = true; q('#rcard').hidden = false; hud();
+  if (isNew) aldarAsks(i);
 }
-q('#rcx').addEventListener('click', () => { q('#rcard').hidden = true; });
+q('#rcx').addEventListener('click', () => { q('#rcard').hidden = true; if (ASKQ && !fin) openGuide(); });
 q('#rout').addEventListener('click', leave);
 q('#rfin').addEventListener('click', () => {
   if (fin) { fin = null; findsEl.hidden = false; q('#rfin').textContent = RM.fin.btn; }
@@ -1910,6 +1913,17 @@ const ldocs = () => LDOCS || (LDOCS = (() => {
   EVENTS.forEach(e => add(e.era, 'event', e.t, [e.lead, e.cause, e.after].filter(Boolean).map(t => [null, t]), { src: e.src || [] }));
   return out;
 })());
+// ponytail: dev-only export of the guide's materials for the Worker; after content changes run copy(daurCorpus()) in DevTools and paste into worker/corpus.json
+window.daurCorpus = () => {
+  const L = l => Array.isArray(l) ? l : [null, l];
+  return JSON.stringify({
+    about: Object.keys(ROOMS).map(k => ({ id: 'a' + k, era: +k, label: ERAS[k][0], lines: [[null, PN[k][1]], [null, ROOMS[k].about]] })),
+    finds: Object.keys(ROOMS).flatMap(k => ROOMS[k].finds.map((f, i) => ({ id: 'f' + k + '.' + i, era: +k, label: f.t, lines: f.s }))),
+    dates: DATES.map((d, i) => ({ id: 'd' + i, era: eraOf(d), label: d[0] + ' · ' + d[2], lines: [['f', d[3]]], note: d[5] || '', url: d[4] })),
+    people: PEOPLE.map((x, i) => ({ id: 'p' + i, era: x[0], label: x[1] + ' — ' + x[2], lines: plines(x).map(L), note: x[5] || '', url: x[4] })),
+    events: EVENTS.map((e, i) => ({ id: 'e' + i, era: e.era, label: e.t, lines: [e.lead, e.cause, e.after].filter(Boolean).map(L) }))
+  }, null, 1);
+};
 // search keys in all three languages, so a question in any of them finds the line whatever the page language
 const trIn = (L, t) => { const D = DICT[L] || {}; if (Object.prototype.hasOwnProperty.call(D, t)) return D[t]; const n = t.replace(/\d+/g, '#'), nums = t.match(/\d+/g); if (nums && Object.prototype.hasOwnProperty.call(D, n)) { let j = 0; return D[n].replace(/#/g, () => nums[j++]); } return ''; };
 const all3 = t => t + ' ' + trIn('kk', t) + ' ' + trIn('en', t);
@@ -2000,6 +2014,28 @@ const suggest = (out, k, fn) => { const qs = QS[k] || []; if (!qs.length) return
 // ---- optional: the visitor's own key for a free model API. It is kept only in this browser and sent only to that provider;
 // any failure falls back at once to the local search above.
 const EXT = { gemini: { name: 'Google Gemini', model: 'gemini-2.5-flash' }, openrouter: { name: 'OpenRouter', model: 'google/gemma-4-31b-it:free' } };
+const WORKER = 'https://daur-aldar.suslicke228.workers.dev';   // the guide's server; empty string = old paths (own key, local search)
+const KZT = 500;   // ponytail: tenge per dollar for the cost line; check the rate before the final
+let HIST = [], PENDING = null, ASKQ = '';   // last replies for the guide's memory; a question Aldar asked and is waiting on; a find question not shown yet
+async function workerAsk(body, signal) {
+  const r = await fetch(WORKER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, lang: LANG === 'zz' ? 'ru' : LANG, history: HIST.slice(-4) }), signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]) });
+  if (!r.ok) throw new Error('worker ' + r.status);
+  return r.json();
+}
+// a Worker answer in the guide's usual form: labelled lines, then the same source lines the local search shows
+function workerShow(res, era) {
+  const lines = (res.lines || []).filter(l => l && l.text), plain = lines.map(l => l.text).join(' ');
+  const docs = [], seen = new Set();
+  lines.forEach(l => (l.cite || []).forEach(c => {
+    const m = /^([dp])(\d+)$/.exec(c), row = m && (m[1] === 'd' ? DATES : PEOPLE)[+m[2]], url = row && row[4];
+    if (url && !seen.has(url)) { seen.add(url); docs.push({ k: m[1] === 'd' ? eraOf(row) : row[0], url, ru: plain }); }
+  }));
+  if (!docs.length) docs.push({ k: era, ru: plain });
+  const out = lines.map(l => (l.tag ? '[' + l.tag + '] ' : '') + l.text).concat(lfoot(docs));
+  if (typeof res.cost === 'number') out.push('Ответ стоил ' + (res.cost * KZT).toFixed(2).replace('.', ',') + ' ₸');
+  say(out.join('\n')); speakAnswer();
+  HIST.push({ role: 'aldar', text: plain });
+}
 const extCfg = () => { try { const c = JSON.parse(localStorage.getItem('daur-llm')); return c && c.key && EXT[c.p] ? c : null; } catch (e) { return null; } };
 async function extSample(prompt, o = {}) {
   const c = extCfg(); if (!c) throw { code: 'ext_failed' };
@@ -2040,9 +2076,10 @@ function localAsk(text, idx, why) {
   if (why) q('#gn').textContent = why;
 }
 const gmode = () => {
-  const live = !!sampleFn && !guideOff, ext = !live && !!extCfg();
+  const live = !!sampleFn && !guideOff, ext = !live && !!extCfg(), wk = !!WORKER && !guideOff;
   q('#gf').hidden = false;   // a typed question works everywhere: without a model the local search answers it
-  q('#gn').textContent = live ? 'Алдар Косе — образ из казахских сказок. Отвечает за него Claude, только по материалам этой сцены. Сверяйте ответ с источниками.'
+  q('#gn').textContent = wk ? 'Алдар Косе — образ из казахских сказок. Отвечает ИИ на сервере проводника, только по материалам сайта. Если сервер не ответит, ответ соберётся из материалов сайта. Сверяйте ответ с источниками.'
+    : live ? 'Алдар Косе — образ из казахских сказок. Отвечает за него Claude, только по материалам этой сцены. Сверяйте ответ с источниками.'
     : ext ? 'Отвечает ИИ по вашему ключу, только по материалам этой сцены. Если сервис не ответит, ответ соберётся из материалов сайта. Сверяйте ответ с источниками.'
     : 'Без ИИ Алдар Косе ищет ответ в материалах сайта по словам вашего вопроса. Каждый ответ заканчивается источником.';
 };
@@ -2053,6 +2090,18 @@ const datesFor = k => { const rows = DATES.filter(d => eraOf(d) === +k), pe = PE
 const canned = idx => { const f = FINDS[idx], d = ldocs().find(x => x.kind === 'find' && x.k === ik && x.idx === idx); say(f.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).concat(d ? lfoot([d]) : []).join('\n')); speakAnswer(); };
 async function ask(text, idx) {
   if (gctl) gctl.abort();
+  if (WORKER && !guideOff) {
+    const ctl = gctl = new AbortController(), era = (PENDING && PENDING.era) || ik;
+    say('Алдар Косе думает…'); q('#gs').hidden = false;
+    const body = PENDING ? { ...PENDING, era, student: text } : { era, mode: 'ask', q: text };
+    PENDING = null; showSkip(); HIST.push({ role: 'pupil', text });
+    try { const res = await workerAsk(body, ctl.signal); if (ctl === gctl) workerShow(res, era); }
+    catch (e) {
+      if (ctl !== gctl) return;
+      if (ctl.signal.aborted) say('Остановлено.'); else localAsk(text, idx, 'Сервер проводника не ответил. Ответ собран из материалов сайта.');
+    } finally { if (ctl === gctl) q('#gs').hidden = true; }
+    return;
+  }
   const f = llm(); if (!f) { localAsk(text, idx); return; }
   const ctl = gctl = new AbortController(); say('Алдар Косе думает…'); q('#gs').hidden = false;
   const mat = FINDS.map(f => '— ' + f.t + ': ' + f.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join(' ')).join('\n');
@@ -2109,11 +2158,32 @@ async function detail() {
   } finally { q('#rmoreBtn').disabled = false; }
 }
 q('#rmoreBtn').addEventListener('click', detail);
-q('#rask').addEventListener('click', () => {
+function openGuide() {
   const box = q('#gq'); box.textContent = ''; q('#ga').textContent = ''; q('#gi').value = '';
   QS[ik].forEach(([idx, text]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.addEventListener('click', () => ask(text, idx)); box.appendChild(b); });
   gmode(); q('#rcard').hidden = true; q('#guide').hidden = false; q('#gx').focus({ preventScroll: true });
-});
+  if (ASKQ) { const t = ASKQ; ASKQ = ''; say(t + '\n(Ответь в поле ниже или нажми «Пропустить».)'); speakAnswer(); }
+  showSkip();
+}
+q('#rask').addEventListener('click', openGuide);
+const showSkip = () => { q('#gskip').hidden = !PENDING; };
+q('#gskip').addEventListener('click', () => { PENDING = null; ASKQ = ''; showSkip(); });
+// mode B: on a first find Aldar asks the pupil a question and waits for the answer in the guide's input.
+// The find card stays as it is; the question opens in the guide when the card is closed.
+async function aldarAsks(i) {
+  if (!WORKER || guideOff) return;
+  const ctl = gctl = new AbortController(); say('Алдар Косе разглядывает находку…');
+  try {
+    const res = await workerAsk({ era: ik, mode: 'find', q: FINDS[i].t }, ctl.signal);
+    if (ctl !== gctl) return;
+    const question = (res.lines || []).map(l => l.text).join(' ');
+    if (!question) return;
+    PENDING = { mode: 'find', aldar: question }; ASKQ = question;
+    HIST.push({ role: 'aldar', text: question });
+    if (q('#rcard').hidden && !fin) openGuide();
+  } catch (e) { /* ponytail: no network — skip the question silently */ }
+  showSkip();
+}
 q('#gf').addEventListener('submit', e => { e.preventDefault(); const v = q('#gi').value.trim().slice(0, 300); if (v) ask(v, null); });
 q('#gs').addEventListener('click', () => { if (gctl) gctl.abort(); });
 q('#gx').addEventListener('click', () => { if (gctl) gctl.abort(); stopVoice(); q('#guide').hidden = true; });
@@ -2242,8 +2312,18 @@ const card = (no, head, title, lines, note, phKey, acts) => {
   if (acts.length) m.appendChild(row);
   return m;
 };
+// mode C: no model call for the question — it is built from the card's own caveat
+function dispute(di) {
+  const d = DATES[di], aldar = `У этой даты два варианта: основной — ${d[0]}, а в оговорке сказано: «${d[5]}» Какой выберешь и почему?`, k = eraOf(d);
+  closeEvent(); if (deepOn) rise();
+  if (ROOMS[k] && !(roomOpen && ik === k)) { if (zt) leave(); enter(k, null); }
+  PENDING = { mode: 'dispute', aldar, era: k }; ASKQ = ''; HIST.push({ role: 'aldar', text: aldar });
+  openGuide(); say(aldar); speakAnswer(); showSkip(); q('#gi').focus();
+}
+const disputeBtn = i => { const b = elm('button', 'evb', 'Поспорить с Алдаром'); b.type = 'button'; b.addEventListener('click', () => dispute(i)); return b; };
 const dateCard = (i, no, inEra) => {
   const [year, rub, title, text, url, note, to] = DATES[i], acts = [srcA(url), ...okA(eraOf(DATES[i]), url)], ev = EVENTS.find(e => e.id === to), back = evBack;
+  if (note && WORKER) acts.push(disputeBtn(i));
   if (ev) { const go = elm('button', 'evb', 'Страница события'); go.type = 'button'; go.addEventListener('click', () => openEvent(ev, back)); acts.push(go); }
   else if (to && !inEra) { const go = elm('button', 'evb', 'К эпохе «' + ERAS[to][0] + '»'); go.type = 'button'; go.addEventListener('click', () => { closeEvent(); jump(to); }); acts.push(go); }
   const c = card(no, year + ' · ' + rub, title, [text], note, DPH[i], acts); if (TB[i]) c.insertBefore(elm('p', 'mn', TB[i]), c.lastChild);
@@ -2508,7 +2588,7 @@ function buildFeed() {
   const para = l => { const pp = elm('p'); if (Array.isArray(l)) pp.append(elm('span', 'tag ' + l[0], TAGN[l[0]]), ' ' + l[1]); else pp.textContent = l; return pp; };
   const dateEntry = i => {
     const d = DATES[i], ev = EVENTS.find(e => e.id === d[6]), ex = [], sp = elm('p'), a = elm('article', 'fent rv'); sp.append(srcA(d[4]), ...okP(eraOf(d), d[4]));
-    if (d[5]) ex.push(elm('p', 'mn', 'Оговорка: ' + d[5]));
+    if (d[5]) { ex.push(elm('p', 'mn', 'Оговорка: ' + d[5])); if (WORKER) ex.push(disputeBtn(i)); }
     if (TB[i]) ex.push(elm('p', 'mn', TB[i]));
     if (ev) ex.push(elm('p', '', ev.lead), btn('evb', 'Страница события', b => openEvent(ev, b)));
     ex.push(sp);
