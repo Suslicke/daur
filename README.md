@@ -58,7 +58,7 @@ Cloudflare Worker в папке `worker/` принимает вопрос с с�
 - **Данные школьников не хранятся.** Сервер не записывает тексты вопросов, а OpenRouter отправляет запрос только провайдерам, которые не хранят данные (`provider: { data_collection: "deny" }`).
 - **Расходы ограничены.** Сервер принимает запросы только с адреса сайта; лимиты Cloudflare — 60 запросов в минуту на один IP (целый класс за школьным адресом) и 300 в минуту на весь сервер; на ключе OpenRouter стоит лимит расходов.
 
-После изменения текстов на сайте материалы для сервера нужно выгрузить заново: открыть сайт, в DevTools выполнить `copy(daurCorpus())` и вставить результат в `worker/corpus.json`.
+После изменения текстов на сайте материалы для сервера нужно выгрузить заново: открыть сайт, в DevTools выполнить `copy(daurCorpus())` и вставить результат в `worker/corpus.json`. После изменения находок загадки нужно сочинить заново: `node worker/riddles.mjs`.
 
 ```bash
 node worker/test.mjs                       # проверки ядра сервера
@@ -67,6 +67,8 @@ npx wrangler deploy                        # выкладка
 npx wrangler secret put OPENROUTER_API_KEY # ключ на сервере
 # сравнение моделей на контрольных вопросах eval/questions.json; ONLY=1,13 — только эти вопросы, ZDR=1 — нулевое хранение
 OPENROUTER_API_KEY=$(cat ~/.openrouter_key) node eval/run.mjs anthropic/claude-haiku-5.5
+# загадки Алдара (riddles.json) пишутся заранее, один запрос на эпоху и язык; ERAS=2 LANGS=kk — только эти
+OPENROUTER_API_KEY=$(cat ~/.openrouter_key) node worker/riddles.mjs
 ```
 
 ## Фотографии
