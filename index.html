@@ -519,6 +519,12 @@ html.feed #feed{max-width:min(92vw,max(760px,58vw))}
 }
 /* --- Aldar Kose outside the scenes: a floating button and a chat sheet */
 .akfab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:18px;z-index:4;display:flex;align-items:center;gap:8px;min-height:52px;padding:4px 18px 4px 4px;border:1px solid rgba(246,241,228,.26);border-radius:99px;background:rgba(6,9,20,.92);color:#F6F1E4;font:600 14px var(--body);cursor:pointer;transition:transform .5s var(--ease)}
+#askAll{display:flex;align-items:center;gap:10px;width:auto;margin:14px auto 0;min-height:44px;padding:4px 18px 4px 6px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--ink);font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:border-color .25s,color .25s}
+#askAll[hidden]{display:none}
+#askAll .ak{width:32px;height:32px;flex:none}
+#askAll:hover,#askAll:focus-visible{border-color:var(--acc);color:var(--acc)}
+#askAll:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+@media (max-width:520px){#askAll{display:none}}
 .akfab:hover{transform:translateY(-3px)}
 .akfab .ak{width:44px;height:44px}
 html:has(#stage.in) .akfab,html:has(#stage.deep) .akfab,html:has(#event:not([hidden])) .akfab,html:has(#atlas:not([hidden])) .akfab,html:has(#zoom:not([hidden])) .akfab{display:none}
@@ -786,8 +792,8 @@ button,select,.zb{touch-action:manipulation}
   <p class="eyebrow">Интерактивная платформа · история Казахстана</p>
   <h1 class="title wordmark">Дәуір</h1>
   <p class="lede">«Дәуір» по-казахски — эпоха. Листайте вниз: время пойдёт вперёд, от наскальных рисунков бронзового века до независимого Казахстана. В каждой эпохе можно осмотреть сцену с находками и спуститься вглубь по ветвям.</p>
+  <button type="button" id="askAll" hidden>Спросить Алдара обо всей истории</button>
   <p class="cue"><i></i>Листайте, чтобы начать путь</p>
-  <button type="button" class="enter" id="askAll" hidden>Спросить Алдара обо всей истории</button>
 </section>
 
 <section class="panel">
@@ -1755,7 +1761,7 @@ function langRow() { const d = document.createElement('div'); d.className = 'lan
 function markLang() { let l = 'ru'; try { if (LANG === 'kk' || LANG === 'en') l = LANG; } catch (e) {}   // may run before the language block has initialised
   document.querySelectorAll('.langs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.l === l)); }
 // chapter list on the first screen
-{ const ol = document.createElement('ol'); ol.className = 'chap'; ROMAN.forEach((r, i) => { const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('i'), nm = document.createElement('span'); b.type = 'button'; n.textContent = r; nm.textContent = ERAS[i + 1][0]; b.append(n, nm); b.addEventListener('click', () => jump(i + 1)); li.appendChild(b); ol.appendChild(li); }); panels[0].insertBefore(ol, panels[0].querySelector('.cue')); panels[0].insertBefore(langRow(), ol); }
+{ const ol = document.createElement('ol'); ol.className = 'chap'; ROMAN.forEach((r, i) => { const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('i'), nm = document.createElement('span'); b.type = 'button'; n.textContent = r; nm.textContent = ERAS[i + 1][0]; b.append(n, nm); b.addEventListener('click', () => jump(i + 1)); li.appendChild(b); ol.appendChild(li); }); panels[0].insertBefore(ol, panels[0].querySelector('#askAll')); panels[0].insertBefore(langRow(), ol); }
 const heroEls = [];
 let photoMode = true;
 try { photoMode = localStorage.getItem('daur-mode') !== 'draw'; } catch (e) {}
@@ -2714,7 +2720,7 @@ q('#tbAtlas').addEventListener('click', () => q('#atlasBtn').click());
 q('#tbDates').addEventListener('click', openDates);
 q('#tbTest').addEventListener('click', openTest);
 q('#tbAldar').addEventListener('click', e => openChat(e.currentTarget, !!WORKER && !roomOpen));
-{ const ab = q('#askAll'); if (WORKER) { ab.hidden = false; ab.addEventListener('click', () => openChat(ab, true)); } }
+{ const ab = q('#askAll'); if (WORKER) { ab.hidden = false; ab.prepend(akSvg()); ab.addEventListener('click', () => openChat(ab, true)); } }
 
 // ---- sources and credits: literature, image attribution, AI tools
 q('#credBtn').addEventListener('click', () => {
