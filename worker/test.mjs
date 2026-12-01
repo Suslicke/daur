@@ -64,4 +64,14 @@ assert.equal(kk.cost, 3);
 assert.ok(kk.lines[0].text.startsWith('Аббасидтер'));
 assert.ok(buildPrompt({ ...validate({ era: 3, mode: 'ask', lang: 'kk', q: 'x' }), nudge: true })[1].content.includes('орысша жазба'));
 
+// 11. only mode A in Kazakh or English may make a second call; the retry reasons
+import { callsFor } from './src/core.js';
+assert.equal(callsFor(validate({ era: 3, mode: 'ask', lang: 'kk', q: 'x' })), 2);
+assert.equal(callsFor(validate({ era: 3, mode: 'ask', lang: 'ru', q: 'x' })), 1);
+assert.equal(callsFor(validate({ era: 2, mode: 'find', lang: 'kk', q: 'x', aldar: 'a', student: 'b' })), 1);
+let seen = [];
+await answer(validate({ era: 3, mode: 'ask', lang: 'kk', q: 'x' }), async body => { seen.push(body.reasoning); return { text: '[Факт] Аббасиды разбили армию Тан. [[d2]]', cost: 0 }; });
+assert.equal(seen[0].effort, 'none');
+assert.equal(seen[1].max_tokens, 1024);
+
 console.log('ok');

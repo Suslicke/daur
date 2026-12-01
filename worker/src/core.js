@@ -112,13 +112,17 @@ export function finalize(text, b) {
   return { lines, dropped: p.dropped, removed, blocked, none: p.none };
 }
 
+// at most this many paid calls one request can make; the Worker charges its rate limits this much up front
+export const callsFor = b => b.mode === 'ask' && b.lang !== 'ru' ? 2 : 1;
+
 // one answer as the pupil sees it; send(body) returns { text, cost } or throws.
-// Materials are Russian, so a Kazakh or English question sometimes comes back in Russian: ask once more, firmer.
+// Materials are Russian, so in mode A (no reasoning) a Kazakh or English question sometimes comes back in Russian.
+// Then ask once more, firmer and with reasoning on: with reasoning the language held in every measured answer.
 export async function answer(b, send, model, provider, think) {
   const one = await send(request(b, model, provider, think));
   let f = finalize(one.text, b), cost = one.cost || 0, retried = false;
-  if (b.lang !== 'ru' && !f.blocked && !langOk(b.lang, f.lines.map(l => l.text).join(' '))) {
-    const two = await send(request({ ...b, nudge: true }, model, provider, think));
+  if (callsFor(b) > 1 && !f.blocked && !langOk(b.lang, f.lines.map(l => l.text).join(' '))) {
+    const two = await send(request({ ...b, nudge: true }, model, provider, true));
     f = finalize(two.text, b); cost += two.cost || 0; retried = true;
   }
   return { ...f, cost, retried };
