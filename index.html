@@ -2312,8 +2312,18 @@ const card = (no, head, title, lines, note, phKey, acts) => {
   if (acts.length) m.appendChild(row);
   return m;
 };
+// mode C: no model call for the question — it is built from the card's own caveat
+function dispute(di) {
+  const d = DATES[di], aldar = `У этой даты два варианта: основной — ${d[0]}, а в оговорке сказано: «${d[5]}» Какой выберешь и почему?`, k = eraOf(d);
+  closeEvent(); if (deepOn) rise();
+  if (ROOMS[k] && !(roomOpen && ik === k)) { if (zt) leave(); enter(k, null); }
+  PENDING = { mode: 'dispute', aldar, era: k }; ASKQ = ''; HIST.push({ role: 'aldar', text: aldar });
+  openGuide(); say(aldar); speakAnswer(); showSkip(); q('#gi').focus();
+}
+const disputeBtn = i => { const b = elm('button', 'evb', 'Поспорить с Алдаром'); b.type = 'button'; b.addEventListener('click', () => dispute(i)); return b; };
 const dateCard = (i, no, inEra) => {
   const [year, rub, title, text, url, note, to] = DATES[i], acts = [srcA(url), ...okA(eraOf(DATES[i]), url)], ev = EVENTS.find(e => e.id === to), back = evBack;
+  if (note && WORKER) acts.push(disputeBtn(i));
   if (ev) { const go = elm('button', 'evb', 'Страница события'); go.type = 'button'; go.addEventListener('click', () => openEvent(ev, back)); acts.push(go); }
   else if (to && !inEra) { const go = elm('button', 'evb', 'К эпохе «' + ERAS[to][0] + '»'); go.type = 'button'; go.addEventListener('click', () => { closeEvent(); jump(to); }); acts.push(go); }
   const c = card(no, year + ' · ' + rub, title, [text], note, DPH[i], acts); if (TB[i]) c.insertBefore(elm('p', 'mn', TB[i]), c.lastChild);
@@ -2578,7 +2588,7 @@ function buildFeed() {
   const para = l => { const pp = elm('p'); if (Array.isArray(l)) pp.append(elm('span', 'tag ' + l[0], TAGN[l[0]]), ' ' + l[1]); else pp.textContent = l; return pp; };
   const dateEntry = i => {
     const d = DATES[i], ev = EVENTS.find(e => e.id === d[6]), ex = [], sp = elm('p'), a = elm('article', 'fent rv'); sp.append(srcA(d[4]), ...okP(eraOf(d), d[4]));
-    if (d[5]) ex.push(elm('p', 'mn', 'Оговорка: ' + d[5]));
+    if (d[5]) { ex.push(elm('p', 'mn', 'Оговорка: ' + d[5])); if (WORKER) ex.push(disputeBtn(i)); }
     if (TB[i]) ex.push(elm('p', 'mn', TB[i]));
     if (ev) ex.push(elm('p', '', ev.lead), btn('evb', 'Страница события', b => openEvent(ev, b)));
     ex.push(sp);
