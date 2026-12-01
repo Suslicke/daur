@@ -1103,7 +1103,7 @@ const enter = (k, btn) => {
   document.documentElement.style.overflow = 'hidden';
   zt = 1; stage.classList.add('in'); show(0); bursts.push({ t0: performance.now() }); q('#inext').focus({ preventScroll: true });
 };
-const leave = () => { if (!zt) return; zt = 0; PENDING = null; ASKQ = ''; paintProg(); stopVoice(); roomOpen = false; if (gctl) gctl.abort(); stage.classList.remove('in', 'room'); document.documentElement.style.overflow = ''; if (back) back.focus({ preventScroll: true }); };
+const leave = () => { if (!zt) return; zt = 0; PENDING = null; ASKQ = ''; paintProg(); stopVoice(); roomOpen = false; if (gctl) gctl.abort(); if (bctl) bctl.abort(); stage.classList.remove('in', 'room'); document.documentElement.style.overflow = ''; if (back) back.focus({ preventScroll: true }); };
 hs.forEach((b, j) => b.addEventListener('click', () => show(j)));
 q('#inext').addEventListener('click', () => show((ip + 1) % 3));
 q('#iout').addEventListener('click', leave);
@@ -2023,7 +2023,7 @@ async function workerAsk(body, signal) {
   return r.json();
 }
 // a Worker answer in the guide's usual form: labelled lines, then the same source lines the local search shows
-function workerShow(res, era) {
+function workerShow(res, era, el) {
   const lines = (res.lines || []).filter(l => l && l.text), plain = lines.map(l => l.text).join(' ');
   const docs = [], seen = new Set();
   lines.forEach(l => (l.cite || []).forEach(c => {
@@ -2033,7 +2033,7 @@ function workerShow(res, era) {
   if (!docs.length) docs.push({ k: era, ru: plain });
   const out = lines.map(l => (l.tag ? '[' + l.tag + '] ' : '') + l.text).concat(lfoot(docs));
   if (typeof res.cost === 'number') out.push('Ответ стоил ' + (res.cost * KZT).toFixed(2).replace('.', ',') + ' ₸');
-  say(out.join('\n')); speakAnswer();
+  say(out.join('\n'), el); if (!el) speakAnswer();   // el: another output box (the find card's «Подробнее»); voice only in the guide
   HIST.push({ role: 'aldar', text: plain });
 }
 const extCfg = () => { try { const c = JSON.parse(localStorage.getItem('daur-llm')); return c && c.key && EXT[c.p] ? c : null; } catch (e) { return null; } };
@@ -2132,6 +2132,13 @@ async function ask(text, idx) {
 async function detail() {
   const out = q('#rmore'), f = FINDS[curFind]; if (!f) return;
   if (gctl) gctl.abort();
+  // the find card's «Подробнее» goes through the guide's server too; if the server fails, the old paths below take over
+  if (WORKER && !guideOff) {
+    const ctl = gctl = new AbortController(); say('Алдар Косе собирает рассказ…', out); q('#rmoreBtn').disabled = true;
+    try { const res = await workerAsk({ era: ik, mode: 'ask', q: 'Расскажи подробнее о находке «' + f.t + '»' }, ctl.signal); if (ctl === gctl) workerShow(res, ik, out); return; }
+    catch (e) { if (ctl !== gctl) return; }
+    finally { q('#rmoreBtn').disabled = false; }
+  }
   const fm = llm(); if (!fm) { say('Подробный рассказ составляет ИИ-проводник: внутри Claude или по вашему ключу ИИ (окно «Алдар Косе» → «Свой ключ ИИ»). Пока загляните в источники ниже.', out); return; }
   const ctl = gctl = new AbortController(), line = x => '— ' + x.t + ': ' + x.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join(' ');
   say('Алдар Косе собирает рассказ…', out); q('#rmoreBtn').disabled = true;
@@ -2170,12 +2177,15 @@ const showSkip = () => { q('#gskip').hidden = !PENDING; };
 q('#gskip').addEventListener('click', () => { PENDING = null; ASKQ = ''; showSkip(); });
 // mode B: on a first find Aldar asks the pupil a question and waits for the answer in the guide's input.
 // The find card stays as it is; the question opens in the guide when the card is closed.
+// mode B keeps its own request: «Подробнее» or a pupil's question (both use gctl) must not cancel Aldar's question
+let bctl = null;
 async function aldarAsks(i) {
   if (!WORKER || guideOff) return;
-  const ctl = gctl = new AbortController(); say('Алдар Косе разглядывает находку…');
+  if (bctl) bctl.abort();
+  const ctl = bctl = new AbortController();
   try {
     const res = await workerAsk({ era: ik, mode: 'find', q: FINDS[i].t }, ctl.signal);
-    if (ctl !== gctl) return;
+    if (ctl !== bctl) return;
     const question = (res.lines || []).map(l => l.text).join(' ');
     if (!question) return;
     PENDING = { mode: 'find', aldar: question }; ASKQ = question;
