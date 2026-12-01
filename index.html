@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#04060e">
 <style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}
 </style>
 </head>
@@ -637,10 +638,12 @@ html:has(#stage.in) .akfab,html:has(#stage.deep) .akfab,html:has(#event:not([hid
   .way .we,.way .wm{font-size:12px}
   .way .wd{display:none}
   /* the action is an arrow in a circle: its words («Осмотреть», «Спуститься») stay in the button's name for screen readers */
-  .way .wc{grid-column:2;grid-row:1 / span 3;display:grid;place-items:center;box-sizing:border-box;width:46px;height:46px;margin:0;padding:0;border-radius:50%;font-size:0}
-  .way .wc::after{font:600 20px/1 var(--body)}
-  .way.scene .wc::after{content:"→"}
-  .way.deep .wc::after{content:"↓"}
+  .way .wc{grid-column:2;grid-row:1 / span 3;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:46px;height:46px;margin:0;padding:0;border-radius:50%;font-size:0}
+  /* drawn arrows, not text: a font's → and ↓ never sit dead centre in a circle */
+  .way .wc::after,.dnav #dprev::after{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:var(--arw) center/contain no-repeat;mask:var(--arw) center/contain no-repeat}
+  .way.scene .wc::after{--arw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E")}
+  .way.deep .wc::after{--arw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M6 13l6 6 6-6'/%3E%3C/svg%3E")}
+  .dnav #dprev::after{--arw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M6 11l6-6 6 6'/%3E%3C/svg%3E")}
   /* controls */
   .rbtn,.evb,.mo .evb,.dtx .evb,.dhint .evb,.inav button,#gq button{min-height:48px;font-size:15px}
   .chip,.dn{min-height:44px}
@@ -677,6 +680,85 @@ html:has(#stage.in) .akfab,html:has(#stage.deep) .akfab,html:has(#event:not([hid
   .way .wd{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;grid-column:1;font-size:13px}
   .way .wc{grid-row:1 / span 4}
   .way{row-gap:3px;padding-block:12px}
+}
+/* ---- phone, second pass: taps without the grey flash, headers that stay, even buttons, a timeline that scrolls down */
+html{-webkit-tap-highlight-color:transparent}
+button,select,.zb{touch-action:manipulation}
+@media (max-width:860px){
+  /* a sheet keeps its title and «Закрыть» on screen while the text scrolls under it */
+  .ehead{position:sticky;top:0;z-index:2;margin:-28px calc(-1*max(16px,env(safe-area-inset-left,0px))) 0;padding:12px max(16px,env(safe-area-inset-left,0px));align-items:center;background:#04060e;border-bottom:1px solid var(--line)}
+  .ehead .etitle,.ahead .etitle{font-size:clamp(28px,8vw,40px)}
+  .ahead{align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .dh{scroll-margin-top:120px}
+  /* the photo's button holds the picture only: the caption sits under it instead of over the next line */
+  #eb .ph.has .zb,.rcard .ph.has .zb{height:auto}
+  /* the scene: title on the left, the way out on the right, the hint under both */
+  .rhud{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:start}
+  .rhud>div{display:contents}
+  #rey{grid-area:1/1}
+  #rttl{grid-area:2/1}
+  #rsub{grid-area:3/1/4/3}
+  #rout{grid-area:1/2/3/3;align-self:center;white-space:nowrap}
+  /* branches: each is a card — number, name, progress and a bar on top, its stops strung on one line like a path */
+  .dmap{overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none}   /* the intro scrolls away with the cards */
+  .dmap::-webkit-scrollbar{display:none}
+  .dbrs{flex:none;overflow:visible;counter-reset:br;gap:12px;padding-bottom:12px}
+  .dbr{counter-increment:br;gap:0;padding:2px 14px 8px;border:1px solid var(--line);border-radius:18px;background:rgba(10,14,30,.78)}
+  .dbr:has(.dbh.done){border-color:rgba(245,197,94,.5)}
+  .dbh{align-self:stretch;display:flex;align-items:center;gap:10px;min-height:56px;padding:10px 0 13px;border:0;border-radius:0;background:linear-gradient(var(--acc),var(--acc)) 0 100%/calc(var(--p,0)*100%) 2px no-repeat,linear-gradient(var(--line),var(--line)) 0 100%/100% 2px no-repeat;font:500 21px/1.1 var(--display)}
+  .dbh::before{content:counter(br,decimal-leading-zero);flex:none;font:500 12px var(--mono);letter-spacing:.08em;color:var(--acc)}
+  .dbh i{flex:none;margin:0 0 0 auto;font-size:12px}
+  .dbh::after{content:"→";flex:none;font:600 18px var(--body);color:var(--acc)}
+  .dbr ol{flex-direction:column;flex-wrap:nowrap;gap:0;margin-top:6px}
+  .dbr ol::before,.dbr li.lit::after{display:block}
+  .dbr ol::before{top:22px;bottom:22px}
+  .dn,.dn.seen{width:100%;min-height:44px;padding:4px 0 4px 30px;border:0;border-radius:0;background:none}
+  .dn::before{left:5px;top:16px}
+}
+@media (max-width:520px){
+  /* first screen: the three languages share the column */
+  .langs{align-self:stretch}
+  .dhint .evb{display:flex;align-items:center;margin:10px 0 0}
+  #deep.map .dnav{display:none}
+  .dtop,.dnav{grid-column:1/-1}   /* the top and bottom bars span the rail's column too, so their buttons fit one row */
+  #drail{grid-row:2/3}
+  /* a stop: «↑» is a round button, «Глубже» takes the rest of the row; the eyebrow already counts the stops */
+  #dcnt{display:none}
+  .dnav #dprev{flex:none;display:flex;align-items:center;justify-content:center;width:52px;padding:0;font-size:0}
+  .dnav #dnext{padding:0 14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* sheets: buttons in a row fill it */
+  #eb .acts .evb{flex:1 1 auto}
+  #eb form.acts .evb{flex:none}
+  #eb form.acts .akin{min-width:0}
+  /* Aldar's eras: one strip to swipe, like the chapters on the first screen */
+  #eb .akeras{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:2px 16px;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 16px,#000 calc(100% - 28px),transparent)}
+  #eb .akeras::-webkit-scrollbar{display:none}
+  #eb .akeras .chip{flex:none;min-height:44px}
+  #eb .enter{align-self:stretch}
+  /* the whole timeline: eras down the screen, each with its events */
+  .ascroll{overflow:hidden auto;overscroll-behavior:contain}
+  .atrack{display:flex;flex-direction:column;min-width:0;height:auto;padding:0 0 32px}
+  .aitem,.aitem.low{flex-direction:row;justify-content:flex-start;gap:14px;padding:12px 0 0;border-top:1px solid var(--line);text-align:left}
+  .aitem .ap{order:-1;flex:none;width:84px;height:84px}
+  .aitem:hover .ap{transform:none}
+  .al b{font-size:24px}
+  .aitem:first-child{border-top:0}
+  .aline{align-self:stretch;height:auto;margin:8px 0 14px 98px;background:none!important;display:flex;flex-wrap:wrap;gap:6px}
+  .aev,.aev.adn,.aev.hi{position:static;transform:none;flex-direction:row-reverse;justify-content:flex-start;gap:10px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--card)}
+  .aev::after{width:8px;height:8px}
+  /* the last screen fits above the tab bar */
+  .score{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 14px;padding:10px 14px}   /* number over rank, the reset on the right */
+  .score .n{grid-area:1/1;font-size:34px}
+  .score .rk{grid-area:2/1;font-size:22px}
+  .score button{grid-area:1/2/3/3;justify-self:end;padding:6px 16px;line-height:1.2}
+  .legend{gap:6px;font-size:13px;line-height:1.35}
+  .panel .acts .evb{font-size:13px}
+}
+/* a small phone (360×640): the longest ledes keep five lines, the last screen packs tighter; the full text is in «Всё списком» */
+@media (max-width:520px) and (min-height:601px) and (max-height:720px){
+  .lede{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}
+  .panel:last-of-type{gap:6px}
+  .panel:last-of-type .legend{font-size:12.5px}
 }
 </style>
 
@@ -1469,7 +1551,15 @@ q('#rfin').addEventListener('click', () => {
 const lamp = e => { const r = stage.getBoundingClientRect(); tl = [e.clientX - r.left, e.clientY - r.top]; lastMove = performance.now(); };
 q('#room').addEventListener('pointermove', lamp); q('#room').addEventListener('pointerdown', lamp);
 // phone: a touch on the scene puts the card away, so the search goes on without a trip to its button
-rc.addEventListener('pointerdown', () => { if (innerWidth <= 860 && !q('#rcard').hidden) q('#rcard').hidden = true; });
+rc.addEventListener('pointerdown', e => {
+  if (innerWidth <= 860 && !q('#rcard').hidden) q('#rcard').hidden = true;
+  // a finger can't hover the lamp over a find first: a tap right on it takes it at once
+  // ponytail: 40px reach; widen it if the finds of a scene ever sit closer together
+  if (e.pointerType === 'mouse' || fin) return;
+  const r = stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let best = -1, bd = 40; FINDS.forEach((f, i) => { const [fx, fy] = S2(f.x, f.y), d = Math.hypot(fx - x, fy - y); if (d < bd) { bd = d; best = i; } });
+  if (best >= 0) take(best);
+});
 
 function drawChamber(g) {
   sd = 7;
@@ -2318,7 +2408,7 @@ function dmap(dir) {
   brs.forEach((br, bi) => {
     const sec = elm('section', 'dbr'), ol = elm('ol'), sts = br.slice(1).map(r => stopOf(dEra, r)), open = sts.map(st => isOpen(dEra, st.ref, got)), ns = open.filter(Boolean).length;
     const avail = sts.filter((st, j) => !st.find || open[j]), next = avail.find(st => !SEEN[st.key]) || avail[0], h = elm('button', 'dbh' + (ns === sts.length ? ' done' : ''));
-    sec.style.setProperty('--i', bi); h.type = 'button'; h.append(br[0], elm('i', '', ns + ' / ' + sts.length + (avail.length ? '' : ' · в сцене'))); h.addEventListener('click', () => (next ? branch(bi, next.ref) : toScene())); heads.push(h);
+    sec.style.setProperty('--i', bi); sec.style.setProperty('--p', ns / sts.length); h.type = 'button'; h.append(br[0], elm('i', '', ns + ' / ' + sts.length + (avail.length ? '' : ' · в сцене'))); h.addEventListener('click', () => (next ? branch(bi, next.ref) : toScene())); heads.push(h);
     sts.forEach((st, j) => {
       const lock = st.find && !open[j], li = elm('li', j && open[j] && open[j - 1] ? 'lit' : ''), nb = elm('button', 'dn' + (open[j] ? ' seen' : '') + (lock ? ' lock' : ''));
       nb.type = 'button'; nb.dataset.k = st.rk; nb.appendChild(elm('span', '', lock ? 'Не найдено' : st.label || st.title));
@@ -2469,8 +2559,8 @@ const eraCanned = k => {
 const nowEra = () => { if (!feedOn) return Math.min(NE, Math.max(1, Math.round(p))); let k = 1; for (let i = 1; i <= NE; i++) { const sec = document.getElementById('fe-' + i); if (sec && sec.getBoundingClientRect().top < innerHeight * .6) k = i; } return k; };
 function openChat(btn) {
   let k = nowEra();
-  const b = sheet('Алдар Косе · ИИ-проводник', 'Спросите об эпохе', btn), hd = elm('div', 'akhead'), eras = elm('div', 'acts'), out = elm('div'), note = elm('p', 'mn'), form = elm('form', 'acts'), inp = elm('input', 'akin'), go = elm('button', 'evb', 'Спросить'), sum = elm('button', 'enter', 'Кратко об эпохе');
-  out.setAttribute('aria-live', 'polite'); inp.type = 'text'; inp.maxLength = 300; inp.setAttribute('aria-label', 'Ваш вопрос об эпохе'); go.type = 'submit'; sum.type = 'button'; form.append(inp, go);
+  const b = sheet('Алдар Косе · ИИ-проводник', 'Спросите об эпохе', btn), hd = elm('div', 'akhead'), eras = elm('div', 'acts akeras'), out = elm('div'), note = elm('p', 'mn'), form = elm('form', 'acts'), inp = elm('input', 'akin'), go = elm('button', 'evb', 'Спросить'), sum = elm('button', 'enter', 'Кратко об эпохе');
+  out.setAttribute('aria-live', 'polite'); inp.type = 'text'; inp.maxLength = 300; inp.setAttribute('aria-label', 'Ваш вопрос об эпохе'); inp.placeholder = 'Ваш вопрос об эпохе'; go.type = 'submit'; sum.type = 'button'; form.append(inp, go);
   const pick = () => [...eras.children].forEach((x, i) => x.setAttribute('aria-pressed', i + 1 === k));
   for (let i = 1; i <= NE; i++) { const eb = elm('button', 'chip', ERAS[i][0]); eb.type = 'button'; eb.addEventListener('click', () => { k = i; pick(); }); eras.appendChild(eb); }
   pick();
@@ -2496,8 +2586,12 @@ function openChat(btn) {
       offline(question, f === extSample ? 'ИИ-сервис по вашему ключу не ответил. Ответ собран из материалов сайта.' : 'Живой ответ сейчас недоступен. Ответ собран из материалов сайта.');
     }
   };
-  sum.addEventListener('click', () => run('')); form.addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim().slice(0, 300); if (v) run(v); });
+  // on a phone the answer lands below the fold: bring it up so the reader sees it began
+  const reveal = () => { const t = out.getBoundingClientRect().top; if (t > innerHeight - 120) evEl.scrollBy({ top: t - 120, behavior: reduce ? 'auto' : 'smooth' }); };   // 120: clear of the sticky header
+  sum.addEventListener('click', () => { run(''); reveal(); }); form.addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim().slice(0, 300); if (v) { run(v); reveal(); } });
   hd.append(akSvg(), elm('p', 'lead', 'Выберите эпоху, попросите краткий пересказ или задайте свой вопрос.')); b.append(hd, eras, sum, form, out, note, keyBox());
+  // on a phone the strip opens on the current era (scrollLeft, not scrollIntoView: that also shifts the stage sideways)
+  { const c = eras.children[k - 1]; eras.scrollLeft += c.getBoundingClientRect().left - eras.getBoundingClientRect().left - (eras.clientWidth - c.offsetWidth) / 2; }
 }
 { const fab = elm('button', 'akfab'); fab.type = 'button'; fab.append(akSvg(), elm('span', '', 'Алдар Косе')); fab.addEventListener('click', () => openChat(fab)); document.body.appendChild(fab); }
 // phone: the tab bar repeats the header's entries where a thumb reaches them
@@ -2514,7 +2608,7 @@ q('#credBtn').addEventListener('click', () => {
   sec('Статус текстов', ['Тексты на сайте — черновик. Он написан с помощью ИИ и ещё не сверен командой с источниками, перечисленными ниже.']);
   for (let k = 1; k <= NE; k++) sec('Литература · ' + ERAS[k][0], SRC[k]);
   EVENTS.forEach(ev => sec('Событие · ' + ev.t, ev.src));
-  sec('Изображения', Object.keys(PHOTOS).filter(key => !PHOTOS[key].stub).sort().map(key => { const ph = PHOTOS[key], out = []; if (ph.kind) out.push(elm('span', '', ph.kind), '. '); out.push(elm('span', '', ph.note || key), ' — ' + ph.by + '. '); if (ph.file) out.push(srcLink(ph)); return out; }));
+  sec('Изображения', Object.keys(PHOTOS).filter(key => !PHOTOS[key].stub).sort().map(key => { const ph = PHOTOS[key], out = []; if (ph.kind) out.push(elm('span', '', ph.kind), '. '); out.push(elm('span', '', ph.note || key), ' — ', elm('span', '', ph.by), '. '); if (ph.file) out.push(srcLink(ph)); return out; }));
   sec('Звук', ['Звук достижений — файл achievement-sound.wav, его добавила команда. Автор и лицензия звука уточняются.']);
   sec('ИИ-инструменты', ['Claude (Anthropic): код сайта, отрисовка сцен эпох, черновики текстов и ответы проводника по материалам сцены.', 'Алдар Косе — образ проводника из казахских сказок. Его реплики составляет Claude.', 'Образ Алдара Косе нарисован для этого сайта. Его голос — синтезатор речи вашего браузера.', 'Фотографии сняты людьми и взяты с Wikimedia Commons. Сгенерированных ИИ фотографий на сайте нет.']);
   [...b.children].forEach((c, i) => { c.style.animationDelay = Math.min(i, 8) * 60 + 'ms'; });
