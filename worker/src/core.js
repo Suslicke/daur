@@ -52,8 +52,8 @@ const inEra = (x, era) => !era || x.era === era;
 export function validate(b) {
   // angle brackets are stripped so pupil text cannot close the <ученик> tag
   const s = v => typeof v === 'string' ? v.replace(/[<>]/g, '').trim().slice(0, 300) : '';
-  const era = Number(b?.era);
-  if (!(era >= 0 && era <= 8) || !MODES.includes(b.mode) || !LANGS[b.lang] || (era === 0 && b.mode !== 'ask')) throw new Error('bad request');   // the whole history: questions only
+  const era = b?.era;   // a real integer only: Number(null) and Number('') are 0, which would silently mean the whole history
+  if (!Number.isInteger(era) || era < 0 || era > 8 || !MODES.includes(b.mode) || !LANGS[b.lang] || (era === 0 && b.mode !== 'ask')) throw new Error('bad request');   // the whole history: questions only
   const history = (Array.isArray(b.history) ? b.history : []).slice(-4)
     .map(h => ({ who: h?.role === 'aldar' ? 'Алдар' : 'Ученик', text: s(h?.text) })).filter(h => h.text);
   return { era, mode: b.mode, lang: b.lang, q: s(b.q), aldar: s(b.aldar), student: s(b.student), history };
@@ -124,6 +124,8 @@ export function finalize(text, b) {
 
 // at most this many paid calls one request can make; the Worker charges its rate limits this much up front
 export const callsFor = b => b.mode === 'ask' && b.lang !== 'ru' ? 2 : 1;
+// what a request spends of the rate limits: a whole-history question carries every era and reasons, so it weighs double
+export const weightFor = b => callsFor(b) * (b.era === 0 ? 2 : 1);
 
 // one answer as the pupil sees it; send(body) returns { text, cost } or throws.
 // Materials are Russian, so in mode A (no reasoning) a Kazakh or English question sometimes comes back in Russian.

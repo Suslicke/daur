@@ -1,5 +1,5 @@
 // The Worker entry: only the default export may live here — workerd treats every named export as an entrypoint.
-import { validate, answer, callsFor } from './core.js';
+import { validate, answer, weightFor } from './core.js';
 
 const ORIGINS = ['https://suslicke.github.io', 'http://localhost:8000', 'http://127.0.0.1:8000'];
 const json = (o, status, h) => new Response(JSON.stringify(o), { status, headers: { ...h, 'Content-Type': 'application/json' } });
@@ -16,7 +16,7 @@ export default {
     // validation first: a bad request costs nothing, so it need not spend the limits
     let b; try { b = validate(await req.json()); } catch { return json({ error: 'bad request' }, 400, cors); }
     // a request that may need a second paid call (language retry) is charged for both up front
-    const ip = req.headers.get('CF-Connecting-IP') || 'none', delta = callsFor(b);
+    const ip = req.headers.get('CF-Connecting-IP') || 'none', delta = weightFor(b);
     const [one, all] = await Promise.all([env.PER_IP.limit({ key: ip, delta }), env.ALL.limit({ key: 'all', delta })]);
     if (!one.success || !all.success) return json({ error: 'rate' }, 429, cors);
     // the pupil's text is never logged: we promise the jury that pupils' questions are not stored

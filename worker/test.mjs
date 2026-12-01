@@ -81,4 +81,13 @@ assert.ok(buildPrompt(all0)[1].content.includes('к какой эпохе'));
 assert.deepEqual(parseAnswer('[Факт] Керей. [[d10]] [[d2]] [[d999]]', 0).dropped, ['d999']);
 assert.throws(() => validate({ era: 0, mode: 'find', lang: 'ru', q: 'x', aldar: 'a', student: 'b' }));
 
+// 13. only a real integer era is accepted; a whole-history question weighs double in the rate limits
+import { weightFor } from './src/core.js';
+assert.throws(() => validate({ era: null, mode: 'ask', lang: 'ru', q: 'x' }));
+assert.throws(() => validate({ era: '', mode: 'ask', lang: 'ru', q: 'x' }));
+assert.throws(() => validate({ era: '3', mode: 'ask', lang: 'ru', q: 'x' }));
+assert.equal(weightFor(validate({ era: 0, mode: 'ask', lang: 'ru', q: 'x' })), 2);
+assert.equal(weightFor(validate({ era: 0, mode: 'ask', lang: 'kk', q: 'x' })), 4);
+assert.equal(weightFor(validate({ era: 3, mode: 'ask', lang: 'ru', q: 'x' })), 1);
+
 console.log('ok');
