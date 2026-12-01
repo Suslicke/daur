@@ -1186,7 +1186,16 @@ addEventListener('pointermove', e => { tx = e.clientX / innerWidth - .5; });
 
 // ---- achievements: a Dark Souls-style banner with a sound (achievement-sound.wav) when a chapter is reached for the first time.
 // Keyed by era; add an entry here to give another chapter its own achievement. Shown once per browser; "Сбросить прогресс" clears it.
-const ACH = { 6: { k: 'Казахское ханство', t: 'Новое достижение открыто', s: 'Вы дошли до эпохи ханов' }, 8: { k: 'Новейшее время', t: 'Новое достижение открыто', s: 'Вы дошли до последней эпохи' } };
+const ACH = {   // one banner per era, shown the first time the reader stops on its chapter
+  1: { k: 'Эпоха бронзы', t: 'Новое достижение открыто', s: 'Путь начался — эпоха бронзы' },
+  2: { k: 'Саки', t: 'Новое достижение открыто', s: 'Вы дошли до саков' },
+  3: { k: 'Тюркские каганаты', t: 'Новое достижение открыто', s: 'Вы дошли до тюркских каганатов' },
+  4: { k: 'Караханиды, каракитаи, кыпчаки', t: 'Новое достижение открыто', s: 'Вы дошли до Караханидов' },
+  5: { k: 'Улус Джучи', t: 'Новое достижение открыто', s: 'Вы дошли до Улуса Джучи' },
+  6: { k: 'Казахское ханство', t: 'Новое достижение открыто', s: 'Вы дошли до эпохи ханов' },
+  7: { k: 'Новое время', t: 'Новое достижение открыто', s: 'Вы дошли до Нового времени' },
+  8: { k: 'Новейшее время', t: 'Новое достижение открыто', s: 'Вы дошли до последней эпохи' }
+};
 const ACH_URL = 'achievement-sound.wav';
 let AC = null, achT = 0, achPend = 0, achBytes = null, achDec = null, achBuf = null, achNoBuf = false, achEl = null;
 // The file is fetched once and decoded into an AudioBuffer: it then starts with no delay. Where fetch is not allowed
@@ -1247,7 +1256,7 @@ function achieve(k) {
 // Fires as soon as the chapter's title is on screen and the reader has stopped on it (a short hold, so a fast scroll
 // through it does not count). Leaving the chapter cancels a pending banner and hides a visible one.
 const achWatch = k => {
-  if (k >= 5) achFetch();   // 1 MB: fetched only on the way to the first achievement (era 6), not on page load
+  if (k >= 0) achFetch();   // 1 MB: fetched once the reader starts the journey, so the sound is ready for the first era's banner
   clearTimeout(achT);
   const el = q('#ach'); if (!el.hidden && !ACH[k]) achHide();
   if (!ACH[k]) return;
