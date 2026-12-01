@@ -577,11 +577,13 @@ html:has(#stage.in) .akfab,html:has(#stage.deep) .akfab,html:has(#event:not([hid
 #deep .ph.pt img,#eb .mo .ph.pt img{object-position:center 30%}
 #eb .mo .ph.pt{aspect-ratio:4/5;max-width:360px}
 @media (max-width:860px){.dcard:has(.ph.pt){padding-top:0}#deep .ph.pt{position:absolute;top:0;right:0;width:92px;height:auto;max-height:none;aspect-ratio:4/5;padding:0;border-radius:10px}#deep .ph.pt .pk,#deep .ph.pt figcaption{display:none}.dcard:has(.ph.pt) .dtx>.eyebrow,.dcard:has(.ph.pt) .dtx>.dhead,.dcard:has(.ph.pt) .dtx>.dtitle{padding-right:104px}}
-/* ---- phone: a card covers the scene, so it becomes the only thing to act on; long texts scroll inside their card */
+/* ---- phone: an open card hides the footer under it; long texts scroll inside their card */
 @media (max-width:860px){
   #room:has(.rcard:not([hidden])) .rfoot,#room:has(.rcard:not([hidden])) .rsub,#room:has(.rcard:not([hidden])) #rout{display:none}
-  #room:has(.rcard:not([hidden])) #rcv,#room:has(.rcard:not([hidden])) #finds{pointer-events:none}
-  #room:has(.rcard:not([hidden])) #rcv{filter:brightness(.45)}
+  /* only the guide's sheet takes the whole scene; a find's card leaves the scene alive above it */
+  #room:has(#guide:not([hidden])) #rcv,#room:has(#guide:not([hidden])) #finds{pointer-events:none}
+  #room:has(#guide:not([hidden])) #rcv{filter:brightness(.45)}
+  #rcard{max-height:min(54%,480px)}
   .rcard{bottom:max(16px,env(safe-area-inset-bottom,0px));max-height:calc(100% - 112px);overscroll-behavior:contain}
   .rcard .inav{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:10px 16px 16px;background:#070a15;border-radius:0 0 20px 20px}
   .rcard .akhead .ak{width:56px;height:56px}
@@ -591,6 +593,90 @@ html:has(#stage.in) .akfab,html:has(#stage.deep) .akfab,html:has(#event:not([hid
   .rcard .ph.has figcaption{position:static;background:none;padding:6px 10px 8px;color:var(--dim)}
   .dcard{overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;padding-bottom:28px;box-sizing:border-box;-webkit-mask-image:linear-gradient(#000 calc(100% - 28px),transparent);mask-image:linear-gradient(#000 calc(100% - 28px),transparent)}
   .dcard::-webkit-scrollbar{display:none}
+}
+/* ---- phone, the main stage: the title fits its column, the year stays clear of the eyebrow, both entry cards stay on screen */
+@media (max-width:860px){
+  #year{top:54px}
+  #eb .ph:not(.has){display:none}
+  #eb .ph.has{aspect-ratio:auto;display:block;overflow:visible;border:0;background:none}
+  #eb .ph.has img{height:auto;aspect-ratio:16/9;border-radius:12px}
+  #eb .ph.pt.has img,.rcard .ph.pt.has img{aspect-ratio:4/5;max-height:44vh;object-fit:contain}
+  #eb .ph.has figcaption{position:static;background:none;padding:6px 2px 0;color:var(--dim)}
+}
+@media (max-width:520px){
+  .panel{gap:10px;padding-left:30px;padding-right:0}   /* the rail takes the left edge; the right one gets its width back */
+  .title{font-size:min(11.5vw,56px);line-height:.92}   /* the longest title word («ҚАРАҚЫТАЙЛАР,») fits the column */
+  .panel:first-of-type .title{font-size:min(20vw,88px)}
+  /* first screen: languages in one line, chapters as a strip to swipe */
+  .langs{flex-wrap:nowrap;gap:6px}
+  .langs button{flex:1 1 0;min-width:0;padding:0 6px}
+  .chap{display:flex;justify-content:flex-start;gap:8px;width:100%;margin:2px 0 0;padding:2px 0 4px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+  .chap::-webkit-scrollbar{display:none}
+  .chap li{flex:none}
+  .chap li:last-child{padding-right:24px}
+  .chap button{flex-direction:row;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font-size:12px;letter-spacing:.06em;white-space:nowrap}
+  .chap button i{font-size:14px}
+  .dtop .eyebrow{order:3;flex-basis:100%}
+}
+#tabs{display:none}
+/* ---- phone as an app: a tab bar under the thumb, entry rows, bottom sheets, controls of 48px and more */
+@media (max-width:520px){
+  #tabs{position:fixed;left:0;right:0;bottom:0;z-index:4;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px 6px max(6px,env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:rgba(6,9,20,.95)}
+  #tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:52px;padding:0;border:0;border-radius:14px;background:none;color:var(--dim);font:600 11px/1 var(--body);cursor:pointer}
+  #tabs button:active{background:rgba(246,241,228,.1)}
+  #tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  #tabs #tbEras{color:var(--acc)}
+  html:has(#stage.in) #tabs,html:has(#stage.deep) #tabs,html:has(#event:not([hidden])) #tabs,html:has(#atlas:not([hidden])) #tabs,html:has(#zoom:not([hidden])) #tabs{display:none}
+  .akfab,#atlasBtn,#datesBtn{display:none!important}
+  .tools .chip{min-height:44px;padding:0 14px;font-size:12px}
+  #rail{bottom:92px}
+  /* the two entries of an era: rows across the column, the whole row is the button */
+  .ways{grid-template-columns:minmax(0,1fr);grid-auto-rows:1fr;gap:8px}   /* equal rows: the two arrows line up */
+  .way{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px;min-height:68px;padding:10px 10px 10px 14px}
+  .way .we,.way .wt,.way .wm{grid-column:1}
+  .way .we,.way .wm{font-size:12px}
+  .way .wd{display:none}
+  /* the action is an arrow in a circle: its words («Осмотреть», «Спуститься») stay in the button's name for screen readers */
+  .way .wc{grid-column:2;grid-row:1 / span 3;display:grid;place-items:center;box-sizing:border-box;width:46px;height:46px;margin:0;padding:0;border-radius:50%;font-size:0}
+  .way .wc::after{font:600 20px/1 var(--body)}
+  .way.scene .wc::after{content:"→"}
+  .way.deep .wc::after{content:"↓"}
+  /* controls */
+  .rbtn,.evb,.mo .evb,.dtx .evb,.dhint .evb,.inav button,#gq button{min-height:48px;font-size:15px}
+  .chip,.dn{min-height:44px}
+  #gq button{padding:6px 16px;text-align:left}
+  .qopt .evb{min-height:52px}
+  .dnav{gap:8px}
+  .dnav .rbtn{min-height:52px}
+  .dnav #dnext{flex:1}
+  .dtx a,#eb .acts a,#eb .mo>p>a{display:inline-block;padding:11px 0}
+  .ph figcaption,.fcap{font-size:12px}
+  .ph figcaption a{display:inline-block;padding:8px 0}
+  .srcs summary{padding:12px 0}
+  /* a card is a sheet rising from the bottom edge */
+  .rcard{left:0;right:0;bottom:0;border-width:1px 0 0;border-radius:22px 22px 0 0;padding:24px 16px max(16px,env(safe-area-inset-bottom,0px));max-height:calc(100% - 96px);background:rgba(8,11,22,.97)}
+  .rcard::before{content:"";position:absolute;left:50%;top:9px;width:40px;height:4px;margin-left:-20px;border-radius:99px;background:rgba(246,241,228,.3)}
+  .rcard .inav{border-radius:0}
+  .rcard .inav button{flex:1}
+}
+/* the shortest screens (a small phone with the browser bars shown): the lede keeps five lines, the rest is in «Всё списком» */
+@media (max-width:520px) and (max-height:720px){
+  .cue{display:none}
+  .panel:first-of-type .lede{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+}
+@media (max-width:520px) and (max-height:600px){
+  .panel{gap:8px;padding-top:100px}
+  .lede,.panel:first-of-type .lede{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
+  .title{font-size:min(10vw,44px)}
+  .panel:first-of-type .title{font-size:min(16vw,64px)}
+  .way{min-height:58px;padding:8px 10px 8px 14px}
+  .way .wm{display:none}
+}
+/* a tall phone has room for the one-line explanation of each entry */
+@media (max-width:520px) and (min-height:780px){
+  .way .wd{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;grid-column:1;font-size:13px}
+  .way .wc{grid-row:1 / span 4}
+  .way{row-gap:3px;padding-block:12px}
 }
 </style>
 
@@ -790,6 +876,13 @@ html:has(#stage.in) .akfab,html:has(#stage.deep) .akfab,html:has(#event:not([hid
 </div>
 
 <div id="ach" role="status" aria-live="polite" hidden><div class="achb"><p class="achk">Казахское ханство</p><p class="acht">Новое достижение открыто</p><p class="achs">Вы дошли до последней эпохи</p></div></div>
+<nav id="tabs" aria-label="Разделы">
+  <button type="button" id="tbEras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5v4M12 17.5v4M12 6.5l5.5 5.5-5.5 5.5L6.5 12z"/></svg><span>Эпохи</span></button>
+  <button type="button" id="tbAtlas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8.5v7M12 6v12M17 8.5v7"/></svg><span>Шкала</span></button>
+  <button type="button" id="tbDates"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Даты</span></button>
+  <button type="button" id="tbTest"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.4 12.3l2.4 2.4 4.8-5.2"/></svg><span>Тест</span></button>
+  <button type="button" id="tbAldar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15v10h-8.2L7 19v-3.5H4.5z"/></svg><span>Алдар</span></button>
+</nav>
 <script>
 (() => {
 const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
@@ -1375,6 +1468,8 @@ q('#rfin').addEventListener('click', () => {
 });
 const lamp = e => { const r = stage.getBoundingClientRect(); tl = [e.clientX - r.left, e.clientY - r.top]; lastMove = performance.now(); };
 q('#room').addEventListener('pointermove', lamp); q('#room').addEventListener('pointerdown', lamp);
+// phone: a touch on the scene puts the card away, so the search goes on without a trip to its button
+rc.addEventListener('pointerdown', () => { if (innerWidth <= 860 && !q('#rcard').hidden) q('#rcard').hidden = true; });
 
 function drawChamber(g) {
   sd = 7;
@@ -2405,6 +2500,12 @@ function openChat(btn) {
   hd.append(akSvg(), elm('p', 'lead', 'Выберите эпоху, попросите краткий пересказ или задайте свой вопрос.')); b.append(hd, eras, sum, form, out, note, keyBox());
 }
 { const fab = elm('button', 'akfab'); fab.type = 'button'; fab.append(akSvg(), elm('span', '', 'Алдар Косе')); fab.addEventListener('click', () => openChat(fab)); document.body.appendChild(fab); }
+// phone: the tab bar repeats the header's entries where a thumb reaches them
+q('#tbEras').addEventListener('click', () => jump(0));
+q('#tbAtlas').addEventListener('click', () => q('#atlasBtn').click());
+q('#tbDates').addEventListener('click', openDates);
+q('#tbTest').addEventListener('click', openTest);
+q('#tbAldar').addEventListener('click', e => openChat(e.currentTarget));
 
 // ---- sources and credits: literature, image attribution, AI tools
 q('#credBtn').addEventListener('click', () => {
