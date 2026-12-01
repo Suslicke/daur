@@ -82,7 +82,7 @@ assert.deepEqual(parseAnswer('[Факт] Керей. [[d10]] [[d2]] [[d999]]', 0
 assert.throws(() => validate({ era: 0, mode: 'find', lang: 'ru', q: 'x', aldar: 'a', student: 'b' }));
 
 // 13. only a real integer era is accepted; a whole-history question weighs double in the rate limits
-import { weightFor } from './src/core.js';
+import { weightFor, costOf } from './src/core.js';
 assert.throws(() => validate({ era: null, mode: 'ask', lang: 'ru', q: 'x' }));
 assert.throws(() => validate({ era: '', mode: 'ask', lang: 'ru', q: 'x' }));
 assert.throws(() => validate({ era: '3', mode: 'ask', lang: 'ru', q: 'x' }));
@@ -105,5 +105,10 @@ assert.equal(weightFor(validate({ era: 3, mode: 'ask', lang: 'ru', q: 'x' })), 1
   assert.equal(finalize('CLOSE\nПочти! Это гривна, но…', b).lines[0].text, 'Не угадал! Перечитай загадку и подумай ещё.');   // leaked the name
   assert.equal(finalize('Что-то без вердикта', b).verdict, 'no');
 }
+
+// the real cost: OpenRouter's fee, plus the upstream bill when our own key is used
+assert.equal(costOf({ cost: 0, is_byok: true, cost_details: { upstream_inference_cost: 0.0003 } }), 0.0003);
+assert.equal(costOf({ cost: 0.0004, cost_details: { upstream_inference_cost: 0.0004 } }), 0.0004);
+assert.equal(costOf(undefined), 0);
 
 console.log('ok');

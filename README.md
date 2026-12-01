@@ -65,6 +65,7 @@ node worker/test.mjs                       # проверки ядра серв�
 cd worker && npx wrangler dev              # локально; ключ в worker/.dev.vars (OPENROUTER_API_KEY=...), файл не попадает в git
 npx wrangler deploy                        # выкладка
 npx wrangler secret put OPENROUTER_API_KEY # ключ на сервере
+npx wrangler tail                          # живые логи: одна строка на ответ, без текста вопроса
 # сравнение моделей на контрольных вопросах eval/questions.json; ONLY=1,13 — только эти вопросы, ZDR=1 — нулевое хранение
 OPENROUTER_API_KEY=$(cat ~/.openrouter_key) node eval/run.mjs anthropic/claude-haiku-5.5
 # загадки Алдара (riddles.json) пишутся заранее, один запрос на эпоху и язык; ERAS=2 LANGS=kk — только эти
