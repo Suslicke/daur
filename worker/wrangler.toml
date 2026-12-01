@@ -1,3 +1,15 @@
 name = "daur-aldar"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
+
+# a class of 25 behind one school IP asks about 2 questions a minute each
+[[ratelimits]]
+name = "PER_IP"
+namespace_id = "1001"
+simple = { limit = 60, period = 60 }
+
+# the whole guide: a ceiling on load; the OpenRouter key's spend limit is the hard stop for money
+[[ratelimits]]
+name = "ALL"
+namespace_id = "1002"
+simple = { limit = 300, period = 60 }
