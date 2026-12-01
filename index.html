@@ -2011,6 +2011,28 @@ const suggest = (out, k, fn) => { const qs = QS[k] || []; if (!qs.length) return
 // ---- optional: the visitor's own key for a free model API. It is kept only in this browser and sent only to that provider;
 // any failure falls back at once to the local search above.
 const EXT = { gemini: { name: 'Google Gemini', model: 'gemini-2.5-flash' }, openrouter: { name: 'OpenRouter', model: 'google/gemma-4-31b-it:free' } };
+const WORKER = 'https://daur-aldar.suslicke228.workers.dev';   // the guide's server; empty string = old paths (own key, local search)
+const KZT = 500;   // ponytail: tenge per dollar for the cost line; check the rate before the final
+let HIST = [], PENDING = null, ASKQ = '';   // last replies for the guide's memory; a question Aldar asked and is waiting on; a find question not shown yet
+async function workerAsk(body, signal) {
+  const r = await fetch(WORKER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, lang: LANG === 'zz' ? 'ru' : LANG, history: HIST.slice(-4) }), signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]) });
+  if (!r.ok) throw new Error('worker ' + r.status);
+  return r.json();
+}
+// a Worker answer in the guide's usual form: labelled lines, then the same source lines the local search shows
+function workerShow(res, era) {
+  const lines = (res.lines || []).filter(l => l && l.text), plain = lines.map(l => l.text).join(' ');
+  const docs = [], seen = new Set();
+  lines.forEach(l => (l.cite || []).forEach(c => {
+    const m = /^([dp])(\d+)$/.exec(c), row = m && (m[1] === 'd' ? DATES : PEOPLE)[+m[2]], url = row && row[4];
+    if (url && !seen.has(url)) { seen.add(url); docs.push({ k: m[1] === 'd' ? eraOf(row) : row[0], url, ru: plain }); }
+  }));
+  if (!docs.length) docs.push({ k: era, ru: plain });
+  const out = lines.map(l => (l.tag ? '[' + l.tag + '] ' : '') + l.text).concat(lfoot(docs));
+  if (typeof res.cost === 'number') out.push('Ответ стоил ' + (res.cost * KZT).toFixed(2).replace('.', ',') + ' ₸');
+  say(out.join('\n')); speakAnswer();
+  HIST.push({ role: 'aldar', text: plain });
+}
 const extCfg = () => { try { const c = JSON.parse(localStorage.getItem('daur-llm')); return c && c.key && EXT[c.p] ? c : null; } catch (e) { return null; } };
 async function extSample(prompt, o = {}) {
   const c = extCfg(); if (!c) throw { code: 'ext_failed' };
@@ -2051,9 +2073,10 @@ function localAsk(text, idx, why) {
   if (why) q('#gn').textContent = why;
 }
 const gmode = () => {
-  const live = !!sampleFn && !guideOff, ext = !live && !!extCfg();
+  const live = !!sampleFn && !guideOff, ext = !live && !!extCfg(), wk = !!WORKER && !guideOff;
   q('#gf').hidden = false;   // a typed question works everywhere: without a model the local search answers it
-  q('#gn').textContent = live ? 'Алдар Косе — образ из казахских сказок. Отвечает за него Claude, только по материалам этой сцены. Сверяйте ответ с источниками.'
+  q('#gn').textContent = wk ? 'Алдар Косе — образ из казахских сказок. Отвечает ИИ на сервере проводника, только по материалам сайта. Если сервер не ответит, ответ соберётся из материалов сайта. Сверяйте ответ с источниками.'
+    : live ? 'Алдар Косе — образ из казахских сказок. Отвечает за него Claude, только по материалам этой сцены. Сверяйте ответ с источниками.'
     : ext ? 'Отвечает ИИ по вашему ключу, только по материалам этой сцены. Если сервис не ответит, ответ соберётся из материалов сайта. Сверяйте ответ с источниками.'
     : 'Без ИИ Алдар Косе ищет ответ в материалах сайта по словам вашего вопроса. Каждый ответ заканчивается источником.';
 };
@@ -2064,6 +2087,18 @@ const datesFor = k => { const rows = DATES.filter(d => eraOf(d) === +k), pe = PE
 const canned = idx => { const f = FINDS[idx], d = ldocs().find(x => x.kind === 'find' && x.k === ik && x.idx === idx); say(f.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).concat(d ? lfoot([d]) : []).join('\n')); speakAnswer(); };
 async function ask(text, idx) {
   if (gctl) gctl.abort();
+  if (WORKER && !guideOff) {
+    const ctl = gctl = new AbortController(), era = (PENDING && PENDING.era) || ik;
+    say('Алдар Косе думает…'); q('#gs').hidden = false;
+    const body = PENDING ? { ...PENDING, era, student: text } : { era, mode: 'ask', q: text };
+    PENDING = null; HIST.push({ role: 'pupil', text });
+    try { const res = await workerAsk(body, ctl.signal); if (ctl === gctl) workerShow(res, era); }
+    catch (e) {
+      if (ctl !== gctl) return;
+      if (ctl.signal.aborted) say('Остановлено.'); else localAsk(text, idx, 'Сервер проводника не ответил. Ответ собран из материалов сайта.');
+    } finally { if (ctl === gctl) q('#gs').hidden = true; }
+    return;
+  }
   const f = llm(); if (!f) { localAsk(text, idx); return; }
   const ctl = gctl = new AbortController(); say('Алдар Косе думает…'); q('#gs').hidden = false;
   const mat = FINDS.map(f => '— ' + f.t + ': ' + f.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join(' ')).join('\n');
@@ -2120,11 +2155,12 @@ async function detail() {
   } finally { q('#rmoreBtn').disabled = false; }
 }
 q('#rmoreBtn').addEventListener('click', detail);
-q('#rask').addEventListener('click', () => {
+function openGuide() {
   const box = q('#gq'); box.textContent = ''; q('#ga').textContent = ''; q('#gi').value = '';
   QS[ik].forEach(([idx, text]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.addEventListener('click', () => ask(text, idx)); box.appendChild(b); });
   gmode(); q('#rcard').hidden = true; q('#guide').hidden = false; q('#gx').focus({ preventScroll: true });
-});
+}
+q('#rask').addEventListener('click', openGuide);
 q('#gf').addEventListener('submit', e => { e.preventDefault(); const v = q('#gi').value.trim().slice(0, 300); if (v) ask(v, null); });
 q('#gs').addEventListener('click', () => { if (gctl) gctl.abort(); });
 q('#gx').addEventListener('click', () => { if (gctl) gctl.abort(); stopVoice(); q('#guide').hidden = true; });
