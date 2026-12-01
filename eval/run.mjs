@@ -24,10 +24,16 @@ const langOk = (lang, t) => lang === 'en' ? count(t, LAT) > count(t, CYR) : lang
 async function call(m, q) {
   const b = validate({ era: q.era, mode: q.mode, lang: q.lang, q: q.q, aldar: q.aldar, student: q.student }), t0 = Date.now();
   const body = request(b, m, provider, NOTHINK ? false : undefined), label = m + (SUFFIX ? ' · ' + SUFFIX : '');
-  // Gemini 3.x Flash refuses to switch reasoning off ("Reasoning is mandatory"): give it the smallest level instead
-  if (/gemini/.test(m) && body.reasoning.effort === 'none') body.reasoning = { effort: 'minimal', exclude: true };
-  const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.OPENROUTER_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const d = await r.json().catch(() => ({})), ms = Date.now() - t0;
+  let r, d;
+  for (let i = 0; i < 4; i++) {
+    r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + process.env.OPENROUTER_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    d = await r.json().catch(() => ({}));
+    // some models (Gemini 3.x Flash, GLM-5.3) refuse to switch reasoning off: give them the smallest level instead
+    if (r.status === 400 && /Reasoning is mandatory/.test(JSON.stringify(d)) && body.reasoning.effort === 'none') { body.reasoning = { effort: 'minimal', exclude: true }; continue; }
+    if (r.status === 429) { await new Promise(res => setTimeout(res, 5000 * (i + 1))); continue; }   // new-account rate limits; failed calls cost nothing
+    break;
+  }
+  const ms = Date.now() - t0;
   if (!r.ok || !d.choices) return { m: label, id: q.id, error: r.status + ' ' + JSON.stringify(d.error || d).slice(0, 300), ms };
   const raw = d.choices[0].message.content || '', f = finalize(raw, b), u = d.usage || {};
   const plain = f.lines.map(l => l.text).join(' '), shown = f.lines.map(l => (l.tag ? `[${l.tag}] ` : '') + l.text).join('\n'), got = new Set(f.lines.flatMap(l => l.cite));
