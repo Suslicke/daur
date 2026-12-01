@@ -90,18 +90,13 @@ assert.equal(weightFor(validate({ era: 0, mode: 'ask', lang: 'ru', q: 'x' })), 2
 assert.equal(weightFor(validate({ era: 0, mode: 'ask', lang: 'kk', q: 'x' })), 4);
 assert.equal(weightFor(validate({ era: 3, mode: 'ask', lang: 'ru', q: 'x' })), 1);
 
-// mode B riddle: shown only when it points at another, not yet found find of the same scene and has a question
-{
-  const fq = validate({ era: 4, mode: 'find', lang: 'ru', q: 'Цитадель', found: ['f4.2', 'bad'] });
-  assert.deepEqual(fq.found, ['f4.2']);
-  const ok = finalize('Её строили из сырца, от неё остались валы.\nНайди её в сцене!\nВопрос: Что защищали эти стены? [[f4.1]]', fq);
-  assert.equal(ok.ref, 'f4.1'); assert.equal(ok.question, 'Что защищали эти стены?'); assert.equal(ok.lines.length, 2);
-  assert.equal(finalize('Я опоясываю город. Найди меня!\nВопрос: Что осталось?\n[[f4.1]]', fq).ref, 'f4.1');   // id on a line of its own
-  assert.equal(finalize('Загадка: Я опоясываю город.\nВопрос: Что осталось?\n[[f4.1]]', fq).lines[0].text, 'Я опоясываю город.');
-  for (const bad of ['Загадка.\nВопрос: Почему? [[f4.0]]', 'Загадка.\nВопрос: Почему?', 'Загадка.\nВопрос: Когда? [[d3]]', 'Загадка.\nВопрос: Где? [[f2.1]]',
-    'Загадка.\nВопрос: Где? [[f4.2]]', 'Загадка без вопроса. [[f4.1]]', 'Вопрос: Где? [[f4.1]]', 'Это стены и ворота.\nВопрос: Где? [[f4.1]]', 'Найди ряд стенок.\nВопрос: Где? [[f4.1]]']) {
-    const r = finalize(bad, fq); assert.equal(r.lines.length, 0, bad); assert.equal(r.ref, null, bad);
-  }
-}
+// mode B question after a solved riddle: the riddle's answer must be a real find of this era
+assert.equal(validate({ era: 4, mode: 'find', lang: 'ru', q: 'Цитадель', ref: 'f4.1' }).ref, 'f4.1');
+for (const ref of [undefined, 'f2.1', 'd3', 'f4.99', 'x']) assert.throws(() => validate({ era: 4, mode: 'find', lang: 'ru', q: 'Цитадель', ref }), String(ref));
+assert.equal(validate({ era: 4, mode: 'find', lang: 'ru', q: 'Цитадель', aldar: 'a', student: 'b' }).ref, '');   // grading needs no ref
+assert.match(buildPrompt(validate({ era: 4, mode: 'find', lang: 'ru', q: 'Цитадель', ref: 'f4.1' })).at(-1).content, /«Стены и ворота»/);
+{ const fq = validate({ era: 4, mode: 'find', lang: 'ru', q: 'Цитадель', ref: 'f4.1' });
+  const r = finalize('Что защищали стены?\nOutput only Russian, one sentence.\nЧто ещё?', fq); assert.deepEqual(r.lines.map(l => l.text), ['Что защищали стены?']);
+  assert.equal(finalize('Стены защищали город.', fq).lines.length, 0); }
 
 console.log('ok');

@@ -56,15 +56,17 @@ export function validate(b) {
   if (!Number.isInteger(era) || era < 0 || era > 8 || !MODES.includes(b.mode) || !LANGS[b.lang] || (era === 0 && b.mode !== 'ask')) throw new Error('bad request');   // the whole history: questions only
   const history = (Array.isArray(b.history) ? b.history : []).slice(-4)
     .map(h => ({ who: h?.role === 'aldar' ? 'Алдар' : 'Ученик', text: s(h?.text) })).filter(h => h.text);
-  const found = (Array.isArray(b.found) ? b.found : []).filter(x => typeof x === 'string' && /^f\d\.\d+$/.test(x)).slice(0, 8);
-  return { era, mode: b.mode, lang: b.lang, q: s(b.q), aldar: s(b.aldar), student: s(b.student), found, history };
+  // mode B: the find whose riddle the pupil has solved — a real find of this era, or the request is refused
+  const ref = ALL.some(x => x.id === b.ref && x.era === era && x.id[0] === 'f') ? b.ref : '';
+  if (b.mode === 'find' && !b.student && !ref) throw new Error('bad request');
+  return { era, mode: b.mode, lang: b.lang, q: s(b.q), aldar: s(b.aldar), student: s(b.student), ref, history };
 }
 
 function task(b) {
   const pupil = t => '<ученик>' + t + '</ученик>';
   if (b.mode === 'ask' && !b.era) return 'Вопрос ученика по всей истории на сайте: ' + pupil(b.q) + '\nИщи ответ во всех эпохах по смыслу: названия пишутся по-разному (Атлах — Атлахская или Таласская битва, хандар — ханы). В первой строке скажи, к какой эпохе это относится. Если вопрос общий, например «когда были ханы», кратко ответь по материалам: кто, в какой эпохе, с какими датами. [[нет]] пиши, только если в материалах сайта ответа нет совсем.';
   if (b.mode === 'ask') return 'Вопрос ученика: ' + pupil(b.q);
-  if (b.mode === 'find' && !b.student) return `Ученик нашёл находку «${b.q}». Ты — Алдар Косе, хитрец из казахских сказок, и загадываешь ему жұмбақ — загадку о другой находке этой же сцены (номер вида f${b.era}.N), связанной с этой по смыслу` + (b.found.length ? ` (не из уже найденных: ${b.found.join(', ')})` : '') + `. Загадка описывает ту находку по её карточке, но не называет её: два коротких предложения, последнее — призыв найти её в сцене. Потом с новой строки напиши «Вопрос:» и один короткий вопрос о том, как эти две находки связаны; ответ должен быть в материалах обеих. Опирайся только на материалы, не придумывай посылок. Не начинай вопрос со слов «Как думаешь». В конце поставь номер загаданной находки: [[id]]. Без меток.`;
+  if (b.mode === 'find' && !b.student) return `Ученик нашёл находку «${b.q}», а потом отгадал загадку Алдара и нашёл находку «${ALL.find(x => x.id === b.ref).label}». Задай ему один короткий вопрос о том, как эти две находки связаны: что они вместе говорят о жизни людей, для чего их использовали вместе или почему они оказались рядом. Ответ должен быть в материалах обеих. Спроси что-то одно, не склеивай два вопроса. Опирайся только на материалы, не придумывай посылок. Одно предложение, не длиннее 15 слов. Не начинай со слов «Как думаешь». Без меток и номеров.`;
   if (b.mode === 'find') return `Ты спросил ученика: «${b.aldar}». Ответ ученика: ${pupil(b.student)}. Начни с короткой оценки ответа, потом разбери его по материалам: что подтверждается, что относится к реконструкции или версии, чего в материалах нет. Если ученик ошибся, поправь его по-доброму.`;
   return `Ты предложил ученику выбрать: «${b.aldar}». Ответ ученика: ${pupil(b.student)}. Назови оба варианта с метками, объясни, почему основной вариант основной, и оцени довод ученика.`;
 }
@@ -89,8 +91,7 @@ export function request(b, model = MODEL, provider = { data_collection: 'deny' }
 }
 
 // keeps only ids that exist among this era's materials: the model cannot invent a source
-const ID = /^(?:[dpe]\d+|a\d|f\d\.\d+)$/;
-const QMARK = /^(?:Вопрос|Сұрақ|Question)\s*:\s*/i;   // the line where the riddle ends and Aldar's question begins   // what a material id looks like; other bracket noise is ignored, not counted as invented
+const ID = /^(?:[dpe]\d+|a\d|f\d\.\d+)$/;   // what a material id looks like; other bracket noise is ignored, not counted as invented
 // the [[нет]] marker is matched with Latin look-alikes too: English answers wrote it as [[nет]]
 export function parseAnswer(text, era) {
   const known = new Set(ALL.filter(x => inEra(x, era)).map(x => x.id)), dropped = [];
@@ -121,25 +122,13 @@ export function finalize(text, b) {
   // mode A: an answer that leans on no material is replaced, even if the prompt was talked around
   const blocked = b.mode === 'ask' && !p.none && !lines.some(l => l.cite.length);
   if (blocked) lines = [{ tag: null, text: (b.era ? OFFTOPIC : OFFTOPIC_ALL)[b.lang], cite: [] }];
-  // mode B question: it must point at another find of the same scene, where the answer is. The server checks the id,
-  // so a question built on a premise from nowhere (or answered by the open card itself) is never shown
-  if (b.mode === 'find' && !b.student) {
-    const own = ALL.find(x => x.era === b.era && x.id[0] === 'f' && x.label === b.q)?.id;
-    // ids are read from the raw text: the model often puts [[id]] on a line of its own, which parseAnswer drops as empty
-    const ids = [...text.matchAll(/\[\[([^\]]+)\]\]/g)].flatMap(m => m[1].split(/[,\s]+/));
-    let ref = ids.find(id => id !== own && !b.found.includes(id) && ALL.some(x => x.id === id && x.era === b.era && id[0] === 'f')) || null;
-    const qi = lines.findIndex(l => QMARK.test(l.text)), question = qi < 0 ? '' : lines[qi].text.replace(QMARK, '').trim();
-    const riddle = lines.slice(0, Math.max(qi, 0)).map(l => ({ ...l, text: l.text.replace(/^(?:Загадка|Жұмбақ|Riddle)\s*:\s*/i, '') }));
-    // a riddle that names its own answer is no riddle: the label's first word, any ending («посуда», «посуды»)
-    const w = ref ? ALL.find(x => x.id === ref).label.toLowerCase().split(/[^\p{L}]+/u)[0] : '', stem = w.slice(0, Math.max(4, w.length - 2));   // «стены» → «стен», «посуда» → «посу»
-    if (!question || !riddle.length || riddle.some(l => l.text.toLowerCase().includes(stem))) ref = null;
-    return { lines: ref ? riddle : [], question: ref ? question : '', ref, dropped: p.dropped, removed, blocked: !ref, none: p.none };
-  }
+  // mode B question after a riddle: one question only; the model sometimes adds drafts or a note to itself
+  if (b.mode === 'find' && !b.student) { const one = lines.find(l => /\?["»”]?\s*$/.test(l.text)); return { lines: one ? [one] : [], dropped: p.dropped, removed, blocked: !one, none: false }; }
   return { lines, dropped: p.dropped, removed, blocked, none: p.none };
 }
 
 // at most this many paid calls one request can make; the Worker charges its rate limits this much up front
-export const callsFor = b => b.mode === 'ask' && b.lang !== 'ru' ? 2 : 1;
+export const callsFor = b => (b.mode === 'ask' || (b.mode === 'find' && !b.student)) && b.lang !== 'ru' ? 2 : 1;   // the riddle question can come back in Russian too
 // what a request spends of the rate limits: a whole-history question carries every era and reasons, so it weighs double
 export const weightFor = b => callsFor(b) * (b.era === 0 ? 2 : 1);
 
