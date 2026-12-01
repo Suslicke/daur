@@ -523,7 +523,6 @@ html.feed #feed{max-width:min(92vw,max(760px,58vw))}
 .akfab .ak{width:44px;height:44px}
 html:has(#stage.in) .akfab,html:has(#stage.deep) .akfab,html:has(#event:not([hidden])) .akfab,html:has(#atlas:not([hidden])) .akfab,html:has(#zoom:not([hidden])) .akfab{display:none}
 #eb .akhead .ak{width:96px;height:96px}
-.keyb select,.keyb .akin{display:block;width:100%;margin:8px 0}
 .akin{flex:1;min-width:180px;min-height:48px;padding:0 16px;border:1px solid var(--line);border-radius:99px;background:rgba(246,241,228,.06);color:var(--ink);font:inherit}
 @media (min-width:861px){.fcap{right:210px}}
 /* --- language choice on the first screen */
@@ -924,6 +923,8 @@ button,select,.zb{touch-action:manipulation}
     <p id="gn"></p>
     <p id="gvn" class="mn" hidden>Голоса для этого языка на устройстве нет. Ответ показан текстом.</p>
     <div class="inav"><button type="button" id="gs" hidden>Стоп</button><button type="button" id="gv" aria-pressed="true">Голос: вкл</button><button type="button" id="gx">Закрыть</button></div>
+    <div class="inav"><button type="button" id="gai">Взять в свой ИИ</button></div>
+    <p id="gaiN" class="mn" aria-live="polite"></p>
   </div>
   <div class="rfoot">
     <p class="dots" id="dots" aria-live="polite"><span>Находки <b id="dn">0 / 8</b></span></p>
@@ -2040,10 +2041,26 @@ function workerShow(res, era, el) {
     if (!fk) { const d0 = docs[0]; fk = d0 && d0.k; }
   }
   if (!docs.length && fk) docs.push({ k: fk, ru: plain });
-  const out = lines.map(l => (l.tag ? '[' + l.tag + '] ' : '') + l.text).concat(docs.length ? lfoot(docs) : []);
+  const out = lines.map(l => (l.tag ? '[' + l.tag + '] ' : '') + l.text).concat(docs.length ? lfoot(docs) : []).filter((x, i, a) => a.indexOf(x) === i);
   if (typeof res.cost === 'number') out.push('Ответ стоил ' + (res.cost * KZT).toFixed(2).replace('.', ',') + ' ₸');
   say(out.join('\n'), el); if (!el) speakAnswer();   // el: another output box (the find card's «Подробнее»); voice only in the guide
   HIST.push({ role: 'aldar', text: plain });
+}
+// «Взять в свой ИИ»: a ready prompt with the verified materials (same format as the Worker's materials()) to paste into any AI; no server call
+function aiPrompt(era) {
+  const C = JSON.parse(daurCorpus()), items = [].concat(C.about, C.finds, C.dates, C.people, C.events), TG = { f: 'Факт', r: 'Реконструкция', v: 'Версия' };
+  const line = x => '[[' + x.id + ']] ' + x.label + ': ' + x.lines.map(([t, v]) => (t ? '[' + TG[t] + '] ' : '') + v).join(' ') + (x.note ? ' Оговорка: ' + x.note : '');
+  const ks = era ? [era] : [1, 2, 3, 4, 5, 6, 7, 8], used = [];
+  const mats = ks.map(k => { const xs = items.filter(x => x.era === k); used.push(...xs); const b = xs.map(line).join('\n'); return era ? b : 'Эпоха ' + k + ': ' + ((items.find(x => x.id === 'a' + k) || {}).label || '') + '\n' + b; }).join(era ? '\n' : '\n\n');
+  const seen = new Set(), refs = used.filter(x => x.url && !seen.has(x.id + x.url) && seen.add(x.id + x.url)).map(x => x.id + ' — ' + x.url).join('\n');
+  return 'Ты — помощник по истории Казахстана. Отвечай только по материалам ниже, взятым с сайта «Дәуір» (suslicke.github.io/daur). Не добавляй дат, имён и цифр, которых в них нет. Если ответа в материалах нет, так и скажи.\n'
+    + 'Каждое утверждение начинай с метки [Факт], [Реконструкция] или [Версия] — такой же, как у материала, и указывай номер материала в квадратных скобках, например [d12]. Если у материала есть оговорка, назови оба варианта. Отвечай на языке моего вопроса.\n\n'
+    + 'Материалы — ' + (era ? ERAS[era][0] : 'вся история') + ':\n' + mats + '\n\nСсылки на источники:\n' + refs + '\n\nМой вопрос: ';
+}
+function copyForAi(era, note) {
+  const text = aiPrompt(era); note.textContent = '';
+  const manual = () => { const ta = document.createElement('textarea'); ta.readOnly = true; ta.value = text; ta.rows = 6; ta.setAttribute('aria-label', 'Текст для ИИ'); note.append('Скопируйте текст вручную.', ta); ta.focus(); ta.select(); };
+  try { navigator.clipboard.writeText(text).then(() => { note.textContent = 'Скопировано. Вставьте в ChatGPT, Gemini или другой ИИ и допишите свой вопрос.'; }, manual); } catch (e) { manual(); }
 }
 const extCfg = () => { try { const c = JSON.parse(localStorage.getItem('daur-llm')); return c && c.key && EXT[c.p] ? c : null; } catch (e) { return null; } };
 async function extSample(prompt, o = {}) {
@@ -2065,19 +2082,6 @@ async function extSample(prompt, o = {}) {
 }
 // which model answers: Claude where the page runs inside Claude, else the visitor's own key, else none (the local search)
 const llm = () => (sampleFn && !guideOff ? sampleFn : extCfg() ? extSample : null);
-const keyBox = () => {
-  const d = elm('details', 'srcs keyb'), c = extCfg() || { p: 'gemini', key: '', m: '' }, sel = elm('select', 'chip'), key = elm('input', 'akin'), mod = elm('input', 'akin'), row = elm('div', 'acts'), save = elm('button', 'evb', 'Сохранить'), del = elm('button', 'evb', 'Удалить ключ'), st = elm('p', 'mn');
-  Object.keys(EXT).forEach(p => { const o = elm('option', '', EXT[p].name); o.value = p; sel.appendChild(o); }); sel.value = c.p; sel.setAttribute('aria-label', 'Сервис ИИ');
-  key.type = 'password'; key.autocomplete = 'off'; key.value = c.key; key.placeholder = 'API-ключ'; key.setAttribute('aria-label', 'API-ключ');
-  mod.type = 'text'; mod.value = c.m || ''; mod.placeholder = EXT[c.p].model; mod.setAttribute('aria-label', 'Модель');
-  sel.addEventListener('change', () => { mod.placeholder = EXT[sel.value].model; });
-  save.type = del.type = 'button';
-  save.addEventListener('click', () => { const v = key.value.trim(); try { if (v) localStorage.setItem('daur-llm', JSON.stringify({ p: sel.value, key: v, m: mod.value.trim() })); else localStorage.removeItem('daur-llm'); } catch (e) {} st.textContent = v ? 'Ключ сохранён в этом браузере.' : 'Ключ удалён.'; gmode(); });
-  del.addEventListener('click', () => { try { localStorage.removeItem('daur-llm'); } catch (e) {} key.value = ''; mod.value = ''; st.textContent = 'Ключ удалён.'; gmode(); });
-  row.append(save, del);
-  d.append(elm('summary', '', 'Свой ключ ИИ (необязательно)'), elm('p', 'mn', 'Без ключа Алдар Косе отвечает сам, по материалам сайта. С ключом бесплатного API (Google Gemini или OpenRouter) отвечает ИИ, а при любой ошибке — снова материалы сайта. Ключ хранится только в этом браузере и отправляется только выбранному сервису.'), sel, key, mod, row, st);
-  return d;
-};
 // the scene guide without a model: a ready question shows its find, a typed one goes to the local search
 function localAsk(text, idx, why) {
   if (idx != null) canned(idx);
@@ -2148,7 +2152,7 @@ async function detail() {
     catch (e) { if (ctl !== gctl) return; }
     finally { q('#rmoreBtn').disabled = false; }
   }
-  const fm = llm(); if (!fm) { say('Подробный рассказ составляет ИИ-проводник: внутри Claude или по вашему ключу ИИ (окно «Алдар Косе» → «Свой ключ ИИ»). Пока загляните в источники ниже.', out); return; }
+  const fm = llm(); if (!fm) { say('Подробный рассказ составляет ИИ-проводник. Пока загляните в источники ниже.', out); return; }
   const ctl = gctl = new AbortController(), line = x => '— ' + x.t + ': ' + x.s.map(([k, t]) => '[' + TAGN[k] + '] ' + t).join(' ');
   say('Алдар Косе собирает рассказ…', out); q('#rmoreBtn').disabled = true;
   const prompt = WHO + ' Ты ведёшь посетителя по исторической сцене «' + RM.aria + '» на образовательном сайте об истории Казахстана. Расскажи подробнее о находке «' + f.t + '» для школьника 16 лет.\n'
@@ -2205,6 +2209,7 @@ async function aldarAsks(i) {
 }
 q('#gf').addEventListener('submit', e => { e.preventDefault(); const v = q('#gi').value.trim().slice(0, 300); if (v) ask(v, null); });
 q('#gs').addEventListener('click', () => { if (gctl) gctl.abort(); });
+q('#gai').addEventListener('click', () => { q('#gaiN').textContent = ''; copyForAi(ik, q('#gaiN')); });
 q('#gx').addEventListener('click', () => { if (gctl) gctl.abort(); stopVoice(); q('#guide').hidden = true; });
 
 // ---- Aldar Kose: an original drawing (a folk hero has no portrait) and a voice from the browser's own speech synthesiser
@@ -2658,11 +2663,12 @@ const eraCanned = k => {
 const nowEra = () => { if (!feedOn) return Math.min(NE, Math.max(1, Math.round(p))); let k = 1; for (let i = 1; i <= NE; i++) { const sec = document.getElementById('fe-' + i); if (sec && sec.getBoundingClientRect().top < innerHeight * .6) k = i; } return k; };
 function openChat(btn, whole) {
   let k = whole ? 0 : nowEra();
-  const b = sheet('Алдар Косе · ИИ-проводник', 'Спросите об эпохе', btn), hd = elm('div', 'akhead'), eras = elm('div', 'acts akeras'), out = elm('div'), note = elm('p', 'mn'), form = elm('form', 'acts'), inp = elm('input', 'akin'), go = elm('button', 'evb', 'Спросить'), sum = elm('button', 'enter', 'Кратко об эпохе');
+  const b = sheet('Алдар Косе · ИИ-проводник', k ? 'Спросите об эпохе' : 'Спросите обо всей истории', btn), hd = elm('div', 'akhead'), eras = elm('div', 'acts akeras'), out = elm('div'), note = elm('p', 'mn'), form = elm('form', 'acts'), inp = elm('input', 'akin'), go = elm('button', 'evb', 'Спросить'), aib = elm('button', 'evb', 'Взять в свой ИИ'), aiNote = elm('p', 'mn'), sum = elm('button', 'enter', 'Кратко об эпохе');
   out.setAttribute('aria-live', 'polite'); inp.type = 'text'; inp.maxLength = 300; inp.setAttribute('aria-label', 'Ваш вопрос об эпохе'); inp.placeholder = 'Ваш вопрос об эпохе'; go.type = 'submit'; sum.type = 'button'; form.append(inp, go);
-  const pick = () => { [...eras.children].forEach((x, i) => x.setAttribute('aria-pressed', i === k)); sum.hidden = !k; inp.placeholder = inp.ariaLabel = k ? 'Ваш вопрос об эпохе' : 'Ваш вопрос обо всей истории'; };
+  const pick = () => { [...eras.children].forEach((x, i) => x.setAttribute('aria-pressed', i === k)); sum.hidden = !k; q('#et').textContent = k ? 'Спросите об эпохе' : 'Спросите обо всей истории'; aiNote.textContent = ''; inp.placeholder = inp.ariaLabel = k ? 'Ваш вопрос об эпохе' : 'Ваш вопрос обо всей истории'; };
   for (let i = WORKER ? 0 : 1; i <= NE; i++) { const eb = elm('button', 'chip', i ? ERAS[i][0] : 'Вся история'); eb.type = 'button'; eb.addEventListener('click', () => { k = i; pick(); }); eras.appendChild(eb); }
   if (!WORKER && !k) k = nowEra();
+  aib.type = 'button'; aiNote.setAttribute('aria-live', 'polite'); aib.addEventListener('click', () => copyForAi(k, aiNote));
   pick();
   // without a model: a summary from the era's own lines, or the local search for a question; both end with a source
   const offline = (question, why) => {
@@ -2697,7 +2703,7 @@ function openChat(btn, whole) {
   // on a phone the answer lands below the fold: bring it up so the reader sees it began
   const reveal = () => { const t = out.getBoundingClientRect().top; if (t > innerHeight - 120) evEl.scrollBy({ top: t - 120, behavior: reduce ? 'auto' : 'smooth' }); };   // 120: clear of the sticky header
   sum.addEventListener('click', () => { run(''); reveal(); }); form.addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim().slice(0, 300); if (v) { run(v); reveal(); } });
-  hd.append(akSvg(), elm('p', 'lead', 'Выберите эпоху, попросите краткий пересказ или задайте свой вопрос.')); b.append(hd, eras, sum, form, out, note, keyBox());
+  hd.append(akSvg(), elm('p', 'lead', 'Выберите эпоху, попросите краткий пересказ или задайте свой вопрос.')); b.append(hd, eras, sum, form, out, note, aib, aiNote);
   // on a phone the strip opens on the current era (scrollLeft, not scrollIntoView: that also shifts the stage sideways)
   { const c = eras.children[WORKER ? k : k - 1]; eras.scrollLeft += c.getBoundingClientRect().left - eras.getBoundingClientRect().left - (eras.clientWidth - c.offsetWidth) / 2; }
 }
