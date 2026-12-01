@@ -788,6 +788,7 @@ button,select,.zb{touch-action:manipulation}
   <h1 class="title wordmark">Дәуір</h1>
   <p class="lede">«Дәуір» по-казахски — эпоха. Листайте вниз: время пойдёт вперёд, от наскальных рисунков бронзового века до независимого Казахстана. В каждой эпохе можно осмотреть сцену с находками и спуститься вглубь по ветвям.</p>
   <p class="cue"><i></i>Листайте, чтобы начать путь</p>
+  <button type="button" class="enter" id="askAll" hidden>Спросить Алдара обо всей истории</button>
 </section>
 
 <section class="panel">
@@ -1731,7 +1732,7 @@ function rframe(t) {
 }
 
 function openRoom(k, btn) {
-  ik = k; feedEra = k; back = btn; RM = ROOMS[k]; FINDS = RM.finds; loadGot(k); scrollTo(0, track.offsetTop + k / (N - 1) * maxScroll());
+  HIST = []; ik = k; feedEra = k; back = btn; RM = ROOMS[k]; FINDS = RM.finds; loadGot(k); scrollTo(0, track.offsetTop + k / (N - 1) * maxScroll());
   document.documentElement.style.overflow = 'hidden';
   zt = 1; stage.classList.add('in', 'room'); roomOpen = true; fin = null; findsEl.hidden = false; lx = 0; tl = null; rings.length = 0;
   q('#room').setAttribute('aria-label', RM.aria); q('#rfin').textContent = RM.fin.btn;
@@ -2030,8 +2031,16 @@ function workerShow(res, era, el) {
     const m = /^([dp])(\d+)$/.exec(c), row = m && (m[1] === 'd' ? DATES : PEOPLE)[+m[2]], url = row && row[4];
     if (url && !seen.has(url)) { seen.add(url); docs.push({ k: m[1] === 'd' ? eraOf(row) : row[0], url, ru: plain }); }
   }));
-  if (!docs.length) docs.push({ k: era, ru: plain });
-  const out = lines.map(l => (l.tag ? '[' + l.tag + '] ' : '') + l.text).concat(lfoot(docs));
+  let fk = era;
+  if (!fk) {   // whole history: take the era of the first cited material
+    for (const l of lines) for (const c of (l.cite || [])) {
+      const m = /^(?:a(\d+)|f(\d+)\.\d+|e(\d+))$/.exec(c), e = m && (m[1] || m[2] || (EVENTS[+m[3]] || {}).era);
+      if (e) { fk = +e; break; }
+    }
+    if (!fk) { const d0 = docs[0]; fk = d0 && d0.k; }
+  }
+  if (!docs.length && fk) docs.push({ k: fk, ru: plain });
+  const out = lines.map(l => (l.tag ? '[' + l.tag + '] ' : '') + l.text).concat(docs.length ? lfoot(docs) : []);
   if (typeof res.cost === 'number') out.push('Ответ стоил ' + (res.cost * KZT).toFixed(2).replace('.', ',') + ' ₸');
   say(out.join('\n'), el); if (!el) speakAnswer();   // el: another output box (the find card's «Подробнее»); voice only in the guide
   HIST.push({ role: 'aldar', text: plain });
@@ -2647,12 +2656,13 @@ const eraCanned = k => {
   return [PN[k][1]].concat(ds.length ? ds.map(i => DATES[i][3]) : R.finds.slice(0, 5).map(f => '[' + TAGN[f.s[0][0]] + '] ' + f.s[0][1]), lfoot(used.filter(Boolean), 4)).join('\n');
 };
 const nowEra = () => { if (!feedOn) return Math.min(NE, Math.max(1, Math.round(p))); let k = 1; for (let i = 1; i <= NE; i++) { const sec = document.getElementById('fe-' + i); if (sec && sec.getBoundingClientRect().top < innerHeight * .6) k = i; } return k; };
-function openChat(btn) {
-  let k = nowEra();
+function openChat(btn, whole) {
+  let k = whole ? 0 : nowEra();
   const b = sheet('Алдар Косе · ИИ-проводник', 'Спросите об эпохе', btn), hd = elm('div', 'akhead'), eras = elm('div', 'acts akeras'), out = elm('div'), note = elm('p', 'mn'), form = elm('form', 'acts'), inp = elm('input', 'akin'), go = elm('button', 'evb', 'Спросить'), sum = elm('button', 'enter', 'Кратко об эпохе');
   out.setAttribute('aria-live', 'polite'); inp.type = 'text'; inp.maxLength = 300; inp.setAttribute('aria-label', 'Ваш вопрос об эпохе'); inp.placeholder = 'Ваш вопрос об эпохе'; go.type = 'submit'; sum.type = 'button'; form.append(inp, go);
-  const pick = () => [...eras.children].forEach((x, i) => x.setAttribute('aria-pressed', i + 1 === k));
-  for (let i = 1; i <= NE; i++) { const eb = elm('button', 'chip', ERAS[i][0]); eb.type = 'button'; eb.addEventListener('click', () => { k = i; pick(); }); eras.appendChild(eb); }
+  const pick = () => { [...eras.children].forEach((x, i) => x.setAttribute('aria-pressed', i === k)); sum.hidden = !k; inp.placeholder = inp.ariaLabel = k ? 'Ваш вопрос об эпохе' : 'Ваш вопрос обо всей истории'; };
+  for (let i = WORKER ? 0 : 1; i <= NE; i++) { const eb = elm('button', 'chip', i ? ERAS[i][0] : 'Вся история'); eb.type = 'button'; eb.addEventListener('click', () => { k = i; pick(); }); eras.appendChild(eb); }
+  if (!WORKER && !k) k = nowEra();
   pick();
   // without a model: a summary from the era's own lines, or the local search for a question; both end with a source
   const offline = (question, why) => {
@@ -2660,7 +2670,15 @@ function openChat(btn) {
     const a = localAnswer(question, k); say(a.text, out); if (!a.hit) suggest(out, k, t => { inp.value = t; run(t); });
     note.textContent = why || 'Ответ собран из материалов сайта без ИИ: Алдар Косе нашёл их по словам вашего вопроса.'; speakAnswer(out);
   };
+  // the whole history (era 0): only the server can search all eight eras; no local fallback here
+  const runAll = async question => {
+    if (gctl) gctl.abort(); stopVoice(); note.textContent = '';
+    const ctl = gctl = new AbortController(); say('Алдар Косе думает…', out); HIST.push({ role: 'pupil', text: question });
+    try { const res = await workerAsk({ era: 0, mode: 'ask', q: question }, ctl.signal); if (ctl === gctl) workerShow(res, 0, out); }
+    catch (e) { if (ctl === gctl) say('Алдар сейчас не отвечает. Попробуйте ещё раз или откройте нужную эпоху.', out); }
+  };
   const run = async question => {
+    if (!k) return runAll(question);
     if (gctl) gctl.abort(); stopVoice(); note.textContent = '';
     const f = llm(); if (!f) return offline(question, '');
     const ctl = gctl = new AbortController(); say('Алдар Косе думает…', out);
@@ -2681,7 +2699,7 @@ function openChat(btn) {
   sum.addEventListener('click', () => { run(''); reveal(); }); form.addEventListener('submit', e => { e.preventDefault(); const v = inp.value.trim().slice(0, 300); if (v) { run(v); reveal(); } });
   hd.append(akSvg(), elm('p', 'lead', 'Выберите эпоху, попросите краткий пересказ или задайте свой вопрос.')); b.append(hd, eras, sum, form, out, note, keyBox());
   // on a phone the strip opens on the current era (scrollLeft, not scrollIntoView: that also shifts the stage sideways)
-  { const c = eras.children[k - 1]; eras.scrollLeft += c.getBoundingClientRect().left - eras.getBoundingClientRect().left - (eras.clientWidth - c.offsetWidth) / 2; }
+  { const c = eras.children[WORKER ? k : k - 1]; eras.scrollLeft += c.getBoundingClientRect().left - eras.getBoundingClientRect().left - (eras.clientWidth - c.offsetWidth) / 2; }
 }
 { const fab = elm('button', 'akfab'); fab.type = 'button'; fab.append(akSvg(), elm('span', '', 'Алдар Косе')); fab.addEventListener('click', () => openChat(fab)); document.body.appendChild(fab); }
 // phone: the tab bar repeats the header's entries where a thumb reaches them
@@ -2689,7 +2707,8 @@ q('#tbEras').addEventListener('click', () => jump(0));
 q('#tbAtlas').addEventListener('click', () => q('#atlasBtn').click());
 q('#tbDates').addEventListener('click', openDates);
 q('#tbTest').addEventListener('click', openTest);
-q('#tbAldar').addEventListener('click', e => openChat(e.currentTarget));
+q('#tbAldar').addEventListener('click', e => openChat(e.currentTarget, !!WORKER && !roomOpen));
+{ const ab = q('#askAll'); if (WORKER) { ab.hidden = false; ab.addEventListener('click', () => openChat(ab, true)); } }
 
 // ---- sources and credits: literature, image attribution, AI tools
 q('#credBtn').addEventListener('click', () => {
