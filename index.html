@@ -1910,6 +1910,17 @@ const ldocs = () => LDOCS || (LDOCS = (() => {
   EVENTS.forEach(e => add(e.era, 'event', e.t, [e.lead, e.cause, e.after].filter(Boolean).map(t => [null, t]), { src: e.src || [] }));
   return out;
 })());
+// ponytail: dev-only export of the guide's materials for the Worker; after content changes run copy(daurCorpus()) in DevTools and paste into worker/corpus.json
+window.daurCorpus = () => {
+  const L = l => Array.isArray(l) ? l : [null, l];
+  return JSON.stringify({
+    about: Object.keys(ROOMS).map(k => ({ id: 'a' + k, era: +k, label: ERAS[k][0], lines: [[null, PN[k][1]], [null, ROOMS[k].about]] })),
+    finds: Object.keys(ROOMS).flatMap(k => ROOMS[k].finds.map((f, i) => ({ id: 'f' + k + '.' + i, era: +k, label: f.t, lines: f.s }))),
+    dates: DATES.map((d, i) => ({ id: 'd' + i, era: eraOf(d), label: d[0] + ' · ' + d[2], lines: [['f', d[3]]], note: d[5] || '', url: d[4] })),
+    people: PEOPLE.map((x, i) => ({ id: 'p' + i, era: x[0], label: x[1] + ' — ' + x[2], lines: plines(x).map(L), note: x[5] || '', url: x[4] })),
+    events: EVENTS.map((e, i) => ({ id: 'e' + i, era: e.era, label: e.t, lines: [e.lead, e.cause, e.after].filter(Boolean).map(L) }))
+  }, null, 1);
+};
 // search keys in all three languages, so a question in any of them finds the line whatever the page language
 const trIn = (L, t) => { const D = DICT[L] || {}; if (Object.prototype.hasOwnProperty.call(D, t)) return D[t]; const n = t.replace(/\d+/g, '#'), nums = t.match(/\d+/g); if (nums && Object.prototype.hasOwnProperty.call(D, n)) { let j = 0; return D[n].replace(/#/g, () => nums[j++]); } return ''; };
 const all3 = t => t + ' ' + trIn('kk', t) + ' ' + trIn('en', t);
