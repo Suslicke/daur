@@ -1,5 +1,5 @@
 // The Worker entry: only the default export may live here — workerd treats every named export as an entrypoint.
-import { validate, request, finalize } from './core.js';
+import { validate, answer } from './core.js';
 
 const ORIGINS = ['https://suslicke.github.io', 'http://localhost:8000', 'http://127.0.0.1:8000'];
 const json = (o, status, h) => new Response(JSON.stringify(o), { status, headers: { ...h, 'Content-Type': 'application/json' } });
@@ -18,9 +18,13 @@ export default {
     if (!one.success || !all.success) return json({ error: 'rate' }, 429, cors);
     let b; try { b = validate(await req.json()); } catch { return json({ error: 'bad request' }, 400, cors); }
     // the pupil's text is never logged: we promise the jury that pupils' questions are not stored
-    const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + env.OPENROUTER_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(request(b)) });
-    if (!r.ok) return json({ error: 'upstream', status: r.status }, 502, cors);
-    const d = await r.json(), f = finalize(d.choices?.[0]?.message?.content || '', b);
-    return json({ lines: f.lines, cost: d.usage?.cost ?? null }, 200, cors);
+    const send = async body => {
+      const r = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + env.OPENROUTER_API_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!r.ok) throw Object.assign(new Error('upstream'), { status: r.status });
+      const d = await r.json();
+      return { text: d.choices?.[0]?.message?.content || '', cost: d.usage?.cost ?? 0 };
+    };
+    try { const a = await answer(b, send); return json({ lines: a.lines, cost: a.cost }, 200, cors); }
+    catch (e) { return json({ error: 'upstream', status: e.status || 0 }, 502, cors); }
   }
 };

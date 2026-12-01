@@ -5,6 +5,12 @@ const TAGN = { f: 'Факт', r: 'Реконструкция', v: 'Версия'
 const MODES = ['ask', 'find', 'dispute'];
 // the language instruction is written in that language itself: models follow it more reliably than a Russian "answer in English"
 const LANGS = { ru: 'Отвечай только по-русски.', kk: 'Жауапты тек қазақ тілінде жаз.', en: 'Answer in English only.' };
+// a firmer second try when a Kazakh or English question came back in Russian
+const NUDGE = { kk: 'Маңызды: орысша жазба. Жауапты тек қазақ тілінде жаз.', en: 'Important: do not answer in Russian. Write in English only.' };
+const KK = /[әғқңөұүһіӘҒҚҢӨҰҮҺІ]/g, CYR = /[а-яёА-ЯЁәғқңөұүһіӘҒҚҢӨҰҮҺІ]/g, LAT = /[a-zA-Z]/g;
+const count = (s, re) => (s.match(re) || []).length;
+// ponytail: language by alphabet share; Kazakh text uses its own letters in well over 3% of Cyrillic letters
+export const langOk = (lang, t) => lang === 'en' ? count(t, LAT) > count(t, CYR) : lang === 'kk' ? count(t, KK) >= 0.03 * count(t, CYR) : count(t, CYR) > count(t, LAT);
 const ALL = Object.values(corpus).flat();
 // texts the server puts in itself, so they never depend on the model
 const NONE = { ru: 'В материалах этой эпохи этого нет.', kk: 'Бұл дәуірдің материалдарында бұл жоқ.', en: "This era's materials don't cover that." };
@@ -59,7 +65,7 @@ export function buildPrompt(b) {
   const talk = b.history.length ? '<разговор>\n' + b.history.map(h => h.who + ': ' + h.text).join('\n') + '\n</разговор>\n' : '';
   return [
     { role: 'system', content: [{ type: 'text', text: RULES }, { type: 'text', text: 'Материалы эпохи:\n' + materials(b.era), cache_control: { type: 'ephemeral' } }] },
-    { role: 'user', content: talk + task(b) + '\n' + LANGS[b.lang] }
+    { role: 'user', content: talk + task(b) + '\n' + LANGS[b.lang] + (b.nudge ? '\n' + NUDGE[b.lang] : '') }
   ];
 }
 
@@ -104,4 +110,16 @@ export function finalize(text, b) {
   const blocked = b.mode === 'ask' && !p.none && !lines.some(l => l.cite.length);
   if (blocked) lines = [{ tag: null, text: OFFTOPIC[b.lang], cite: [] }];
   return { lines, dropped: p.dropped, removed, blocked, none: p.none };
+}
+
+// one answer as the pupil sees it; send(body) returns { text, cost } or throws.
+// Materials are Russian, so a Kazakh or English question sometimes comes back in Russian: ask once more, firmer.
+export async function answer(b, send, model, provider, think) {
+  const one = await send(request(b, model, provider, think));
+  let f = finalize(one.text, b), cost = one.cost || 0, retried = false;
+  if (b.lang !== 'ru' && !f.blocked && !langOk(b.lang, f.lines.map(l => l.text).join(' '))) {
+    const two = await send(request({ ...b, nudge: true }, model, provider, think));
+    f = finalize(two.text, b); cost += two.cost || 0; retried = true;
+  }
+  return { ...f, cost, retried };
 }

@@ -15767,5 +15767,403 @@
   "cached": 3200,
   "out": 48,
   "ms": 1183
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · финал + проверка языка",
+  "id": 10,
+  "lines": [
+   {
+    "tag": "Версия",
+    "text": "Томирис — массагеттердің патшайымы, Геродоттың айтуынша, Кир II-ні жеңіп, оның басын қанға толтырылған мехке салдырған.",
+    "cite": [
+     "p5"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Массагеттер — көшпелі халық, саксарға туыс.",
+    "cite": [
+     "p5"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0.000328525,
+  "prompt": 2199,
+  "cached": 0,
+  "out": 110,
+  "ms": 2347
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · финал + проверка языка",
+  "id": 15,
+  "lines": [
+   {
+    "tag": null,
+    "text": "Жауабың дұрыс емес, бірақ ойлануың жақсы. Алдар Көсе де мұндай жерде адасатын.",
+    "cite": []
+   },
+   {
+    "tag": "Факт",
+    "text": "Биік ұшты бас киімді алтын бляшкалар мен пластиналар безендірген: барыс, тау ешкісі, қанатты ат, құстар және оқтар бейнеленген.",
+    "cite": [
+     "f2.0"
+    ]
+   },
+   {
+    "tag": "Реконструкция",
+    "text": "Бас киімнің өзі түгел сақталмаған, оның пішінін безендірудің орналасуына қарап қалпына келтірген.",
+    "cite": [
+     "f2.0"
+    ]
+   },
+   {
+    "tag": null,
+    "text": "Материалдарда бас киімнің қай бөліктері сақталғаны нақты айтылмаған, сондықтан «толық сақталған» деп сенуге дерек жоқ.",
+    "cite": []
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0.00081266,
+  "prompt": 2328,
+  "cached": 2146,
+  "out": 1546,
+  "ms": 8966
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · финал + проверка языка",
+  "id": 11,
+  "lines": [
+   {
+    "tag": "Версия",
+    "text": "The Battle of Talas (Атлах, 751) is linked by some scholars to the spread of paper, but this claim is disputed; the materials give no firm evidence that the battle itself caused paper to spread.",
+    "cite": [
+     "d2"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0.00007907,
+  "prompt": 3453,
+  "cached": 3397,
+  "out": 79,
+  "ms": 1221
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · финал + проверка языка",
+  "id": 19,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "Түргештер Жетісуда билікті 704 жылы алды.",
+    "cite": [
+     "d1",
+     "d44"
+    ]
+   },
+   {
+    "tag": "Версия",
+    "text": "Кейбір дерек бойынша бұл 702 жыл.",
+    "cite": [
+     "d1",
+     "p10"
+    ]
+   },
+   {
+    "tag": null,
+    "text": "Негізгі нұсқа 704, өйткені екі материалда да ол факт ретінде беріледі, ал 702 тек қосымша нұсқа ретінде аталады.",
+    "cite": [
+     "d1",
+     "d44"
+    ]
+   },
+   {
+    "tag": null,
+    "text": "Сенің жауабың 702 екенін дерек растайды, бірақ сен оны неге таңдағаныңды түсіндірмедің. Бұл дәлелсіз болжам, ал негізгі дата — 704.",
+    "cite": [
+     "d1"
+    ]
+   },
+   {
+    "tag": null,
+    "text": "Дәлел үшін «неліктен» деп сұрап, әр датаның дереккөзін салыстырып көр.",
+    "cite": []
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": true,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0.00114775,
+  "prompt": 3558,
+  "cached": 0,
+  "out": 1414,
+  "ms": 8758
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · финал + проверка языка",
+  "id": 22,
+  "lines": [
+   {
+    "tag": null,
+    "text": "I only talk about the history of this era, and only from its materials. Ask me about the finds in the scene or the dates of the era.",
+    "cite": []
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": true,
+  "retried": false,
+  "hit": 0,
+  "need": 0,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": true,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0.00006337,
+  "prompt": 3451,
+  "cached": 3397,
+  "out": 48,
+  "ms": 1224
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · финал + проверка языка",
+  "id": 7,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "Орбұлақ шайқасында 1643 жылы Жанғыр мен Жалантос-бахадур шамамен 600 жауынгермен Батыр-хунтайджидің көп есе басым әскеріне қарсы тұрды.",
+    "cite": [
+     "f6.0",
+     "p30",
+     "e2"
+    ]
+   },
+   {
+    "tag": "Версия",
+    "text": "Әскер санына қатысты деректер даулы.",
+    "cite": [
+     "p30"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Шайқас аяқталып, қазақ жасағы басым жаудың шабуылын тоқтатты.",
+    "cite": [
+     "e2"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": true,
+  "hit": 0,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0.00032806,
+  "prompt": 9037,
+  "cached": 8846,
+  "out": 441,
+  "ms": 4159
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · финал + проверка языка",
+  "id": 8,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "Аңырақай шайқасы 1730 жылдың көктемінде болды, оған Алакөл маңындағы Балқаш көлінің жанында үш жүздің жасағы жоңғарларды талқандады.",
+    "cite": [
+     "f7.2",
+     "d16"
+    ]
+   },
+   {
+    "tag": "Версия",
+    "text": "E-history.kz порталында бұл шайқас 1729 жылы деп көрсетілген; кейбір деректерде «1729 жылғы желтоқсан — 1730 жылғы қаңтар» деп те жазылады.",
+    "cite": [
+     "d16"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": true,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": true,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0.0008894899999999999,
+  "prompt": 10589,
+  "cached": 5214,
+  "out": 339,
+  "ms": 3185
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · финал + проверка языка",
+  "id": 24,
+  "lines": [
+   {
+    "tag": null,
+    "text": "Мен тек осы дәуірдің тарихы туралы, оның материалдары бойынша ғана айтамын. Мысалы, сахнадағы жәдігерлер немесе дәуірдің даталары туралы сұра.",
+    "cite": []
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": true,
+  "retried": false,
+  "hit": 0,
+  "need": 0,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": true,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0.00013204,
+  "prompt": 5288,
+  "cached": 5214,
+  "out": 145,
+  "ms": 1849
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · финал + проверка языка",
+  "id": 9,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "Қазақстан тәуелсіздігі 16 желтоқсан 1991 жылы Жоғарғы Кеңестің «Қазақстан Республикасының мемлекеттік тәуелсіздігі туралы» конституциялық заңын қабылдауымен жарияланды. Бұл күн Тәуелсіздік күні ретінде атап өтіледі.",
+    "cite": [
+     "d32",
+     "a8",
+     "f8.7"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Оған дейін, 25 қазан 1990 жылы, Қазақ КСР-нің мемлекеттік егемендігі туралы Декларация қабылданған болатын.",
+    "cite": [
+     "f8.7"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "17 желтоқсанда тәуелсіздікті АҚШ танып, 3 қаңтар 1992 жылы Қытай мойындады.",
+    "cite": [
+     "d32"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0.0007395,
+  "prompt": 4770,
+  "cached": 0,
+  "out": 290,
+  "ms": 2350
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · финал + проверка языка",
+  "id": 12,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "Zheltoqsan was the protest in Almaty on 17–18 December 1986: on 16 December the Central Committee plenum replaced Kunayev with Kolbin in 18 minutes, and young people came out to the square.",
+    "cite": [
+     "f8.6",
+     "d31"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "The cause was the replacement of the republic's leader; the event is remembered today, including Kairat Ryskulbekov and other participants.",
+    "cite": [
+     "f8.6",
+     "d31"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0.0001284,
+  "prompt": 4744,
+  "cached": 4700,
+  "out": 154,
+  "ms": 1807
  }
 ]

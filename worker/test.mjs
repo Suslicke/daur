@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parseAnswer, buildPrompt, validate, finalize, request } from './src/core.js';
+import { parseAnswer, buildPrompt, validate, finalize, request, answer } from './src/core.js';
 import corpus from './corpus.json' with { type: 'json' };
 import qs from '../eval/questions.json' with { type: 'json' };
 
@@ -54,5 +54,14 @@ for (const q of qs) for (const c of q.cite) assert.ok(c.split('|').every(x => id
 const lat = parseAnswer('[[nет]]\nAsk about Talas. [[nq]]', 3);
 assert.equal(lat.none, true);
 assert.deepEqual(lat.dropped, []);
+
+// 10. a Kazakh question answered in Russian is asked once more, and both calls are paid for
+let calls = 0;
+const fake = async () => calls++ === 0 ? { text: '[Факт] Аббасиды разбили армию Тан. [[d2]]', cost: 1 } : { text: '[Факт] Аббасидтер Тан әскерін жеңді. [[d2]]', cost: 2 };
+const kk = await answer(validate({ era: 3, mode: 'ask', lang: 'kk', q: 'Атлахта кім жеңді?' }), fake);
+assert.equal(kk.retried, true);
+assert.equal(kk.cost, 3);
+assert.ok(kk.lines[0].text.startsWith('Аббасидтер'));
+assert.ok(buildPrompt({ ...validate({ era: 3, mode: 'ask', lang: 'kk', q: 'x' }), nudge: true })[1].content.includes('орысша жазба'));
 
 console.log('ok');
