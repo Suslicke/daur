@@ -47,8 +47,12 @@ export function buildPrompt(b) {
   ];
 }
 
+// the guide reasons only where it grades a pupil (modes B and C); plain questions go without reasoning: cheaper and faster.
+// ponytail: max_tokens mostly caps reasoning; on Anthropic models it must stay above the 1024-token reasoning minimum
 export function request(b, model = MODEL, provider = { data_collection: 'deny' }) {
-  return { model, messages: buildPrompt(b), max_tokens: 600, provider, usage: { include: true } };
+  // a hard token budget, not an effort level: some models (Qwen) ignore effort and reason until max_tokens runs out
+  const reasoning = b.mode === 'ask' ? { effort: 'none', exclude: true } : { max_tokens: 1024, exclude: true };
+  return { model, messages: buildPrompt(b), max_tokens: 2000, reasoning, provider, usage: { include: true } };
 }
 
 // keeps only ids that exist among this era's materials: the model cannot invent a source
