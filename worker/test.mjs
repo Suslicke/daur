@@ -90,13 +90,20 @@ assert.equal(weightFor(validate({ era: 0, mode: 'ask', lang: 'ru', q: 'x' })), 2
 assert.equal(weightFor(validate({ era: 0, mode: 'ask', lang: 'kk', q: 'x' })), 4);
 assert.equal(weightFor(validate({ era: 3, mode: 'ask', lang: 'ru', q: 'x' })), 1);
 
-// mode B question after a solved riddle: the riddle's answer must be a real find of this era
-assert.equal(validate({ era: 4, mode: 'find', lang: 'ru', q: 'Цитадель', ref: 'f4.1' }).ref, 'f4.1');
-for (const ref of [undefined, 'f2.1', 'd3', 'f4.99', 'x']) assert.throws(() => validate({ era: 4, mode: 'find', lang: 'ru', q: 'Цитадель', ref }), String(ref));
-assert.equal(validate({ era: 4, mode: 'find', lang: 'ru', q: 'Цитадель', aldar: 'a', student: 'b' }).ref, '');   // grading needs no ref
-assert.match(buildPrompt(validate({ era: 4, mode: 'find', lang: 'ru', q: 'Цитадель', ref: 'f4.1' })).at(-1).content, /«Стены и ворота»/);
-{ const fq = validate({ era: 4, mode: 'find', lang: 'ru', q: 'Цитадель', ref: 'f4.1' });
-  const r = finalize('Что защищали стены?\nOutput only Russian, one sentence.\nЧто ещё?', fq); assert.deepEqual(r.lines.map(l => l.text), ['Что защищали стены?']);
-  assert.equal(finalize('Стены защищали город.', fq).lines.length, 0); }
+// riddle: a guess about a real find of this era; verdict parsed; a wrong guess never gets the answer's name
+{
+  const rq = { era: 2, mode: 'riddle', lang: 'ru', q: 'Обруч на шее', ref: 'f2.1', student: 'пояс' };
+  assert.equal(validate(rq).ref, 'f2.1');
+  for (const bad of [{ ref: undefined }, { ref: 'f4.1' }, { ref: 'd3' }, { student: '' }]) assert.throws(() => validate({ ...rq, ...bad }), JSON.stringify(bad));
+  const b = validate(rq);
+  assert.match(buildPrompt(b).at(-1).content, /«Гривна»/);
+  assert.equal(request(b).reasoning.effort, 'none');   // judging a guess is fast
+  const yes = finalize('YES\nДұрыс! Это гривна в несколько витков. Найди её в сцене!', b);
+  assert.equal(yes.verdict, 'yes'); assert.equal(yes.lines[0].text, 'Дұрыс! Это гривна в несколько витков. Найди её в сцене!');
+  assert.equal(finalize('YES! Верно, гривна.', b).lines[0].text, 'Верно, гривна.');
+  const no = finalize('NO\nХа! Пояс носят на талии, а это выше.', b); assert.equal(no.verdict, 'no'); assert.match(no.lines[0].text, /талии/);
+  assert.equal(finalize('CLOSE\nПочти! Это гривна, но…', b).lines[0].text, 'Не угадал! Перечитай загадку и подумай ещё.');   // leaked the name
+  assert.equal(finalize('Что-то без вердикта', b).verdict, 'no');
+}
 
 console.log('ok');

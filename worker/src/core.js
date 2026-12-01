@@ -2,7 +2,7 @@ import corpus from '../corpus.json' with { type: 'json' };
 
 export const MODEL = 'anthropic/claude-haiku-5.5'; // chosen by eval/results-deny.md; one line to switch models
 const TAGN = { f: 'Факт', r: 'Реконструкция', v: 'Версия' };
-const MODES = ['ask', 'find', 'dispute'];
+const MODES = ['ask', 'find', 'dispute', 'riddle'];
 // the language instruction is written in that language itself: models follow it more reliably than a Russian "answer in English"
 const LANGS = { ru: 'Отвечай только по-русски.', kk: 'Жауапты тек қазақ тілінде жаз.', en: 'Answer in English only.' };
 // a firmer second try when a Kazakh or English question came back in Russian
@@ -13,6 +13,7 @@ const count = (s, re) => (s.match(re) || []).length;
 export const langOk = (lang, t) => lang === 'en' ? count(t, LAT) > count(t, CYR) : lang === 'kk' ? count(t, KK) >= 0.03 * count(t, CYR) : count(t, CYR) > count(t, LAT);
 const ALL = Object.values(corpus).flat();
 // texts the server puts in itself, so they never depend on the model
+const HINT = { ru: 'Не угадал! Перечитай загадку и подумай ещё.', kk: 'Таппадың! Жұмбақты қайта оқып, тағы ойланып көр.', en: 'Not quite! Read the riddle again and have another think.' };
 const NONE_ALL = { ru: 'В материалах сайта этого нет.', kk: 'Сайт материалдарында бұл жоқ.', en: "The site's materials don't cover that." };
 const OFFTOPIC_ALL = {
   ru: 'Я рассказываю только об истории Казахстана и только по материалам сайта. Спроси, например, о ханах, битвах или датах.',
@@ -56,9 +57,9 @@ export function validate(b) {
   if (!Number.isInteger(era) || era < 0 || era > 8 || !MODES.includes(b.mode) || !LANGS[b.lang] || (era === 0 && b.mode !== 'ask')) throw new Error('bad request');   // the whole history: questions only
   const history = (Array.isArray(b.history) ? b.history : []).slice(-4)
     .map(h => ({ who: h?.role === 'aldar' ? 'Алдар' : 'Ученик', text: s(h?.text) })).filter(h => h.text);
-  // mode B: the find whose riddle the pupil has solved — a real find of this era, or the request is refused
+  // riddle: the find that answers it — a real find of this era — and the pupil's guess, or the request is refused
   const ref = ALL.some(x => x.id === b.ref && x.era === era && x.id[0] === 'f') ? b.ref : '';
-  if (b.mode === 'find' && !b.student && !ref) throw new Error('bad request');
+  if (b.mode === 'riddle' && (!ref || !s(b.student))) throw new Error('bad request');
   return { era, mode: b.mode, lang: b.lang, q: s(b.q), aldar: s(b.aldar), student: s(b.student), ref, history };
 }
 
@@ -66,7 +67,7 @@ function task(b) {
   const pupil = t => '<ученик>' + t + '</ученик>';
   if (b.mode === 'ask' && !b.era) return 'Вопрос ученика по всей истории на сайте: ' + pupil(b.q) + '\nИщи ответ во всех эпохах по смыслу: названия пишутся по-разному (Атлах — Атлахская или Таласская битва, хандар — ханы). В первой строке скажи, к какой эпохе это относится. Если вопрос общий, например «когда были ханы», кратко ответь по материалам: кто, в какой эпохе, с какими датами. [[нет]] пиши, только если в материалах сайта ответа нет совсем.';
   if (b.mode === 'ask') return 'Вопрос ученика: ' + pupil(b.q);
-  if (b.mode === 'find' && !b.student) return `Ученик нашёл находку «${b.q}», а потом отгадал загадку Алдара и нашёл находку «${ALL.find(x => x.id === b.ref).label}». Задай ему один короткий вопрос о том, как эти две находки связаны: что они вместе говорят о жизни людей, для чего их использовали вместе или почему они оказались рядом. Ответ должен быть в материалах обеих. Спроси что-то одно, не склеивай два вопроса. Опирайся только на материалы, не придумывай посылок. Одно предложение, не длиннее 15 слов. Не начинай со слов «Как думаешь». Без меток и номеров.`;
+  if (b.mode === 'riddle') return `Ты загадал ученику загадку: «${b.q}». Отгадка — находка «${ALL.find(x => x.id === b.ref).label}». Ответ ученика: ${pupil(b.student)}. Первой строкой напиши одно слово латиницей: YES — если ученик назвал эту находку или узнаваемо описал её своими словами; CLOSE — если он близко; NO — если нет. Со второй строки ответь как Алдар Косе, весело и коротко, одной-двумя фразами. Если YES — похвали, назови находку, добавь один факт из её карточки и позови найти её в сцене. Если CLOSE или NO — дай подсказку по её карточке, но не называй отгадку и не используй слов из её названия. Без меток и номеров.`;
   if (b.mode === 'find') return `Ты спросил ученика: «${b.aldar}». Ответ ученика: ${pupil(b.student)}. Начни с короткой оценки ответа, потом разбери его по материалам: что подтверждается, что относится к реконструкции или версии, чего в материалах нет. Если ученик ошибся, поправь его по-доброму.`;
   return `Ты предложил ученику выбрать: «${b.aldar}». Ответ ученика: ${pupil(b.student)}. Назови оба варианта с метками, объясни, почему основной вариант основной, и оцени довод ученика.`;
 }
@@ -85,7 +86,7 @@ export function buildPrompt(b) {
 // A hard token budget, not an effort level: some models (Qwen) ignore effort and reason until max_tokens runs out.
 // ponytail: max_tokens mostly caps reasoning; on Anthropic models it must stay above the 1024-token reasoning minimum
 // the whole history (era 0) reasons too: the answer has to be found among all eight eras
-export function request(b, model = MODEL, provider = { data_collection: 'deny' }, think = b.mode !== 'ask' || !b.era) {
+export function request(b, model = MODEL, provider = { data_collection: 'deny' }, think = (b.mode !== 'ask' && b.mode !== 'riddle') || !b.era) {
   const reasoning = think ? { max_tokens: 1024, exclude: true } : { effort: 'none', exclude: true };
   return { model, messages: buildPrompt(b), max_tokens: 2000, reasoning, provider, usage: { include: true } };
 }
@@ -122,13 +123,19 @@ export function finalize(text, b) {
   // mode A: an answer that leans on no material is replaced, even if the prompt was talked around
   const blocked = b.mode === 'ask' && !p.none && !lines.some(l => l.cite.length);
   if (blocked) lines = [{ tag: null, text: (b.era ? OFFTOPIC : OFFTOPIC_ALL)[b.lang], cite: [] }];
-  // mode B question after a riddle: one question only; the model sometimes adds drafts or a note to itself
-  if (b.mode === 'find' && !b.student) { const one = lines.find(l => /\?["»”]?\s*$/.test(l.text)); return { lines: one ? [one] : [], dropped: p.dropped, removed, blocked: !one, none: false }; }
+  // riddle: the verdict word goes, the reply stays; a wrong guess never gets the answer's name back
+  if (b.mode === 'riddle') {
+    const m = /^\W*(YES|CLOSE|NO)\b[\s.!:,—-]*/i.exec(text), verdict = m ? m[1].toLowerCase() : 'no';
+    let ls = parseAnswer(m ? text.slice(m[0].length) : text, b.era).lines.map(l => ({ ...l, tag: null }));
+    const w = ALL.find(x => x.id === b.ref).label.toLowerCase().split(/[^\p{L}]+/u).filter(x => x.length > 3)[0], stem = w ? w.slice(0, Math.max(4, w.length - 2)) : '';
+    if (!ls.length || (verdict !== 'yes' && stem && ls.some(l => l.text.toLowerCase().includes(stem)))) ls = [{ tag: null, text: HINT[b.lang], cite: [] }];
+    return { lines: ls, verdict, dropped: p.dropped, removed, blocked: false, none: false };
+  }
   return { lines, dropped: p.dropped, removed, blocked, none: p.none };
 }
 
 // at most this many paid calls one request can make; the Worker charges its rate limits this much up front
-export const callsFor = b => (b.mode === 'ask' || (b.mode === 'find' && !b.student)) && b.lang !== 'ru' ? 2 : 1;   // the riddle question can come back in Russian too
+export const callsFor = b => (b.mode === 'ask' || b.mode === 'riddle') && b.lang !== 'ru' ? 2 : 1;   // a riddle reply can come back in Russian too
 // what a request spends of the rate limits: a whole-history question carries every era and reasons, so it weighs double
 export const weightFor = b => callsFor(b) * (b.era === 0 ? 2 : 1);
 
