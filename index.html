@@ -73,6 +73,7 @@ button{font:inherit}
 .legend{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px;font-size:15px;color:var(--dim)}
 .score{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--card);max-width:520px}
 .score p{margin:0}
+
 .score .n{font:500 44px/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--acc)}
 .score .rk{font:500 26px/1.1 var(--display)}
 .score button{min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--ink);font-weight:600;cursor:pointer}
@@ -157,6 +158,8 @@ select.chip option{background:#0A0F22;color:#F6F1E4}
 @media (prefers-reduced-motion:reduce){#heroes figure.cut canvas{animation:none}}
 #rmore p{margin:0 0 8px;font-size:15px;color:var(--ink)}
 #rmore .mn{font-size:12px;color:var(--dim)}
+#rq{margin:4px 0 12px;padding:12px 14px;border:1px solid var(--acc);border-radius:14px}
+#rq .eyebrow{margin:0 0 6px}#rq p{margin:0 0 10px;font-size:15px;color:var(--ink)}
 .tag.n{color:#C9B6FF}.tag.n::before{border:1.5px dotted currentColor;border-radius:2px}
 #heroes figcaption{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:84px;max-width:60%;font-size:11px;text-align:right;color:var(--ink);text-shadow:0 1px 8px #04060e,0 0 2px #04060e}
 #year{text-shadow:0 2px 16px rgba(4,6,14,.85)}
@@ -856,6 +859,7 @@ button,select,.zb{touch-action:manipulation}
     <p class="rk" id="rk">Путник</p>
     <button type="button" id="again">Сбросить прогресс</button>
   </div>
+  <p class="dots" id="achRow"><span id="achN">Достижения 0 / 8</span></p>
   <ul class="legend">
     <li><span class="tag f">Факт</span> подтверждён отчётом раскопок, документом или музейным описанием.</li>
     <li><span class="tag r">Реконструкция</span> воссоздана по данным раскопок; видно, где кончаются данные.</li>
@@ -917,6 +921,7 @@ button,select,.zb{touch-action:manipulation}
     <h3 id="rch"></h3>
     <div id="rcb"></div>
     <div id="rmore" aria-live="polite"></div>
+    <div id="rq" aria-live="polite" hidden><p class="eyebrow">Алдар Косе спрашивает</p><p id="rqt"></p><button type="button" class="rbtn" id="rqa">Ответить Алдару</button></div>
     <div class="inav"><button type="button" id="rcx">Искать дальше</button><button type="button" id="rmoreBtn" hidden>Подробнее</button></div>
   </div>
   <div class="rcard" id="guide" hidden>
@@ -1114,7 +1119,7 @@ const enter = (k, btn) => {
   document.documentElement.style.overflow = 'hidden';
   zt = 1; stage.classList.add('in'); show(0); bursts.push({ t0: performance.now() }); q('#inext').focus({ preventScroll: true });
 };
-const leave = () => { if (!zt) return; zt = 0; PENDING = null; ASKQ = ''; paintProg(); stopVoice(); roomOpen = false; if (gctl) gctl.abort(); if (bctl) bctl.abort(); stage.classList.remove('in', 'room'); document.documentElement.style.overflow = ''; if (back) back.focus({ preventScroll: true }); };
+const leave = () => { if (!zt) return; zt = 0; PENDING = null; paintProg(); stopVoice(); roomOpen = false; if (gctl) gctl.abort(); if (bctl) bctl.abort(); stage.classList.remove('in', 'room'); document.documentElement.style.overflow = ''; if (back) back.focus({ preventScroll: true }); };
 hs.forEach((b, j) => b.addEventListener('click', () => show(j)));
 q('#inext').addEventListener('click', () => show((ip + 1) % 3));
 q('#iout').addEventListener('click', leave);
@@ -1251,7 +1256,7 @@ function achHide() {
 function achieve(k) {
   let done = {}; try { done = JSON.parse(localStorage.getItem('daur-ach')) || {}; } catch (e) {}
   if (done[k]) return; done[k] = 1; try { localStorage.setItem('daur-ach', JSON.stringify(done)); } catch (e) {}
-  achShow(ACH[k]);
+  achShow(ACH[k]); paintProg();
 }
 // Fires as soon as the chapter's title is on screen and the reader has stopped on it (a short hold, so a fast scroll
 // through it does not count). Leaving the chapter cancels a pending banner and hides a visible one.
@@ -1558,13 +1563,13 @@ function take(i) {
   const isNew = !got[i];
   if (isNew) { got[i] = true; try { localStorage.setItem('daur-room-' + ik, JSON.stringify(got)); } catch (e) {} const [x, y] = S2(FINDS[i].x, FINDS[i].y); rings.push({ x, y, t0: performance.now() }); }
   const f = FINDS[i];
-  q('#rce').textContent = 'Находка ' + (i + 1) + ' из ' + FINDS.length; q('#rch').textContent = f.t; q('#rcx').textContent = 'Искать дальше'; if (gctl) gctl.abort(); curFind = i; q('#rmore').textContent = ''; q('#rmoreBtn').hidden = false;
+  q('#rce').textContent = 'Находка ' + (i + 1) + ' из ' + FINDS.length; q('#rch').textContent = f.t; q('#rcx').textContent = 'Искать дальше'; if (gctl) gctl.abort(); curFind = i; q('#rmore').textContent = ''; q('#rmoreBtn').hidden = false; q('#rq').hidden = true;
   const body = q('#rcb'); body.textContent = ''; body.appendChild(photo(ik + '-' + i, f.t));
   f.s.forEach(([k, txt]) => { const pp = document.createElement('p'), tg = document.createElement('span'); tg.className = 'tag ' + k; tg.textContent = TAGN[k]; pp.append(tg, ' ' + txt); body.appendChild(pp); });
   body.appendChild(srcBox(SRC[ik])); q('#guide').hidden = true; q('#rcard').hidden = false; hud();
   if (isNew) aldarAsks(i);
 }
-q('#rcx').addEventListener('click', () => { q('#rcard').hidden = true; if (ASKQ && !fin) openGuide(); });
+q('#rcx').addEventListener('click', () => { q('#rcard').hidden = true; });
 q('#rout').addEventListener('click', leave);
 q('#rfin').addEventListener('click', () => {
   if (fin) { fin = null; findsEl.hidden = false; q('#rfin').textContent = RM.fin.btn; }
@@ -1758,7 +1763,7 @@ function openRoom(k, btn) {
   fbtn.forEach((b, i) => b.setAttribute('aria-label', FINDS[i].t));
   rsize(); hud();
   // opening card: where we are, with a slot for the main picture of the place
-  q('#rce').textContent = 'О месте'; q('#rch').textContent = RM.name; q('#rcx').textContent = 'Начать поиск'; q('#rmoreBtn').hidden = true; q('#rmore').textContent = '';
+  q('#rce').textContent = 'О месте'; q('#rch').textContent = RM.name; q('#rcx').textContent = 'Начать поиск'; q('#rmoreBtn').hidden = true; q('#rmore').textContent = ''; q('#rq').hidden = true;
   const body = q('#rcb'), pp = document.createElement('p'); body.textContent = ''; pp.textContent = RM.about; body.append(photo(k + '-era', RM.aria), pp, srcBox(SRC[k])); q('#guide').hidden = true; q('#rcard').hidden = false;
   requestAnimationFrame(rframe); q('#rcx').focus({ preventScroll: true });
 }
@@ -2036,7 +2041,7 @@ const suggest = (out, k, fn) => { const qs = QS[k] || []; if (!qs.length) return
 const EXT = { gemini: { name: 'Google Gemini', model: 'gemini-2.5-flash' }, openrouter: { name: 'OpenRouter', model: 'google/gemma-4-31b-it:free' } };
 const WORKER = 'https://daur-aldar.suslicke228.workers.dev';   // the guide's server; empty string = old paths (own key, local search)
 const KZT = 500;   // ponytail: tenge per dollar for the cost line; check the rate before the final
-let HIST = [], PENDING = null, ASKQ = '';   // last replies for the guide's memory; a question Aldar asked and is waiting on; a find question not shown yet
+let HIST = [], PENDING = null;   // last replies for the guide's memory; a question Aldar asked and is waiting on
 async function workerAsk(body, signal) {
   const r = await fetch(WORKER, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, lang: LANG === 'zz' ? 'ru' : LANG, history: HIST.slice(-4) }), signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]) });
   if (!r.ok) throw new Error('worker ' + r.status);
@@ -2200,7 +2205,7 @@ function openGuide() {
   const box = q('#gq'); box.textContent = ''; q('#ga').textContent = ''; q('#gi').value = '';
   QS[ik].forEach(([idx, text]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.addEventListener('click', () => ask(text, idx)); box.appendChild(b); });
   gmode(); q('#rcard').hidden = true; q('#guide').hidden = false; q('#gx').focus({ preventScroll: true });
-  if (ASKQ) { const t = ASKQ; ASKQ = ''; say(t + '\nНапиши ответ в поле ниже или нажми «Пропустить».'); speakAnswer(); }
+  if (PENDING) { say(PENDING.aldar + '\nНапиши ответ в поле ниже или нажми «Пропустить».'); speakAnswer(); }
   showSkip();
 }
 q('#rask').addEventListener('click', openGuide);
@@ -2210,9 +2215,9 @@ const showSkip = () => {
   q('#gf label').textContent = w ? 'Твой ответ Алдару' : 'Свой вопрос — на казахском, русском или английском';
   q('#gi').placeholder = w ? 'Например: потому что…' : '';
 };
-q('#gskip').addEventListener('click', () => { PENDING = null; ASKQ = ''; showSkip(); });
-// mode B: on a first find Aldar asks the pupil a question and waits for the answer in the guide's input.
-// The find card stays as it is; the question opens in the guide when the card is closed.
+q('#gskip').addEventListener('click', () => { PENDING = null; q('#ga').textContent = ''; showSkip(); });
+// mode B: on a first find Aldar asks the pupil a question. It appears inside that find's card with «Ответить Алдару»;
+// nothing opens on its own, and «Искать дальше» only closes the card. A question that comes after the card is closed is dropped.
 // mode B keeps its own request: «Подробнее» or a pupil's question (both use gctl) must not cancel Aldar's question
 let bctl = null;
 async function aldarAsks(i) {
@@ -2221,15 +2226,15 @@ async function aldarAsks(i) {
   const ctl = bctl = new AbortController();
   try {
     const res = await workerAsk({ era: ik, mode: 'find', q: FINDS[i].t }, ctl.signal);
-    if (ctl !== bctl) return;
     const question = (res.lines || []).map(l => l.text).join(' ');
-    if (!question) return;
-    PENDING = { mode: 'find', aldar: question }; ASKQ = question;
-    HIST.push({ role: 'aldar', text: question });
-    if (q('#rcard').hidden && !fin) openGuide();
+    if (ctl !== bctl || !question || curFind !== i || q('#rcard').hidden || fin) return;
+    q('#rqt').textContent = question; q('#rq').hidden = false;
   } catch (e) { /* ponytail: no network — skip the question silently */ }
-  showSkip();
 }
+q('#rqa').addEventListener('click', () => {
+  const aldar = q('#rqt').textContent; PENDING = { mode: 'find', aldar }; HIST.push({ role: 'aldar', text: aldar });
+  openGuide(); q('#gi').focus();
+});
 q('#gf').addEventListener('submit', e => { e.preventDefault(); const v = q('#gi').value.trim().slice(0, 300); if (v) ask(v, null); });
 q('#gs').addEventListener('click', () => { if (gctl) gctl.abort(); });
 q('#gai').addEventListener('click', () => { q('#gaiN').textContent = ''; copyForAi(ik, q('#gaiN')); });
@@ -2364,8 +2369,8 @@ function dispute(di) {
   const d = DATES[di], aldar = `У этой даты два варианта: основной — ${d[0]}, а в оговорке сказано: «${d[5]}» Какой выберешь и почему?`, k = eraOf(d);
   closeEvent(); if (deepOn) rise();
   if (ROOMS[k] && !(roomOpen && ik === k)) { if (zt) leave(); enter(k, null); }
-  PENDING = { mode: 'dispute', aldar, era: k }; ASKQ = ''; HIST.push({ role: 'aldar', text: aldar });
-  openGuide(); say(aldar); speakAnswer(); showSkip(); q('#gi').focus();
+  PENDING = { mode: 'dispute', aldar, era: k }; HIST.push({ role: 'aldar', text: aldar });
+  openGuide(); q('#gi').focus();
 }
 const disputeBtn = i => { const b = elm('button', 'evb', 'Поспорить с Алдаром'); b.type = 'button'; b.addEventListener('click', () => dispute(i)); return b; };
 const dateCard = (i, no, inEra) => {
@@ -2605,6 +2610,10 @@ function paintProg() {
     w.deep.d.textContent = plural(BR[k].length, 'ветвь', 'ветви', 'ветвей') + ' на выбор. ' + (kinds.has('d') ? 'Даты и люди открыты сразу, находки — после сцены.' : kinds.has('p') ? 'Люди и культуры открыты сразу, находки — после сцены.' : 'Журнал находок: узлы открываются после сцены.'); w.deep.m.textContent = 'Открыто ' + seen + ' из ' + all;
   }
   q('#cnt').textContent = sum + ' / ' + TOTAL; q('#sc').textContent = sum + '/' + TOTAL; q('#rk').textContent = sum >= TOTAL * 2 / 3 ? 'Хранитель эпох' : sum >= TOTAL / 3 ? 'Следопыт' : 'Путник';
+  let done = {}; try { done = JSON.parse(localStorage.getItem('daur-ach')) || {}; } catch (e) {}
+  const ks = Object.keys(ACH); q('#achN').textContent = 'Достижения ' + ks.filter(k => done[k]).length + ' / ' + ks.length;
+  // one line, like the finds counter in a scene: the panel does not scroll, so era names live in the diamonds' labels
+  q('#achRow').replaceChildren(q('#achN'), ...ks.map(k => { const d = elm('i', done[k] ? 'on' : ''); d.setAttribute('role', 'img'); d.title = ACH[k].k; d.setAttribute('aria-label', ACH[k].k); return d; }));
 }
 q('#again').addEventListener('click', () => { SEEN = {}; try { localStorage.removeItem('daur-deep'); localStorage.removeItem('daur-ach'); for (let k = 1; k <= NE; k++) localStorage.removeItem('daur-room-' + k); } catch (e) {} paintProg(); jump(0); });
 paintProg();
