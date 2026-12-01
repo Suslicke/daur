@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { parseAnswer, buildPrompt, validate, finalize, request } from './src/index.js';
+import { parseAnswer, buildPrompt, validate, finalize, request } from './src/core.js';
 import corpus from './corpus.json' with { type: 'json' };
 import qs from '../eval/questions.json' with { type: 'json' };
 

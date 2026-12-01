@@ -1,7 +1,7 @@
 // usage: OPENROUTER_API_KEY=$(cat ~/.openrouter_key) [ZDR=1] [ONLY=1,13] [NOTHINK=1] [LABEL=name] node eval/run.mjs <model> <model> ...
-// Same prompt, parser and server guards as the live guide (worker/src/index.js): it measures what a pupil actually sees.
+// Same prompt, parser and server guards as the live guide (worker/src/core.js): it measures what a pupil actually sees.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
-import { request, validate, finalize } from '../worker/src/index.js';
+import { request, validate, finalize } from '../worker/src/core.js';
 
 const MODELS = process.argv.slice(2);
 if (!MODELS.length || !process.env.OPENROUTER_API_KEY) { console.error('usage: OPENROUTER_API_KEY=... node eval/run.mjs <model> ...'); process.exit(1); }
