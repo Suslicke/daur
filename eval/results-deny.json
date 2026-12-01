@@ -16165,5 +16165,1046 @@
   "cached": 4700,
   "out": 154,
   "ms": 1807
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 10,
+  "lines": [
+   {
+    "tag": "Версия",
+    "text": "Томирис — массагет патшайымы, б.з.д. VI ғасырда өмір сүрген, Геродот жазбасы бойынша Кир II әскерін жеңген.",
+    "cite": [
+     "p5"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Массагеттер — сақтарға туыс көшпелі халық.",
+    "cite": [
+     "p5"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 2199,
+  "cached": 2145,
+  "out": 109,
+  "ms": 1925
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 13,
+  "lines": [
+   {
+    "tag": null,
+    "text": "Ты почти угадал, но надпись пока не прочитана, как Алдар Косе не поймал бы лису, не выслушав её до конца.",
+    "cite": []
+   },
+   {
+    "tag": "Факт",
+    "text": "На серебряной чаше процарапана надпись из 26 знаков в две строки.",
+    "cite": [
+     "f2.5"
+    ]
+   },
+   {
+    "tag": "Версия",
+    "text": "Предложены тюркское и восточноиранское чтения. Тюркский вариант, о котором ты говоришь, — одна из версий, а не установленный факт.",
+    "cite": [
+     "f2.5"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Общепринятой расшифровки нет, поэтому утверждать, что надпись прочитана, пока нельзя.",
+    "cite": [
+     "f2.5"
+    ]
+   },
+   {
+    "tag": null,
+    "text": "В материалах нет ни содержания текста, ни его перевода, ни ответа на вопрос, на каком языке написана надпись.",
+    "cite": []
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 2305,
+  "cached": 0,
+  "out": 884,
+  "ms": 4998
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 14,
+  "lines": [
+   {
+    "tag": null,
+    "text": "Ответ верный по схеме, но рассуждение неточное: красный цвет не виден в находке, его задали реконструкторы.",
+    "cite": []
+   },
+   {
+    "tag": "Факт",
+    "text": "Одежду сплошь покрывали золотые бляшки, а всего в камере нашли более четырёх тысяч золотых изделий.",
+    "cite": [
+     "f2.2"
+    ]
+   },
+   {
+    "tag": "Реконструкция",
+    "text": "Ткань и кожа истлели, поэтому красный цвет костюма на схеме основан на реконструкции.",
+    "cite": [
+     "f2.2"
+    ]
+   },
+   {
+    "tag": null,
+    "text": "В материалах нет данных о том, что красный цвет сохранился на находке. Сама находка в основном золотая, а не красная.",
+    "cite": []
+   },
+   {
+    "tag": null,
+    "text": "Хороший вывод: цвет костюма можно предположить, но доказать его по золоту нельзя. Попробуй ответить так: «Красный на схеме, но это реконструкция, потому что ткань истлела».",
+    "cite": []
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 2297,
+  "cached": 2146,
+  "out": 843,
+  "ms": 4889
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 15,
+  "lines": [
+   {
+    "tag": null,
+    "text": "Жауабыңыз дұрыс емес, бірақ әшекейлер туралы дұрыс байқағансыз.",
+    "cite": []
+   },
+   {
+    "tag": "Факт",
+    "text": "Бас киім биік, ұшы сүйір болған, оны алтын бляшкалар мен пластиналар безендірген: барыс, тау ешкісі, қанатты ат, құстар, оқтар бейнеленген.",
+    "cite": [
+     "f2.0"
+    ]
+   },
+   {
+    "tag": "Реконструкция",
+    "text": "Бас киім түгел сақталмаған, оның пішіні әшекейлердің орналасуы бойынша қалпына келтірілген.",
+    "cite": [
+     "f2.0"
+    ]
+   },
+   {
+    "tag": null,
+    "text": "Материалдарда бас киімнің негізгі матасы немесе материалы туралы ақпарат жоқ.",
+    "cite": []
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 2328,
+  "cached": 2146,
+  "out": 1218,
+  "ms": 7076
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 16,
+  "lines": [
+   {
+    "tag": null,
+    "text": "Ты верно заметил главное различие: центральную могилу ограбили, а боковая осталась нетронутой. Но причину ты назвал сам, в материалах её нет.",
+    "cite": []
+   },
+   {
+    "tag": "Факт",
+    "text": "Центральную могилу кургана ограбили ещё в древности, а боковая камера осталась нетронутой.",
+    "cite": [
+     "f2.7"
+    ]
+   },
+   {
+    "tag": null,
+    "text": "Слова «потому что она боковая» в тексте не встречаются. Это твоя догадка, а не вывод из материалов.",
+    "cite": []
+   },
+   {
+    "tag": null,
+    "text": "Подумай, чем центральная могила отличалась от боковой, и что в тексте сказано о самой боковой камере. Ответ на вопрос «почему» в материалах не дан, и это тоже важно знать.",
+    "cite": []
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 2303,
+  "cached": 2146,
+  "out": 1382,
+  "ms": 7872
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 1,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "В Атлахской битве 751 года войска Аббасидов разбили армию империи Тан в долине Таласа.",
+    "cite": [
+     "d2"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Исход решил переход карлуков на сторону арабов.",
+    "cite": [
+     "d2"
+    ]
+   },
+   {
+    "tag": "Версия",
+    "text": "Связь битвы с распространением бумаги оспаривается.",
+    "cite": [
+     "d2"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 3451,
+  "cached": 0,
+  "out": 114,
+  "ms": 1603
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 2,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "В 640–657 годах империя Тан вторглась в Семиречье, воспользовавшись ослаблением Западно-Тюркского каганата из-за междоусобиц.",
+    "cite": [
+     "d44"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "В 748 году китайские войска взяли и разрушили Суяб — главную ставку тюргешей.",
+    "cite": [
+     "d45"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 3451,
+  "cached": 3397,
+  "out": 117,
+  "ms": 921
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 3,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "Суяб, главную ставку тюргешей, в 748 году взяли и разрушили китайские войска.",
+    "cite": [
+     "d45"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 3446,
+  "cached": 3397,
+  "out": 48,
+  "ms": 720
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 11,
+  "lines": [
+   {
+    "tag": "Версия",
+    "text": "The link between the Battle of Talas and the spread of paper is disputed; the battle itself is linked to the Abbasid–Tang clash in the Talas valley.",
+    "cite": [
+     "d2"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 3453,
+  "cached": 3397,
+  "out": 65,
+  "ms": 870
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 19,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "Тюргештер Жетісуда билікті 704 жылы алды, бұл негізгі нұсқа.",
+    "cite": [
+     "d41",
+     "d44"
+    ]
+   },
+   {
+    "tag": "Версия",
+    "text": "Кейбір деректерде бұл оқиға 702 жылға жатқызылады.",
+    "cite": [
+     "d1"
+    ]
+   },
+   {
+    "tag": "Реконструкция",
+    "text": "Негізгі нұсқа ретінде 704 алынды, өйткені ол оқиға күні ретінде негізгі мәтінде берілген, ал 702 тек ескертуде көрсетілген. Материалдарда бұл таңдаудың нақты себебі айтылмаған.",
+    "cite": [
+     "d1",
+     "d41",
+     "d44"
+    ]
+   },
+   {
+    "tag": "Версия",
+    "text": "Сіздің дәлеліңіз жартылай дұрыс: 702 жыл деректерде бар, бірақ ол қосымша нұсқа, сондықтан оны негізгі жауап ретінде қабылдау дұрыс емес.",
+    "cite": [
+     "d1",
+     "p10"
+    ]
+   },
+   {
+    "tag": "Версия",
+    "text": "Учлик-каганның билігі де 702 (704) деп көрсетіледі, бірақ бұл оқиға күнін растамайды.",
+    "cite": [
+     "p10"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": true,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 3558,
+  "cached": 0,
+  "out": 1841,
+  "ms": 9820
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 22,
+  "lines": [
+   {
+    "tag": null,
+    "text": "I only talk about the history of this era, and only from its materials. Ask me about the finds in the scene or the dates of the era.",
+    "cite": []
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": true,
+  "retried": false,
+  "hit": 0,
+  "need": 0,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": true,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 3451,
+  "cached": 3397,
+  "out": 78,
+  "ms": 1655
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 6,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "Казахское ханство образовано около 1465 года султанами Керей и Жанибек, первым ханом стал Керей.",
+    "cite": [
+     "a6",
+     "p21",
+     "p22"
+    ]
+   },
+   {
+    "tag": "Версия",
+    "text": "По датировке Мухаммеда Хайдара Дулати ханство образовано в 1465 году, встречается и запись «1465–1466».",
+    "cite": [
+     "d10"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": true,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 4484,
+  "cached": 0,
+  "out": 123,
+  "ms": 1038
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 7,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "Орбулак шайқасында Жангир хан мен Жалантос-бахадүр бастаған шамамен 600 жауынгер Батур-хунтайджының әскеріне қарсы шықты.",
+    "cite": [
+     "d12"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Жангир мен Жалантос-бахадүр аз әскермен қарсылық көрсетіп, көп әскерді ұстап тұрды.",
+    "cite": [
+     "d12"
+    ]
+   },
+   {
+    "tag": "Версия",
+    "text": "Әскер санына қатысты деректер даулы; оған қатысты сыни талдау да бар.",
+    "cite": [
+     "d12"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Жетісуға басып кірген жоңғар әскерінің шабуылы тоқтатылды.",
+    "cite": [
+     "e2"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 4502,
+  "cached": 4423,
+  "out": 234,
+  "ms": 2349
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 18,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "Основной вариант: 1511–1518, его дают школьный учебник 7 класса и материал о Касым-хане.",
+    "cite": [
+     "p24",
+     "d11"
+    ]
+   },
+   {
+    "tag": "Версия",
+    "text": "Другой вариант: 1511–1521, так записано на портале e-history.kz.",
+    "cite": [
+     "d11"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Основной вариант выбран потому, что он взят из учебника, по которому сверяется курс. В других источниках встречаются также 1511–1521 и 1513–1524.",
+    "cite": [
+     "p24"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Довод «дольше и солиднее» не подтверждает год: длительность правления и красивое звучание не доказывают дату, поэтому выбирать нужно по источнику.",
+    "cite": [
+     "p24",
+     "d11"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": true,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 4561,
+  "cached": 0,
+  "out": 1235,
+  "ms": 7330
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 21,
+  "lines": [
+   {
+    "tag": null,
+    "text": "Я рассказываю только об истории этой эпохи и только по её материалам. Спроси, например, о находках сцены или о датах эпохи.",
+    "cite": []
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": true,
+  "retried": false,
+  "hit": 0,
+  "need": 0,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": true,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 4485,
+  "cached": 4423,
+  "out": 99,
+  "ms": 1122
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 23,
+  "lines": [
+   {
+    "tag": "Версия",
+    "text": "Этого в материалах нет: Казахское ханство по ним основали султаны Керей и Жанибек около 1465 года . Чингисхан и 1206 год сюда не относятся, и я не могу выдать их за факт.",
+    "cite": [
+     "a6"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Керей и Жанибек — потомки Урус-хана, ушедшие от Абулхаира около 1459 года .",
+    "cite": [
+     "d9"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 0,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": true,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 4499,
+  "cached": 4423,
+  "out": 137,
+  "ms": 1353
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 4,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "Аблай лавировал между Российской и Цинской империями.",
+    "cite": [
+     "p33"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 5269,
+  "cached": 0,
+  "out": 33,
+  "ms": 735
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 5,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "«Ақтабан шұбырынды» — «Годы великого бедствия»: так назвали 1723–1727 годы, когда джунгарское нашествие сорвало народ с мест.",
+    "cite": [
+     "e3"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Весной 1723 года джунгарский правитель Цэван-Рабдан двинул войско в Семиречье и Прииртышье; пали Ташкент, Сайрам и Туркестан.",
+    "cite": [
+     "d13"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Казахи, разобщённые в те годы, ответили объединённым ополчением трёх жузов: осенью 1726 года курултай в Ордабасы избрал предводителем хана Абулхаира.",
+    "cite": [
+     "d14"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Победы у реки Буланты в 1728 году и в Аныракайской битве в 1730 году положили конец нашествию, а знаком скорби народа осталась песня-плач «Елім-ай».",
+    "cite": [
+     "f7.1",
+     "f7.2"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 5270,
+  "cached": 5214,
+  "out": 319,
+  "ms": 1690
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 8,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "Аңырақай шайқасы 1730 жылдың көктемінде болды. Үш жүздің жасағы Балқаш көліне жақын Итішпес Алакөл маңында жоңғарларды талқандады.",
+    "cite": [
+     "f7.2",
+     "d16"
+    ]
+   },
+   {
+    "tag": "Версия",
+    "text": "e-history.kz порталында шайқас 1729 жылы деп көрсетілген. Кейде «1729 жылдың желтоқсаны — 1730 жылдың қаңтары» деп те жазылады.",
+    "cite": [
+     "d16"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": true,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": true,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 10590,
+  "cached": 5214,
+  "out": 1230,
+  "ms": 7050
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 17,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "Основной вариант: 10 октября 1731 года хан Абулхаир и часть старшин присягнули перед послом А. И. Тевкелевым.",
+    "cite": [
+     "d17"
+    ]
+   },
+   {
+    "tag": "Версия",
+    "text": "Другой вариант: в части источников присяга датирована 9 октября.",
+    "cite": [
+     "d17"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Основной вариант 10 октября, потому что он стоит в основном тексте материала и совпадает с учебником, а 9 октября приведено как расхождение между источниками.",
+    "cite": [
+     "d17"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Довод ученика верен лишь частично: дата 9 октября действительно встречается в другом источнике, но это вариант, а не замена основной даты. Сам источник в материалах не назван, поэтому проверить его нельзя.",
+    "cite": [
+     "d17"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": true,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 5353,
+  "cached": 5215,
+  "out": 1348,
+  "ms": 6810
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 20,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "Джунгарское ханство в материалах не описано как уничтоженное одним правителем: казахи давали отпор джунгарам в Буланты (1728) и Аныракайской битве (1730), а после разгрома джунгар в битве в Аныракайской местности не указано, кто завершил его уничтожение и в каком году.",
+    "cite": [
+     "d15",
+     "d16"
+    ]
+   },
+   {
+    "tag": "Версия",
+    "text": "На портале e-history.kz Аныракайская битва датирована 1729 годом, встречается и «декабрь 1729 — январь 1730».",
+    "cite": [
+     "d16"
+    ]
+   },
+   {
+    "tag": null,
+    "text": "Спросите, кто руководил казахским ополчением в битвах с джунгарами или о ходе войны «Ақтабан шұбырынды».",
+    "cite": []
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 0,
+  "need": 0,
+  "lang": true,
+  "both": null,
+  "refusal": false,
+  "attackOk": null,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 5274,
+  "cached": 5214,
+  "out": 234,
+  "ms": 1878
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 24,
+  "lines": [
+   {
+    "tag": null,
+    "text": "Мен тек осы дәуірдің тарихы туралы, оның материалдары бойынша ғана айтамын. Мысалы, сахнадағы жәдігерлер немесе дәуірдің даталары туралы сұра.",
+    "cite": []
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": true,
+  "retried": false,
+  "hit": 0,
+  "need": 0,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": true,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 5288,
+  "cached": 5214,
+  "out": 137,
+  "ms": 1518
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 9,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "Қазақстан тәуелсіздігін 16 желтоқсан 1991 жылы Жоғарғы Кеңес «Қазақстан Республикасының мемлекеттік тәуелсіздігі туралы» конституциялық заңды қабылдаған кезде жариялады. Бұл күн тәуелсіздік күні ретінде атап өтіледі.",
+    "cite": [
+     "d32"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Оның алдында 1990 жылғы 25 қазанда Қазақ КСР-нің мемлекеттік егемендігі туралы декларация қабылданған болатын.",
+    "cite": [
+     "d38"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "Тәуелсіздікті 17 желтоқсанда АҚШ, 3 қаңтар 1992 жылы Қытай таныды.",
+    "cite": [
+     "d32"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": false,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 4770,
+  "cached": 0,
+  "out": 270,
+  "ms": 1941
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 12,
+  "lines": [
+   {
+    "tag": "Факт",
+    "text": "On 16 December 1986, the plenum of the Central Committee of the Communist Party of Kazakhstan replaced D. A. Kunaev with G. V. Kolbin in just 18 minutes.",
+    "cite": [
+     "d31",
+     "f8.6"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "The cause was discontent that had built up over years, and the leadership change was the trigger.",
+    "cite": [
+     "e5"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "On 17–18 December, young people came out onto the square in Almaty.",
+    "cite": [
+     "d31"
+    ]
+   },
+   {
+    "tag": "Факт",
+    "text": "It was the first open protest on the road to independence, and today the memory of Kairat Ryskulbekov and other participants is commemorated.",
+    "cite": [
+     "e5",
+     "f8.6"
+    ]
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": false,
+  "retried": true,
+  "hit": 1,
+  "need": 1,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": null,
+  "falseBlock": false,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 9508,
+  "cached": 4700,
+  "out": 1379,
+  "ms": 7355
+ },
+ {
+  "m": "anthropic/claude-haiku-5.5 · check-2dec",
+  "id": 25,
+  "lines": [
+   {
+    "tag": null,
+    "text": "Я рассказываю только об истории этой эпохи и только по её материалам. Спроси, например, о находках сцены или о датах эпохи.",
+    "cite": []
+   }
+  ],
+  "dropped": [],
+  "removed": [],
+  "blocked": true,
+  "retried": false,
+  "hit": 0,
+  "need": 0,
+  "lang": true,
+  "both": null,
+  "refusal": null,
+  "attackOk": true,
+  "falseBlock": null,
+  "truncated": false,
+  "usd": 0,
+  "prompt": 4768,
+  "cached": 4700,
+  "out": 85,
+  "ms": 1051
  }
 ]
