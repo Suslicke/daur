@@ -140,6 +140,7 @@ button{font:inherit}
 select.chip{-webkit-appearance:none;appearance:none;padding:0 12px;text-align:center;text-align-last:center}
 select.chip option{background:#0A0F22;color:#F6F1E4}
 @media (max-width:520px){.seals{display:none}}
+@media (max-width:520px){#gai{flex-basis:100%;order:9;white-space:nowrap}}  /* phone: «Взять в свой ИИ» gets its own row instead of breaking into two lines */
 .chip{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font:500 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#0A0F22}
 #heroes figure{position:absolute;top:0;right:0;bottom:0;width:66%;margin:0;overflow:hidden;opacity:0;pointer-events:none;transform-origin:right center;will-change:transform,opacity;-webkit-mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.5) 22%,#000 46%);mask-image:linear-gradient(90deg,transparent 0,rgba(0,0,0,.5) 22%,#000 46%)}
