@@ -90,12 +90,16 @@ assert.equal(weightFor(validate({ era: 0, mode: 'ask', lang: 'ru', q: 'x' })), 2
 assert.equal(weightFor(validate({ era: 0, mode: 'ask', lang: 'kk', q: 'x' })), 4);
 assert.equal(weightFor(validate({ era: 3, mode: 'ask', lang: 'ru', q: 'x' })), 1);
 
-// mode B question: shown only when it points at another find of the same scene
+// mode B riddle: shown only when it points at another, not yet found find of the same scene and has a question
 {
-  const fq = validate({ era: 4, mode: 'find', lang: 'ru', q: 'Цитадель' });
-  assert.equal(finalize('Чем жили люди вокруг? [[f4.4]]', fq).ref, 'f4.4');
-  assert.equal(finalize('Чем жили люди вокруг? [[f4.4]]', fq).lines[0].text, 'Чем жили люди вокруг?');
-  for (const bad of ['Почему холм? [[f4.0]]', 'Почему холм?', 'Когда? [[d3]]', 'Где? [[f2.1]]']) {
+  const fq = validate({ era: 4, mode: 'find', lang: 'ru', q: 'Цитадель', found: ['f4.2', 'bad'] });
+  assert.deepEqual(fq.found, ['f4.2']);
+  const ok = finalize('Её строили из сырца, от неё остались валы.\nНайди её в сцене!\nВопрос: Что защищали эти стены? [[f4.1]]', fq);
+  assert.equal(ok.ref, 'f4.1'); assert.equal(ok.question, 'Что защищали эти стены?'); assert.equal(ok.lines.length, 2);
+  assert.equal(finalize('Я опоясываю город. Найди меня!\nВопрос: Что осталось?\n[[f4.1]]', fq).ref, 'f4.1');   // id on a line of its own
+  assert.equal(finalize('Загадка: Я опоясываю город.\nВопрос: Что осталось?\n[[f4.1]]', fq).lines[0].text, 'Я опоясываю город.');
+  for (const bad of ['Загадка.\nВопрос: Почему? [[f4.0]]', 'Загадка.\nВопрос: Почему?', 'Загадка.\nВопрос: Когда? [[d3]]', 'Загадка.\nВопрос: Где? [[f2.1]]',
+    'Загадка.\nВопрос: Где? [[f4.2]]', 'Загадка без вопроса. [[f4.1]]', 'Вопрос: Где? [[f4.1]]', 'Это стены и ворота.\nВопрос: Где? [[f4.1]]', 'Найди ряд стенок.\nВопрос: Где? [[f4.1]]']) {
     const r = finalize(bad, fq); assert.equal(r.lines.length, 0, bad); assert.equal(r.ref, null, bad);
   }
 }
