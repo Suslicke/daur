@@ -90,4 +90,14 @@ assert.equal(weightFor(validate({ era: 0, mode: 'ask', lang: 'ru', q: 'x' })), 2
 assert.equal(weightFor(validate({ era: 0, mode: 'ask', lang: 'kk', q: 'x' })), 4);
 assert.equal(weightFor(validate({ era: 3, mode: 'ask', lang: 'ru', q: 'x' })), 1);
 
+// mode B question: shown only when it points at another find of the same scene
+{
+  const fq = validate({ era: 4, mode: 'find', lang: 'ru', q: 'Цитадель' });
+  assert.equal(finalize('Чем жили люди вокруг? [[f4.4]]', fq).ref, 'f4.4');
+  assert.equal(finalize('Чем жили люди вокруг? [[f4.4]]', fq).lines[0].text, 'Чем жили люди вокруг?');
+  for (const bad of ['Почему холм? [[f4.0]]', 'Почему холм?', 'Когда? [[d3]]', 'Где? [[f2.1]]']) {
+    const r = finalize(bad, fq); assert.equal(r.lines.length, 0, bad); assert.equal(r.ref, null, bad);
+  }
+}
+
 console.log('ok');
