@@ -26,7 +26,7 @@ export default {
       const d = await r.json();
       return { text: d.choices?.[0]?.message?.content || '', cost: d.usage?.cost ?? 0 };
     };
-    try { const a = await answer(b, send); return json({ lines: a.lines, cost: a.cost, ref: a.ref }, 200, cors); }
+    try { const a = await answer(b, send); return json({ lines: a.lines, cost: a.cost, ref: a.ref, question: a.question }, 200, cors); }
     catch (e) { return json({ error: 'upstream', status: e.status || 0 }, 502, cors); }
   }
 };

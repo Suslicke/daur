@@ -159,7 +159,7 @@ select.chip option{background:#0A0F22;color:#F6F1E4}
 #rmore p{margin:0 0 8px;font-size:15px;color:var(--ink)}
 #rmore .mn{font-size:12px;color:var(--dim)}
 #rq{margin:4px 0 12px;padding:12px 14px;border:1px solid var(--acc);border-radius:14px}
-#rq .eyebrow{margin:0 0 6px}#rq p{margin:0 0 10px;font-size:15px;color:var(--ink)}#rq p.mn{font-size:13px;color:var(--dim)}
+#rq .eyebrow{margin:0 0 6px}#rq p{margin:0 0 10px;font-size:15px;color:var(--ink)}
 .tag.n{color:#C9B6FF}.tag.n::before{border:1.5px dotted currentColor;border-radius:2px}
 #heroes figcaption{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:84px;max-width:60%;font-size:11px;text-align:right;color:var(--ink);text-shadow:0 1px 8px #04060e,0 0 2px #04060e}
 #year{text-shadow:0 2px 16px rgba(4,6,14,.85)}
@@ -921,7 +921,7 @@ button,select,.zb{touch-action:manipulation}
     <h3 id="rch"></h3>
     <div id="rcb"></div>
     <div id="rmore" aria-live="polite"></div>
-    <div id="rq" aria-live="polite" hidden><p class="eyebrow">Алдар Косе спрашивает</p><p id="rqt"></p><p id="rqh" class="mn"></p><button type="button" class="rbtn" id="rqa">Ответить Алдару</button></div>
+    <div id="rq" aria-live="polite" hidden><p class="eyebrow" id="rqe">Жұмбақ · загадка Алдара</p><p id="rqt"></p><button type="button" class="rbtn" id="rqa">Ответить Алдару</button></div>
     <div class="inav"><button type="button" id="rcx">Искать дальше</button><button type="button" id="rmoreBtn" hidden>Подробнее</button></div>
   </div>
   <div class="rcard" id="guide" hidden>
@@ -2217,31 +2217,33 @@ const showSkip = () => {
   q('#gi').placeholder = w ? 'Например: потому что…' : '';
 };
 q('#gskip').addEventListener('click', () => { if (PENDING && PENDING.mode === 'find') quest = null; PENDING = null; q('#ga').textContent = ''; showSkip(); });
-// mode B: on a first find Aldar asks the pupil a question whose answer is in another find of the scene (named under it).
-// It appears inside that find's card with «Ответить Алдару»;
-// nothing opens on its own, and «Искать дальше» only closes the card. A question that comes after the card is closed is dropped.
-// mode B keeps its own request: «Подробнее» or a pupil's question (both use gctl) must not cancel Aldar's question
-// One question at a time: while it is open no new one is asked, and it shows again in the find that holds the answer.
-// It closes when the pupil answers or skips it in the guide, or leaves the era.
-let bctl = null, quest = null;   // { text, from, ref }: the open question, the find it was asked on, the find with the answer
-const questHint = () => 'Ответ — в находке «' + FINDS[quest.ref].t + '»';
+// mode B, «Жұмбақ Алдара»: on a new find Aldar asks a riddle about another, not yet found find of the scene.
+// The pupil looks for it; in that find's card the riddle is solved and Aldar asks how the two finds are linked —
+// now about things the pupil has seen. Nothing opens on its own; «Искать дальше» only closes the card.
+// One riddle at a time: it closes when the pupil answers or skips the question in the guide, or leaves the era.
+// mode B keeps its own request: «Подробнее» or a pupil's question (both use gctl) must not cancel the riddle
+let bctl = null, quest = null;   // { riddle, question, from, ref }: the riddle, Aldar's question, the find it was asked on, its answer
 const showQuest = i => {
-  q('#rqt').textContent = quest.text; q('#rqh').textContent = i === quest.ref ? 'Ответ на вопрос Алдара — в этой находке' : questHint(); q('#rq').hidden = false;
+  const solved = i === quest.ref;
+  q('#rqe').textContent = solved ? 'Жұмбақ шешілді · загадка отгадана' : 'Жұмбақ · загадка Алдара';
+  q('#rqt').textContent = solved ? quest.question : quest.riddle;
+  q('#rqa').hidden = !solved; q('#rq').hidden = false;   // the riddle itself ends with «найди в сцене»
 };
 async function aldarAsks(i) {
   if (!WORKER || guideOff) return;
   if (bctl) bctl.abort();
   const ctl = bctl = new AbortController();
   try {
-    const res = await workerAsk({ era: ik, mode: 'find', q: FINDS[i].t }, ctl.signal);
-    // the server sends the question only with the id of another find of this scene, where the answer is
-    const question = (res.lines || []).map(l => l.text).join(' '), n = /^f\d\.(\d+)$/.exec(res.ref || ''), ans = n && FINDS[+n[1]];
-    if (ctl !== bctl || !question || !ans || curFind !== i || q('#rcard').hidden || fin || quest) return;
-    quest = { text: question, from: i, ref: +n[1] }; showQuest(i);
-  } catch (e) { /* ponytail: no network — skip the question silently */ }
+    const found = got.map((g, k) => (g ? 'f' + ik + '.' + k : '')).filter(Boolean);
+    const res = await workerAsk({ era: ik, mode: 'find', q: FINDS[i].t, found }, ctl.signal);
+    // the server sends a riddle only with the id of another find of this scene that the pupil has not opened yet
+    const riddle = (res.lines || []).map(l => l.text).join(' '), n = /^f\d\.(\d+)$/.exec(res.ref || '');
+    if (ctl !== bctl || !riddle || !res.question || !n || !FINDS[+n[1]] || curFind !== i || q('#rcard').hidden || fin || quest) return;
+    quest = { riddle, question: res.question, from: i, ref: +n[1] }; showQuest(i);
+  } catch (e) { /* ponytail: no network — skip the riddle silently */ }
 }
 q('#rqa').addEventListener('click', () => {
-  const aldar = quest.text + '\n' + questHint();
+  const aldar = quest.question;
   if (!PENDING || PENDING.aldar !== aldar) { PENDING = { mode: 'find', aldar }; HIST.push({ role: 'aldar', text: aldar }); }
   openGuide(); q('#gi').focus();
 });
@@ -2776,7 +2778,7 @@ q('#credBtn').addEventListener('click', () => {
 // The page is translated at the DOM level: every text node and label is looked up as it appears, so anything without a translation stays Russian.
 const LNAME = { ru: 'по-русски', kk: 'по-казахски', en: 'по-английски' }, LETTERS = { kk: 'АӘБВ', en: 'ABCD' }, CYR = /[А-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүІі]/;
 const PRE = new Set(['Открыто', 'Батыр', 'Открыть фото целиком', 'Оговорка', 'Источник', 'Литература эпохи', 'Где почитать', 'Событие', 'Подробно', 'Фото', 'Дата', 'Находка', 'Хан', 'Человек эпохи', 'Культура', 'Государство', 'Исследователь', 'Результат']);
-const QT = new Set(['Ответ — в находке «{}»', 'К какой дате относится «{}»?', 'К эпохе «{}»', 'ветвь «{}»']);
+const QT = new Set(['К какой дате относится «{}»?', 'К эпохе «{}»', 'ветвь «{}»']);
 let LANG = 'ru', DICT = {}, MISS = null;
 // ponytail: Russian unless the visitor chose otherwise; no browser-language guess, many local browsers report en-US
 try { const v = localStorage.getItem('daur-lang'); if (v === 'kk' || v === 'en') LANG = v; } catch (e) {}
